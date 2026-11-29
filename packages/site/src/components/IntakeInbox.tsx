@@ -98,11 +98,13 @@ function Item({ tenantId, id, admin, lines, onDone }: { tenantId: string; id: st
     }).catch((e) => setError(message(e)));
   }, [tenantId, id]);
 
+  // the stock once, then filtered as it is typed ("ada" finds every AC adapter)
+  const [stock, setStock] = React.useState<Article[]>([]);
+  React.useEffect(() => { m.articles(tenantId).then(setStock).catch(() => setStock([])); }, [tenantId]);
   React.useEffect(() => {
-    if (articleId || find.trim().length < 2) { setFound([]); return; }
-    const timer = window.setTimeout(() => { m.articles(tenantId, find.trim()).then((l) => setFound(l.slice(0, 6))).catch(() => setFound([])); }, 250);
-    return () => window.clearTimeout(timer);
-  }, [tenantId, find, articleId]);
+    if (articleId || !find.trim()) { setFound([]); return; }
+    setFound(stock.filter((a) => m.matchesQuery(a, find, lang)).slice(0, 12));
+  }, [stock, find, articleId, lang]);
 
   if (!got) return <p className="mk-muted">{error || t("ib.loading")}</p>;
   const x = got.item;

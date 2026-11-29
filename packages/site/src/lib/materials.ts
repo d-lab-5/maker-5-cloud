@@ -79,7 +79,9 @@ export const stockWorkspaces = () => read<StockWorkspace[]>("workspaces");
 export const articles = (tenantId: string, q = "", category = "") => read<Article[]>("articles", { tenantId, q, category });
 export const article = (tenantId: string, id: string) =>
   read<{ article: Article; units: Unit[]; allocations: Array<{ spaceId: string; reserved: number; consumed: number }>; movements: Movement[]; codes: CodeRow[];
-    boxes: Array<{ boxId: string; qty: number; name?: string }>; pictures: PictureLink[] }>("article", { tenantId, id });
+    boxes: Array<{ boxId: string; qty: number; name?: string }>; pictures: PictureLink[];
+    /** each unit's own pictures, by unit id (absent from older backends) */
+    unitPictures?: Record<string, PictureLink[]> }>("article", { tenantId, id });
 export const unit = (tenantId: string, id: string) =>
   read<{ unit: Unit; article: Article | null; parent: Unit | null; children: Unit[]; movements: Movement[]; codes: CodeRow[];
     space: { id: string; name: string } | null; box: { id: string; name: string } | null;
@@ -231,3 +233,5 @@ export const labelUrl = (code: string) =>
 export const cardHref = (code: string) => `/t/?c=${encodeURIComponent(code)}`;
 export const unitHref = (tenantId: string, id: string) => `/t/?w=${tenantId}&u=${id}`;
 export const boxHref = (tenantId: string, id: string) => `/t/?w=${tenantId}&x=${id}`;
+
+export { matchesQuery } from "./articleFilter";

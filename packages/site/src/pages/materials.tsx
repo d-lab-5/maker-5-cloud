@@ -64,14 +64,15 @@ const MaterialsPage: React.FC<PageProps> = () => {
   }, []);
   const load = React.useCallback(() => {
     if (!w) return;
-    m.articles(w, q).then(setList).catch((e) => setError(message(e)));
-  }, [w, q]);
-  React.useEffect(() => { const id = window.setTimeout(load, q ? 250 : 0); return () => window.clearTimeout(id); }, [load, q]);
+    m.articles(w).then(setList).catch((e) => setError(message(e)));
+  }, [w]);
+  React.useEffect(() => { load(); }, [load]);
   React.useEffect(() => { if (w) setParams({ w, a: open || undefined, c: cat || undefined, tab: tab === "stock" ? undefined : tab }); }, [w, open, cat, tab]);
 
   const ws = workspaces?.find((x) => x.id === w);
   const counts = React.useMemo(() => catalogue(list ?? []), [list]);
-  const shown = list?.filter((a) => inCategory(a.category, cat) && (!onlyProposed || a.proposed));
+  // filtered here, as it is typed: the whole list is loaded once
+  const shown = list?.filter((a) => inCategory(a.category, cat) && (!onlyProposed || a.proposed) && m.matchesQuery(a, q, lang));
   const top = cat.split("/")[0];
   const tiles = cat.includes("/") ? [] : cat ? subCategories(cat) : topCategories();
   const admin = Boolean(ws?.admin);
@@ -147,8 +148,8 @@ const MaterialsPage: React.FC<PageProps> = () => {
                 <th className="mk-num">{t("mt.onhand")}</th><th className="mk-num">{t("mt.reserved")}</th><th className="mk-num">{t("mt.free")}</th>
               </tr></thead>
               <tbody>
-                {shown?.map((a) => (
-                  <tr key={a.id} className={`${a.id === open ? "mk-row--on" : ""}${a.low ? " mk-row--low" : ""}`}
+                {shown?.map((a) => (<React.Fragment key={a.id}>
+                  <tr className={`${a.id === open ? "mk-row--on" : ""}${a.low ? " mk-row--low" : ""}`}
                     onClick={() => setOpen(a.id === open ? "" : a.id)} tabIndex={0}
                     onKeyDown={(e) => { if (e.key === "Enter") setOpen(a.id === open ? "" : a.id); }}>
                     <td><strong>{a.name}</strong>{a.manufacturer || a.mpn ? <span className="mk-muted"> · {[a.manufacturer, a.mpn].filter(Boolean).join(" ")}</span> : null}
@@ -159,13 +160,22 @@ const MaterialsPage: React.FC<PageProps> = () => {
                     <td className="mk-num">{a.reserved}</td>
                     <td className="mk-num">{a.free}{a.low && <span className="mk-pill mk-pill--warn">{t("mt.low")}</span>}</td>
                   </tr>
-                ))}
+                  {a.id === open && (
+                    // the details open right under the article clicked
+                    <tr className="mk-row--detail"><td colSpan={5}>
+                      <ArticlePanel key={open} tenantId={w} id={open} admin={admin} onChanged={load}
+                        onDeleted={() => { setOpen(""); load(); }} onClose={() => setOpen("")}
+                        onLabels={(items, layout) => setLabels({ items, layout })} />
+                    </td></tr>
+                  )}
+                </React.Fragment>))}
                 {shown?.length === 0 && <tr><td colSpan={5} className="mk-muted">{q || cat ? t("mt.nomatch") : t("mt.none")}</td></tr>}
                 {!list && !error && <tr><td colSpan={5} className="mk-muted">…</td></tr>}
               </tbody>
             </table>
           </div>
-          {open && <ArticlePanel key={open} tenantId={w} id={open} admin={admin} onChanged={load}
+          {/* an article opened from a link or a scan that the filter hides: below the list */}
+          {open && !shown?.some((a) => a.id === open) && <ArticlePanel key={open} tenantId={w} id={open} admin={admin} onChanged={load}
             onDeleted={() => { setOpen(""); load(); }} onClose={() => setOpen("")}
             onLabels={(items, layout) => setLabels({ items, layout })} />}
           {admin && (
@@ -417,6 +427,8 @@ function ArticlePanel({ tenantId, id, admin, onChanged, onDeleted, onClose, onLa
   const [count, setCount] = React.useState<string>("");
   const [error, setError] = React.useState<string | null>(null);
   const [ok, setOk] = React.useState<string | null>(null);
+  // the units whose labels to print: the ones just received, or as ticked
+  const [pick, setPick] = React.useState<Set<string>>(new Set());
   const load = React.useCallback(() => { m.article(tenantId, id).then(setD).catch((e) => setError(message(e))); }, [tenantId, id]);
   React.useEffect(load, [load]);
   const run = async (fn: () => Promise<unknown>, done: string) => {
@@ -432,7 +444,7 @@ function ArticlePanel({ tenantId, id, admin, onChanged, onDeleted, onClose, onLa
     setError(null);
     try {
       const targets = a.tracking === "serial"
-        ? d.units.filter((u) => u.state !== "retired").map((u) => ({ kind: "unit" as const, id: u.id, sub: u.serial }))
+        ? d.units.filter((u) => u.state !== "retired" && pick.has(u.id)).map((u) => ({ kind: "unit" as const, id: u.id, sub: u.serial }))
         : [{ kind: "article" as const, id: a.id, sub: [a.manufacturer, a.mpn].filter(Boolean).join(" ") }];
       const items: LabelItem[] = [];
       const need = [];
@@ -468,6 +480,15 @@ function ArticlePanel({ tenantId, id, admin, onChanged, onDeleted, onClose, onLa
           }}>{t("mt.delete")}</button>
         </p>
       )}
+      {(() => {
+        // the article's pictures first, then its units' own: shown where there are any
+        const pics = [...(d.pictures ?? []), ...Object.values(d.unitPictures ?? {}).flat()];
+        return pics.length > 0 && (
+          <div className="mk-pics__strip">
+            {pics.map((p) => <a key={p.id} href={p.url} target="_blank" rel="noreferrer"><img src={p.url} alt={t("pic.alt")} loading="lazy" /></a>)}
+          </div>
+        );
+      })()}
       <dl className="mk-stats">
         <div className="mk-stat"><dt>{a.onHand}</dt><dd>{t("mt.onhand")}</dd></div>
         <div className="mk-stat"><dt>{a.reserved}</dt><dd>{t("mt.reserved")}</dd></div>
@@ -532,7 +553,10 @@ function ArticlePanel({ tenantId, id, admin, onChanged, onDeleted, onClose, onLa
               e.preventDefault();
               const lines = serials.split("\n").map((s) => s.trim()).filter(Boolean);
               const units = lines.length ? lines.map((serial) => ({ serial })) : undefined;
-              void run(() => m.receive(tenantId, a.id, units ? { units } : { qty }), t("mt.received", { n: units?.length ?? qty })).then(() => setSerials(""));
+              void run(async () => {
+                const r = await m.receive(tenantId, a.id, units ? { units } : { qty });
+                setPick(new Set(r.units.map((u) => u.id)));   // the labels to print are the new ones
+              }, t("mt.received", { n: units?.length ?? qty })).then(() => setSerials(""));
             }}>
               <textarea className="mk-input" rows={2} placeholder={t("mt.serials")} value={serials} onChange={(e) => setSerials(e.target.value)} aria-label={t("mt.serials")} />
               {!serials.trim() && <input className="mk-input mk-input--num" type="number" min={1} max={40} value={qty} onChange={(e) => setQty(Number(e.target.value))} aria-label={t("mt.receive.n")} />}
@@ -542,9 +566,10 @@ function ArticlePanel({ tenantId, id, admin, onChanged, onDeleted, onClose, onLa
           {a.tracking === "serial" ? (
             // the same code twice if wanted: on the device, and on its package
             <>
-              <button type="button" className="mk-button mk-button--ghost" onClick={() => void labelsFor("smallbox")}>{t("mt.lb.small")}</button>
-              <button type="button" className="mk-button mk-button--ghost" onClick={() => void labelsFor("article")}>{t("mt.lb.large")}</button>
-              <button type="button" className="mk-button mk-button--ghost" onClick={() => void labelsFor("box")}>{t("mt.lb.package")}</button>
+              <span className="mk-muted">{t("mt.lb.picked", { n: pick.size })}</span>
+              <button type="button" className="mk-button mk-button--ghost" disabled={!pick.size} onClick={() => void labelsFor("smallbox")}>{t("mt.lb.small")}</button>
+              <button type="button" className="mk-button mk-button--ghost" disabled={!pick.size} onClick={() => void labelsFor("article")}>{t("mt.lb.large")}</button>
+              <button type="button" className="mk-button mk-button--ghost" disabled={!pick.size} onClick={() => void labelsFor("box")}>{t("mt.lb.package")}</button>
             </>
           ) : (
             <button type="button" className="mk-button mk-button--ghost" onClick={() => void labelsFor("article")}>{t("mt.labels")}</button>
@@ -558,17 +583,24 @@ function ArticlePanel({ tenantId, id, admin, onChanged, onDeleted, onClose, onLa
         <>
           <h3 className="mk-panel__sub">{t("mt.units", { n: d.units.length })}</h3>
           <table className="mk-table">
-            <thead><tr><th>{t("un.serial")}</th><th>{t("un.state")}</th><th>{t("mt.f.location")}</th><th>{t("un.firmware")}</th></tr></thead>
+            <thead><tr>
+              {admin && <th><input type="checkbox" aria-label={t("mt.lb.all")}
+                checked={pick.size > 0 && d.units.filter((u) => u.state !== "retired").every((u) => pick.has(u.id))}
+                onChange={(e) => setPick(e.target.checked ? new Set(d.units.filter((u) => u.state !== "retired").map((u) => u.id)) : new Set())} /></th>}
+              <th>{t("un.serial")}</th><th>{t("un.state")}</th><th>{t("mt.f.location")}</th><th>{t("un.firmware")}</th></tr></thead>
             <tbody>
               {d.units.map((u) => (
                 <tr key={u.id}>
-                  <td><a href={m.unitHref(tenantId, u.id)}>{u.serial || u.id}</a>{u.parentId && <span className="mk-muted"> · {t("un.inside")}</span>}</td>
+                  {admin && <td>{u.state !== "retired" && <input type="checkbox" aria-label={t("mt.lb.one", { name: u.serial || u.id })}
+                    checked={pick.has(u.id)} onChange={() => setPick((p) => { const n = new Set(p); if (n.has(u.id)) n.delete(u.id); else n.add(u.id); return n; })} />}</td>}
+                  <td>{d.unitPictures?.[u.id]?.[0] && <img className="mk-thumb" src={d.unitPictures[u.id][0].url} alt="" loading="lazy" />}
+                    <a href={m.unitHref(tenantId, u.id)}>{u.serial || u.id}</a>{u.parentId && <span className="mk-muted"> · {t("un.inside")}</span>}</td>
                   <td>{t(`state.${u.state}`)}</td>
                   <td>{u.location ?? "—"}</td>
                   <td>{u.firmware ? `${u.firmware.name} ${u.firmware.version}` : "—"}</td>
                 </tr>
               ))}
-              {d.units.length === 0 && <tr><td colSpan={4} className="mk-muted">{t("mt.nounits")}</td></tr>}
+              {d.units.length === 0 && <tr><td colSpan={admin ? 5 : 4} className="mk-muted">{t("mt.nounits")}</td></tr>}
             </tbody>
           </table>
         </>

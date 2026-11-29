@@ -33,6 +33,11 @@ export function enqueue(tenantId: string, items: Queued[]) {
 }
 export const dequeue = (tenantId: string, code: string, size: Size) =>
   write(KEY(tenantId), queued(tenantId).filter((x) => !(x.code === code && x.size === size)));
+/** Take the printed labels out, in one write: the rest stays for the next print. */
+export function dequeueMany(tenantId: string, done: Array<{ code: string; size: Size }>) {
+  const gone = new Set(done.map((x) => `${x.size}:${x.code}`));
+  write(KEY(tenantId), queued(tenantId).filter((x) => !gone.has(`${x.size}:${x.code}`)));
+}
 export const clearQueue = (tenantId: string) => write(KEY(tenantId), []);
 
 /** mm already cut off the top of the part-used sheet in the printer. */

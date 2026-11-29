@@ -11,6 +11,15 @@ export const CATEGORY_LIST: Category[] = [
   }
  },
  {
+  "code": "controllers/computers",
+  "top": "controllers",
+  "label": {
+   "en": "PCs & laptops",
+   "de": "PCs & Laptops",
+   "fr": "PC & ordinateurs portables"
+  }
+ },
+ {
   "code": "controllers/sbc",
   "top": "controllers",
   "label": {

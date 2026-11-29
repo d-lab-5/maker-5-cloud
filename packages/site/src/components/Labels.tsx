@@ -3,7 +3,7 @@ import { Qr } from "./Qr";
 import { labelUrl, markOf, type Family } from "../lib/materials";
 import { useT } from "../lib/i18n";
 import { A4, pack } from "../lib/labelPack";
-import { clearQueue, dequeue, enqueue, setUsedTop, usedTop, useQueue, type Queued } from "../lib/labelQueue";
+import { clearQueue, dequeue, dequeueMany, enqueue, setUsedTop, usedTop, useQueue, type Queued } from "../lib/labelQueue";
 
 /**
  * Label sheets for A4 sticker paper, printed by the browser (ADR-0009 in
@@ -114,12 +114,26 @@ export function QueueSheet({ tenantId, onClose }: { tenantId: string; onClose: (
   const queue = useQueue(tenantId);
   const [top, setTop] = React.useState(() => usedTop(tenantId));
   const [guides, setGuides] = React.useState(true);
+  // "all", or only the full sheets: the one not full yet stays in the queue, to be filled later
+  const [only, setOnly] = React.useState<"all" | "full">("all");
   useLabelsOpen();
   const packed = React.useMemo(() => {
     try { return pack(queue.map((x) => ({ item: x, size: x.size })), { usedTop: top }); } catch { return null; }
   }, [queue, top]);
+  // the last sheet is full when no label row fits below its labels any more
+  const lastFull = packed ? A4.h - packed.lastBottom < 25 : false;
+  const full = packed ? (lastFull ? packed.sheets : packed.sheets.slice(0, -1)) : [];
+  const shown = only === "full" ? full : packed?.sheets ?? [];
   const printed = () => {
-    if (!packed || !window.confirm(t("lq.printed.ask"))) return;
+    if (!packed) return;
+    if (only === "full" && !lastFull) {
+      if (!full.length || !window.confirm(t("lq.printed.askFull", { n: full.length }))) return;
+      // whole sheets were used up: the next print starts on a fresh sheet
+      dequeueMany(tenantId, full.flat().map((p) => ({ code: p.item.code, size: p.size })));
+      setUsedTop(tenantId, 0); setTop(0);
+      return;
+    }
+    if (!window.confirm(t("lq.printed.ask"))) return;
     // the last sheet's labels are cut off; what is left below starts the next print
     const left = A4.h - packed.lastBottom;
     setUsedTop(tenantId, left >= 25 ? packed.lastBottom + A4.gap - A4.margin : 0);
@@ -138,8 +152,12 @@ export function QueueSheet({ tenantId, onClose }: { tenantId: string; onClose: (
             onChange={(e) => { const v = Math.max(0, Math.min(280, Number(e.target.value) || 0)); setTop(v); setUsedTop(tenantId, v); }} /> mm
         </label>
         <label className="mk-muted"><input type="checkbox" checked={guides} onChange={(e) => setGuides(e.target.checked)} /> {t("lq.guides")}</label>
-        <button type="button" className="mk-button" disabled={!queue.length} onClick={() => window.print()}>{t("lb.print")}</button>
-        <button type="button" className="mk-button mk-button--ghost" disabled={!queue.length} onClick={printed}>{t("lq.printed")}</button>
+        <select className="mk-select" value={only} onChange={(e) => setOnly(e.target.value as "all" | "full")} aria-label={t("lq.only")}>
+          <option value="all">{t("lq.only.all")}</option>
+          <option value="full">{t("lq.only.full", { n: full.length })}</option>
+        </select>
+        <button type="button" className="mk-button" disabled={!shown.length} onClick={() => window.print()}>{t("lb.print")}</button>
+        <button type="button" className="mk-button mk-button--ghost" disabled={!shown.length} onClick={printed}>{only === "full" ? t("lq.printed.full") : t("lq.printed")}</button>
         <button type="button" className="mk-button mk-button--ghost" onClick={onClose}>{t("lb.close")}</button>
         {packed && queue.length > 0 && (
           <span className="mk-muted">{t("lq.summary", {
@@ -161,7 +179,8 @@ export function QueueSheet({ tenantId, onClose }: { tenantId: string; onClose: (
           </ul>
         </details>
       )}
-      {packed?.sheets.map((sheet, i) => (
+      {only === "full" && packed && !full.length && <p className="mk-muted mk-noprint">{t("lq.nofull")}</p>}
+      {shown.map((sheet, i) => (
         <div key={i} className={`mk-qsheet${guides ? " mk-qsheet--guides" : ""}`}>
           {i === 0 && top > 0 && <div className="mk-qsheet__used mk-noprint" style={{ height: `${A4.margin + top}mm` }}>{t("lq.usedArea")}</div>}
           {sheet.map((p) => (

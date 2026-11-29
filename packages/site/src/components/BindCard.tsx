@@ -17,11 +17,12 @@ import { useT } from "../lib/i18n";
 export function BindCard({ raw, resolved, onBound, inline }: {
   raw: string; resolved: m.Resolved; onBound?: (r: { tenantId: string; kind: "article" | "unit"; id: string }) => void; inline?: boolean;
 }) {
-  const { t } = useT();
+  const { t, lang } = useT();
   const [ws, setWs] = React.useState<m.StockWorkspace[]>([]);
   const [w, setW] = React.useState(resolved.status === "blank" ? resolved.tenantId : "");
   const [list, setList] = React.useState<m.Article[]>([]);
   const [articleId, setArticleId] = React.useState("");
+  const [q, setQ] = React.useState("");
   const [units, setUnits] = React.useState<m.Unit[]>([]);
   const [target, setTarget] = React.useState("");
   const [error, setError] = React.useState<string | null>(null);
@@ -69,9 +70,11 @@ export function BindCard({ raw, resolved, onBound, inline }: {
         </select>
       )}
       <form className="mk-form" onSubmit={(e) => { e.preventDefault(); void bind(); }}>
+        <input className="mk-input" type="search" placeholder={t("mt.search")} value={q} autoComplete="off"
+          onChange={(e) => setQ(e.target.value)} aria-label={t("mt.search")} />
         <select className="mk-select" value={articleId} onChange={(e) => setArticleId(e.target.value)} aria-label={t("mt.article")}>
           <option value="">{t("un.bind.article")}</option>
-          {list.map((a) => <option key={a.id} value={a.id}>{a.name}{a.mpn ? ` · ${a.mpn}` : ""}</option>)}
+          {list.filter((a) => a.id === articleId || m.matchesQuery(a, q, lang)).map((a) => <option key={a.id} value={a.id}>{a.name}{a.mpn ? ` · ${a.mpn}` : ""}</option>)}
         </select>
         {perUnit && (
           <select className="mk-select" value={target} onChange={(e) => setTarget(e.target.value)} aria-label={t("un.bind.unit")}>

@@ -189,6 +189,9 @@ export async function article(actor: Actor, tenantId: string, id: string) {
   return {
     article: a, units: units.map((u) => ({ ...u, boxName: u.boxId ? boxNames[u.boxId] : undefined })), allocations, movements, codes,
     pictures: await pictureLinks(tenantId, a.id, a.photos),
+    // each unit's own pictures (from its check-in, or taken on its card), for the article's view
+    unitPictures: Object.fromEntries(await Promise.all(units.filter((u) => u.photos?.length && u.state !== "retired")
+      .map(async (u) => [u.id, await pictureLinks(tenantId, u.id, u.photos)] as const))),
     boxes: held.filter((h) => h.qty > 0).map((h) => ({ boxId: h.boxId, qty: h.qty, name: boxNames[h.boxId] })),
   };
 }
