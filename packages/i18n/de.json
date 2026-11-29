@@ -600,5 +600,18 @@
   "pic.from.intake": "aus der Erfassung",
   "pic.from.edge": "vom Edge",
   "sc.size": "Kamera: {w} × {h}",
-  "sc.webcamHint": "kleine Etiketten (17 mm) brauchen mehr: Etikett 25 bis 30 cm entfernt in gutem Licht halten oder mit dem Telefon scannen"
+  "sc.webcamHint": "kleine Etiketten (17 mm) brauchen mehr: Etikett 25 bis 30 cm entfernt in gutem Licht halten oder mit dem Telefon scannen",
+  "cl.title": "claude.ai",
+  "cl.hint": "Bestell-Mails aus Gmail per Chat in claude.ai in den Bestand bringen. Es liest, was du lesen darfst, prüft jede Zeile gegen den Bestand und legt nach deinem Ja Zeilen als erwartet und Artikel als Vorschlag an. Einbuchen, Annehmen, Einchecken oder Löschen kann es nicht: das machst du hier.",
+  "cl.none": "Diese Umgebung hat noch keinen claude.ai-Connector. Er kommt mit dem nächsten Deploy der Cloud.",
+  "cl.step1": "Die URL des Connectors kopieren:",
+  "cl.copy": "Kopieren",
+  "cl.copied": "Kopiert",
+  "cl.step2": "In claude.ai: Einstellungen → Connectors → Benutzerdefinierten Connector hinzufügen. URL einfügen, hinzufügen, dann Verbinden und mit deinem maker5-Konto anmelden.",
+  "cl.step3": "Den Skill herunterladen und in claude.ai hochladen (Anpassen → Skills → Skill hochladen):",
+  "cl.step4": "Auch Gmail in claude.ai verbinden, dann im Chat „maker5 hello“ schreiben.",
+  "cl.team": "Bei Team- oder Enterprise-Plänen kann ein Owner den Connector einmal für alle hinzufügen; jede Person meldet sich trotzdem selbst an.",
+  "cl.tools": "Was es kann",
+  "cl.tools.hide": "Ausblenden",
+  "cl.waits": "wartet auf dich auf der Website"
 }

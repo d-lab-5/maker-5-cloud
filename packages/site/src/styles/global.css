@@ -1298,3 +1298,8 @@ a {
 .mk-pics__item figcaption { font-size: .8rem; margin-top: .2rem; }
 .mk-pics__add { cursor: pointer; }
 .mk-panel__close { float: right; font-size: .9rem; }
+
+/* claude.ai connector (Settings, ADR-0025) */
+.mk-connect { margin: 0.5rem 0 0.75rem; padding-left: 1.25rem; display: grid; gap: 0.5rem; }
+.mk-copyline { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; margin-top: 0.25rem; }
+.mk-copyline code { overflow-wrap: anywhere; padding: 0.2rem 0.4rem; border-radius: 4px; background: var(--mk-surface-2, rgba(127,127,127,0.12)); }

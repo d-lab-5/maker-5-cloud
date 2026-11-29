@@ -28,6 +28,7 @@ import { activeAt, edgeSeen } from "../graph-shared/activity";
 import { MAX_PICTURES, PICTURE_ID, ownerKind, pictureFields, pictureKey, roomFor, type Picture } from "./pictures";
 import { DOC_ID, MAX_DOCS as MAX_DOCS_ON, docFields, sameDoc, withDocs, type DocFile } from "./docs";
 import { MAX_LINES, MAX_OPEN, arrive, fromLine, lineFields, lineKey, orderFields, supplierRef, type OrderLine } from "./orders";
+import { checkOrder as checkLines, type CheckLine } from "./match";
 import { BadCode, codeKey, family as familyOf, labelUrl, mintOwn, normalise, type Code, type Family } from "./codes";
 import {
   MAX_PHOTOS, articleOf, captureFields, photoFields, plan, suggestionFields, type IntakeItem, type Status, type Suggestion,
@@ -1492,6 +1493,25 @@ export async function ordersList(actor: Actor, tenantId: string, status = "open"
   return all.filter((x) => !status || x.status === status)
     .map((x) => ({ ...x, articleName: x.articleId ? names[x.articleId] : undefined }))
     .sort((a, b) => (b.orderedAt ?? b.at).localeCompare(a.orderedAt ?? a.at) || a.title.localeCompare(b.title));
+}
+
+/**
+ * A supplier's order against the stock and what is expected, before anything
+ * is written (ADR-0025): claude.ai shows the person this, then adds what they
+ * keep. Reads only.
+ */
+export async function checkOrder(actor: Actor, tenantId: string, o: Record<string, unknown>) {
+  reads(actor, tenantId);
+  const head = orderFields(o);
+  const raw = Array.isArray(o.lines) ? (o.lines as Record<string, unknown>[]) : [];
+  if (!raw.length) throw new Refused("An order needs at least one line.");
+  if (raw.length > MAX_LINES) throw new Refused(`At most ${MAX_LINES} lines at once.`);
+  const lines: CheckLine[] = raw.map((l) => ({ title: String(l?.title ?? ""), sku: l?.sku ? String(l.sku) : undefined }));
+  const [stock, expected] = await Promise.all([
+    query<Article>({ TableName: T.articles(), KeyConditionExpression: "tenantId = :t", ExpressionAttributeValues: { ":t": tenantId } }, 5000),
+    ordersOf(tenantId),
+  ]);
+  return checkLines(head.supplier, head.orderRef, lines, stock, expected);
 }
 
 /** Not coming after all, or not to be counted: a cancelled order, a return. */

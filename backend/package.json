@@ -10,7 +10,8 @@
     "sync-outputs": "cp amplify_outputs.json ../packages/site/src/amplify_outputs.json",
     "pipeline-deploy": "ampx pipeline-deploy",
     "typecheck": "tsc --noEmit",
-    "test": "tsx --test amplify/functions/*/*.test.ts"
+    "test": "tsx --test amplify/functions/*/*.test.ts",
+    "contract": "tsx amplify/functions/mcp/skills.export.ts"
   },
   "devDependencies": {
     "@aws-amplify/backend": "^1.16.0",

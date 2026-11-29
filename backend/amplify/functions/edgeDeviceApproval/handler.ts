@@ -25,6 +25,7 @@ import type { AppSyncResolverEvent } from "aws-lambda";
 import { ADMIN_GROUP, claimsOf, tenantsOf } from "../shared/claims";
 import { getTenant, isAdminOf } from "../shared/spaces";
 import { requireMfa } from "../shared/mfa";
+import { refuseChat } from "../shared/clientName";
 
 const DEVICE_CODES_TABLE = process.env.DEVICE_CODES_TABLE_NAME!;
 const EDGE_REGISTRY_TABLE = process.env.EDGE_REGISTRY_TABLE_NAME!;
@@ -82,6 +83,7 @@ function toEdgeSummary(row: Record<string, unknown>) {
 }
 
 export const handler = async (event: AppSyncResolverEvent<Args>) => {
+  await refuseChat(event.identity, "Linking or revoking an edge");   // ADR-0025
   if (!DEVICE_CODES_TABLE || !EDGE_REGISTRY_TABLE) throw new Error("Server misconfigured");
 
   const { groups, username, userPoolId } = claimsOf(event.identity);

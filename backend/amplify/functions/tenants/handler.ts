@@ -37,6 +37,7 @@ import { PutCommand } from "@aws-sdk/lib-dynamodb";
 import { ADMIN_GROUP, TENANT, SPACE, claimsOf } from "../shared/claims";
 import { MfaRequired, requireMfa } from "../shared/mfa";
 import { doc, getTenant, getSpace, isAdminOf, mint, spacesOfTenant, type Space } from "../shared/spaces";
+import { refuseChat } from "../shared/clientName";
 
 const cognito = new CognitoIdentityProviderClient({});
 const SPACE_TABLE = () => process.env.SPACE_TABLE_NAME!;
@@ -183,6 +184,7 @@ const exists = (e: unknown) => (e as { name?: string })?.name === "GroupExistsEx
 type Args = Record<string, string | boolean | undefined>;
 
 export const handler = async (event: AppSyncResolverEvent<Args>) => {
+  await refuseChat(event.identity, "Managing organisations");   // ADR-0025: no tool does this
   const { groups, userPoolId, username } = claimsOf(event.identity);
   if (!userPoolId) throw new Error("Unauthenticated");
   const field = (event as unknown as { fieldName?: string }).fieldName ?? event.info?.fieldName;
