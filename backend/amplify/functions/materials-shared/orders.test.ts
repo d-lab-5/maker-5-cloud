@@ -72,3 +72,12 @@ test("an intake item takes from its order line what it leaves out", () => {
   assert.equal(mine.what, "box");
   assert.equal(suggestionFields(fromLine({}, { ...line, articleId: "a-3333333333" }), { family: "m5" }).articleId, "a-3333333333");
 });
+
+test("an order number is never taken for a part or shop number", () => {
+  assert.throws(() => articleFields({ name: "Example switch", mpn: "000-0000000-0000002" }), /order number/);
+  assert.throws(() => lineFields({ title: "Example switch", sku: "000-0000000-0000002" }), Refused);
+  // an article saved earlier with one can still be edited, and cleared
+  const had = { ...articleFields({ name: "Example switch" }), mpn: "000-0000000-0000002" } as never;
+  assert.equal(articleFields({ name: "Example switch, 6x6" }, had).mpn, "000-0000000-0000002");
+  assert.equal(articleFields({ name: "Example switch", mpn: "" }, had).mpn, undefined);
+});

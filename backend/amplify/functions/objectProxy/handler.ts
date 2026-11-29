@@ -9,6 +9,7 @@ import { getSignedUrl } from "@aws-sdk/s3-request-presigner";
 
 import { claimsOf } from "../shared/claims";
 import { canRead, getSpace } from "../shared/spaces";
+import { refuseChat } from "../shared/clientName";
 
 /**
  * Per-space access to the space's object in S3 (ADR-0005).
@@ -110,6 +111,7 @@ async function head(key: string): Promise<string | undefined> {
 export const handler = async (
   event: AppSyncResolverEvent<Args> & { info?: { fieldName?: string } }
 ): Promise<ObjectAccessResult> => {
+  await refuseChat(event.identity, "Reading or writing a stored object");   // ADR-0025
   const { spaceId, body, etag, expectAbsent } = event.arguments;
 
   /*

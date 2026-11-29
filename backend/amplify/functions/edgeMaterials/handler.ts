@@ -18,7 +18,8 @@ import { linkedAdmin } from "../edge-shared/linkedAdmin";
 import * as st from "../materials-shared/store";
 
 type Body = { q?: string; category?: string; id?: string; code?: string; spaceId?: string; articleId?: string;
-  qty?: number; unitId?: string; note?: string; articles?: unknown; status?: string; suggestion?: Record<string, unknown>; ref?: string };
+  qty?: number; unitId?: string; note?: string; articles?: unknown; status?: string; suggestion?: Record<string, unknown>; ref?: string;
+  ownerId?: string; pictureId?: string; type?: string; size?: number };
 
 export const handler = async (event: APIGatewayProxyEventV2): Promise<APIGatewayProxyResultV2> => {
   const tooOld = versionGate(event);
@@ -60,6 +61,9 @@ export const handler = async (event: APIGatewayProxyEventV2): Promise<APIGateway
       case "docs/upload": return json(200, await st.docUpload(actor, tenant, b));
       case "docs/attach": return json(200, await st.docAttach(actor, tenant, b));
       case "article/ref": return json(200, await st.articleRef(actor, tenant, String(b.articleId ?? ""), String(b.ref ?? "")));
+      // a picture of an article or a unit, from a photo the person gave the edge (its AI)
+      case "picture/upload": return json(200, await st.pictureUpload(actor, tenant, String(b.ownerId ?? ""), b));
+      case "picture/done": return json(200, await st.pictureDone(actor, tenant, String(b.ownerId ?? ""), String(b.pictureId ?? ""), String(b.type ?? ""), "edge"));
       case "intake/list": return json(200, { items: await st.intakeList(actor, tenant, String(b.status ?? "")) });
       case "intake/get": return json(200, await st.intakeGet(actor, tenant, String(b.id ?? "")));
       case "intake/describe": return json(200, await st.intakeDescribe(actor, tenant, String(b.id ?? ""), b.suggestion ?? {}));

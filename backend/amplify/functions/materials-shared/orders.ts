@@ -9,7 +9,7 @@
 //
 // The rules are here, without the tables, so they are tested on their own.
 
-import { Refused, articleFields, qty } from "./stock";
+import { ORDER_NUMBER, Refused, articleFields, qty } from "./stock";
 import { WHAT, type What } from "./intake";
 
 export const ORDER_LINE = /^o-[23456789abcdefghjkmnpqrstuvwxyz]{10}$/;
@@ -63,7 +63,7 @@ export function lineFields(l: Record<string, unknown>) {
   const title = text(l.title, 200);
   if (!title) throw new Refused("An order line needs its title.");
   const sku = l.sku ? String(l.sku).trim().toUpperCase() : undefined;
-  if (sku && !SKU.test(sku)) throw new Refused(`${sku} is no article number of a shop.`);
+  if (sku && (!SKU.test(sku) || ORDER_NUMBER.test(sku))) throw new Refused(`${sku} is no article number of a shop.`);
   const what = String(l.what ?? "bulk") as What;
   if (!(WHAT as readonly string[]).includes(what)) throw new Refused("A line is a device, a box of parts, or loose parts.");
   const n = qty(l.qty ?? 1, "A quantity");

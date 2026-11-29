@@ -6,10 +6,12 @@ import { claimsOf } from "../shared/claims";
 import { getSpace, isAdminOf } from "../shared/spaces";
 import { requireMfa } from "../shared/mfa";
 import { BadGraphRequest, saveGraph } from "../graph-shared/store";
+import { refuseChat } from "../shared/clientName";
 
 interface Args { name: string; ttl: string; baseVersion: number }
 
 export const handler = async (event: AppSyncResolverEvent<Args>) => {
+  await refuseChat(event.identity, "Changing an A-Box");   // ADR-0025
   const { groups, username, userPoolId } = claimsOf(event.identity);
   const { name, ttl, baseVersion } = event.arguments;
   const space = await getSpace(name);

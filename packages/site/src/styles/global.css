@@ -1289,3 +1289,29 @@ a {
 
 /* a step that cannot be undone */
 .mk-linkbutton.mk-danger { color: var(--mk-danger); }
+
+/* pictures of an article or a unit */
+.mk-pics { margin: 1rem 0; }
+.mk-pics__grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: .5rem; margin: .5rem 0; }
+.mk-pics__grid img { width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: 6px; border: 1px solid var(--mk-border, #ccc); display: block; }
+.mk-pics__item { margin: 0; }
+.mk-pics__item figcaption { font-size: .8rem; margin-top: .2rem; }
+.mk-pics__add { cursor: pointer; }
+.mk-panel__close { float: right; font-size: .9rem; }
+
+/* claude.ai connector (Settings, ADR-0025) */
+.mk-connect { margin: 0.5rem 0 0.75rem; padding-left: 1.25rem; display: grid; gap: 0.5rem; }
+.mk-copyline { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; margin-top: 0.25rem; }
+.mk-copyline code { overflow-wrap: anywhere; padding: 0.2rem 0.4rem; border-radius: 4px; background: var(--mk-surface-2, rgba(127,127,127,0.12)); }
+
+/* an article's details, opened under its row in the stock list */
+.mk-stock tbody tr.mk-row--detail { cursor: auto; background: transparent; }
+.mk-stock tbody tr.mk-row--detail:hover { background: transparent; }
+.mk-row--detail > td { padding: 0 0 0.75rem; border-top: 0; }
+.mk-row--detail .mk-panel { margin: 0; box-shadow: none; border-left: 3px solid var(--mk-accent); }
+/* pictures at the top of the details; a unit's thumbnail in its row */
+.mk-pics__strip { display: flex; gap: 0.5rem; overflow-x: auto; margin: 0.25rem 0 0.75rem; }
+.mk-pics__strip a { flex: 0 0 auto; }
+.mk-pics__strip img { height: 96px; width: auto; border-radius: 6px; display: block; }
+.mk-thumb { height: 32px; width: 32px; object-fit: cover; border-radius: 4px; vertical-align: middle; margin-right: 0.4rem; }
+.mk-labelpick { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; }

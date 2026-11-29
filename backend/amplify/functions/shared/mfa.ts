@@ -24,3 +24,13 @@ export class MfaRequired extends Error {
 export async function requireMfa(userPoolId: string | undefined, username: string | undefined): Promise<void> {
   if (!userPoolId || !username || !(await hasMfa(userPoolId, username))) throw new MfaRequired();
 }
+
+/** A person's e-mail, for the log, when their token does not carry it (an access token, from claude.ai). */
+export async function emailOf(userPoolId: string, username: string): Promise<string | undefined> {
+  try {
+    const u = await cognito.send(new AdminGetUserCommand({ UserPoolId: userPoolId, Username: username }));
+    return u.UserAttributes?.find((x) => x.Name === "email")?.Value;
+  } catch {
+    return undefined;
+  }
+}

@@ -40,3 +40,14 @@ export function versionAtLeast(v: string | null | undefined, min: string | null 
   for (let i = 0; i < 3; i++) if (a[i] !== b[i]) return a[i] > b[i];
   return true;
 }
+
+/** The URL a person enters in claude.ai to connect maker5 (ADR-0025), from the backend's outputs; null before it is deployed. */
+export function mcpConnectorUrl(): string | null {
+  try {
+    // eslint-disable-next-line @typescript-eslint/no-var-requires, global-require
+    const url = require("../amplify_outputs.json").custom?.mcp_url;
+    return typeof url === "string" && url.startsWith("https://") ? url : null;
+  } catch {
+    return null;
+  }
+}

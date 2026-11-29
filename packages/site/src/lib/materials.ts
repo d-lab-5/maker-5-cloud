@@ -17,6 +17,8 @@ export interface Article {
   proposed?: { by: string; at: string };
   /** Its documents (ADR-0024): invoices, delivery notes, service reports. */
   files?: ArticleFile[];
+  /** dhc: a smart-home device (ADR-0022); m5 when not said. */
+  family?: "dhc";
 }
 export interface ArticleFile { id: string; kind: LinkKind; name: string; size: number; type: string; sha256?: string; source?: string; at: string; by: string }
 export interface Unit {
@@ -77,10 +79,13 @@ export const stockWorkspaces = () => read<StockWorkspace[]>("workspaces");
 export const articles = (tenantId: string, q = "", category = "") => read<Article[]>("articles", { tenantId, q, category });
 export const article = (tenantId: string, id: string) =>
   read<{ article: Article; units: Unit[]; allocations: Array<{ spaceId: string; reserved: number; consumed: number }>; movements: Movement[]; codes: CodeRow[];
-    boxes: Array<{ boxId: string; qty: number; name?: string }> }>("article", { tenantId, id });
+    boxes: Array<{ boxId: string; qty: number; name?: string }>; pictures: PictureLink[];
+    /** each unit's own pictures, by unit id (absent from older backends) */
+    unitPictures?: Record<string, PictureLink[]> }>("article", { tenantId, id });
 export const unit = (tenantId: string, id: string) =>
   read<{ unit: Unit; article: Article | null; parent: Unit | null; children: Unit[]; movements: Movement[]; codes: CodeRow[];
-    space: { id: string; name: string } | null; box: { id: string; name: string } | null }>("unit", { tenantId, id });
+    space: { id: string; name: string } | null; box: { id: string; name: string } | null;
+    pictures: PictureLink[]; articlePictures: PictureLink[] }>("unit", { tenantId, id });
 export const resolveCode = (code: string) => read<Resolved>("resolve", { code });
 export const spaceMaterials = (spaceId: string) =>
   read<{ space: { id: string; name: string; tenantId: string; tenantName?: string };
@@ -98,7 +103,8 @@ export type Step = "reserve" | "release" | "consume" | "return";
 export const step = (s: Step, spaceId: string, articleId: string, r: { qty?: number; unitId?: string; note?: string }) =>
   change<{ done: Step; qty: number }>(s, { spaceId, articleId, ...r });
 export const changeUnit = (tenantId: string, unitId: string,
-  ch: { location?: string; parentId?: string | null; firmware?: { name: string; version: string }; retire?: boolean; note?: string }) =>
+  ch: { location?: string; parentId?: string | null; firmware?: { name: string; version: string }; retire?: boolean; note?: string;
+    serial?: string; name?: string }) =>
   change("changeUnit", { tenantId, unitId, ...ch });
 /** m5, the maker's parts, or dhc, devices a smart home can use (ADR-0022); printed as the label's mark. */
 export type Family = "m5" | "dhc";
@@ -192,6 +198,20 @@ export async function intakePhoto(tenantId: string, id: string, file: File) {
   return change("intakePhotoDone", { tenantId, id, photoId: got.photoId, type: "image/jpeg" });
 }
 
+/** A picture of an article or a unit: what it looks like, its rating plate. */
+export interface PictureLink { id: string; type: string; size: number; source?: "intake" | "edge"; at: string; by: string; url: string }
+
+/** A picture for an article or a unit, shrunk as the intake's photos are. */
+export async function addPicture(tenantId: string, ownerId: string, file: File) {
+  const blob = await shrink(file, 1600);
+  const got = await change<{ pictureId: string; url: string }>("pictureUpload", { tenantId, ownerId, type: "image/jpeg", size: blob.size });
+  const put = await fetch(got.url, { method: "PUT", body: blob, headers: { "content-type": "image/jpeg" } });
+  if (!put.ok) throw new Error(`The upload failed (${put.status}).`);
+  return change("pictureDone", { tenantId, ownerId, pictureId: got.pictureId, type: "image/jpeg" });
+}
+export const removePicture = (tenantId: string, ownerId: string, pictureId: string) =>
+  change<{ removed: string }>("pictureRemove", { tenantId, ownerId, pictureId });
+
 async function shrink(file: File, max: number): Promise<Blob> {
   const img = await createImageBitmap(file);
   const k = Math.min(1, max / Math.max(img.width, img.height));
@@ -213,3 +233,5 @@ export const labelUrl = (code: string) =>
 export const cardHref = (code: string) => `/t/?c=${encodeURIComponent(code)}`;
 export const unitHref = (tenantId: string, id: string) => `/t/?w=${tenantId}&u=${id}`;
 export const boxHref = (tenantId: string, id: string) => `/t/?w=${tenantId}&x=${id}`;
+
+export { matchesQuery } from "./articleFilter";

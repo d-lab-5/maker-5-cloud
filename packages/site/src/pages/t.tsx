@@ -6,6 +6,9 @@ import { History } from "../components/History";
 import { BoxCard } from "../components/BoxCard";
 import { BindCard } from "../components/BindCard";
 import { UnitPicker } from "../components/UnitPicker";
+import { Back } from "../components/Back";
+import { Pictures } from "../components/Pictures";
+import { LabelSheet, type LabelItem, type Layout } from "../components/Labels";
 import * as m from "../lib/materials";
 import { listSpaces, type Space } from "../lib/data";
 import { useT } from "../lib/i18n";
@@ -74,6 +77,7 @@ function ArticleCard({ tenantId, id, serial }: { tenantId: string; id: string; s
   const a = d.article;
   return (
     <div className="mk-card">
+      <Back parent={`/materials/?w=${encodeURIComponent(tenantId)}&a=${a.id}`} label={t("nav.toStock")} />
       <p className="mk-muted">{categoryName(a.category, lang, true)}{a.manufacturer ? ` · ${a.manufacturer}` : ""}{a.mpn ? ` ${a.mpn}` : ""}</p>
       <h1>{a.name}</h1>
       <dl className="mk-stats">
@@ -100,7 +104,10 @@ function UnitCard({ tenantId, id }: { tenantId: string; id: string }) {
   const [d, setD] = React.useState<Awaited<ReturnType<typeof m.unit>> | null>(null);
   const [error, setError] = React.useState<string | null>(null);
   const [ok, setOk] = React.useState<string | null>(null);
-  const [form, setForm] = React.useState<"" | "move" | "install" | "flash" | "alias">("");
+  const [form, setForm] = React.useState<"" | "move" | "install" | "flash" | "alias" | "edit">("");
+  const [admin, setAdmin] = React.useState(false);
+  const [labels, setLabels] = React.useState<{ items: LabelItem[]; layout: Layout } | null>(null);
+  React.useEffect(() => { void m.stockWorkspaces().then((ws) => setAdmin(Boolean(ws.find((w) => w.id === tenantId)?.admin))); }, [tenantId]);
   const [v1, setV1] = React.useState("");
   const [v2, setV2] = React.useState("");
   const load = React.useCallback(() => { m.unit(tenantId, id).then(setD).catch((e) => setError(message(e))); }, [tenantId, id]);
@@ -113,6 +120,20 @@ function UnitCard({ tenantId, id }: { tenantId: string; id: string }) {
   const u = d.unit;
   const own = d.codes.find((c) => c.kind === "m5")?.value;
 
+  /** This unit's label in one size; its code is minted and bound the first time. */
+  const label = async (layout: Layout) => {
+    setError(null);
+    try {
+      let code = own;
+      if (!code) {
+        code = (await m.mintCodes(tenantId, 1, d.article?.family === "dhc" ? "dhc" : "m5"))[0].code;
+        await m.bindCode(tenantId, code, "unit", id);
+        load();
+      }
+      setLabels({ items: [{ code, title: u.name || d.article?.name, sub: u.serial, family: d.article?.family === "dhc" ? "dhc" : "m5" }], layout });
+    } catch (e) { setError(message(e)); }
+  };
+
   const parentFromCode = async (raw: string) => {
     const r = await m.resolveCode(raw);
     if (r.status !== "unit" || r.tenantId !== tenantId) throw new Error(t("un.notaunit"));
@@ -121,6 +142,8 @@ function UnitCard({ tenantId, id }: { tenantId: string; id: string }) {
 
   return (
     <div className="mk-card">
+      <Back parent={`/materials/?w=${encodeURIComponent(tenantId)}&a=${u.articleId}`} label={d.article?.name ?? t("nav.back")} />
+      {labels && <LabelSheet tenantId={tenantId} items={labels.items} layout={labels.layout} onClose={() => setLabels(null)} />}
       <p className="mk-muted">{d.article ? `${categoryName(d.article.category, lang, true)} · ` : ""}{own ? <code className="mk-id">{own}</code> : null}</p>
       <h1>{u.name || d.article?.name || u.articleId}</h1>
       {u.name && d.article && <p className="mk-muted">{d.article.name}</p>}
@@ -142,6 +165,9 @@ function UnitCard({ tenantId, id }: { tenantId: string; id: string }) {
           <button type="button" className="mk-button mk-button--ghost" onClick={() => setForm(form === "install" ? "" : "install")}>{u.parentId ? t("un.takeout") : t("un.install")}</button>
           <button type="button" className="mk-button mk-button--ghost" onClick={() => setForm(form === "flash" ? "" : "flash")}>{t("un.flash")}</button>
           <button type="button" className="mk-button mk-button--ghost" onClick={() => setForm(form === "alias" ? "" : "alias")}>{t("un.alias")}</button>
+          {admin && <button type="button" className="mk-button mk-button--ghost" onClick={() => {
+            setV1(u.serial ?? ""); setV2(u.name ?? ""); setForm(form === "edit" ? "" : "edit");
+          }}>{t("mt.edit")}</button>}
           {own && hasNfc() && (
             <button type="button" className="mk-button mk-button--ghost" onClick={() => {
               const lock = window.confirm(t("un.nfc.lock"));
@@ -149,6 +175,24 @@ function UnitCard({ tenantId, id }: { tenantId: string; id: string }) {
             }}>{t("un.nfc")}</button>
           )}
         </div>
+      )}
+      {u.state !== "retired" && (
+        <div className="mk-actions">
+          <button type="button" className="mk-button mk-button--ghost" onClick={() => void label("smallbox")}>{t("mt.lb.small")}</button>
+          <button type="button" className="mk-button mk-button--ghost" onClick={() => void label("article")}>{t("mt.lb.large")}</button>
+          <button type="button" className="mk-button mk-button--ghost" onClick={() => void label("box")}>{t("mt.lb.package")}</button>
+        </div>
+      )}
+      {form === "edit" && (
+        <form className="mk-form" onSubmit={(e) => { e.preventDefault(); void run(() => m.changeUnit(tenantId, id, { serial: v1, name: v2 }), t("un.edited")); }}>
+          <label>{t("un.serial")}<input className="mk-input" autoFocus value={v1} onChange={(e) => setV1(e.target.value)} /></label>
+          <label>{t("un.name")}<input className="mk-input" placeholder={d.article?.name} value={v2} onChange={(e) => setV2(e.target.value)} /></label>
+          <span>
+            <button type="submit" className="mk-button">{t("mt.save")}</button>{" "}
+            <button type="button" className="mk-button mk-button--ghost" onClick={() => setForm("")}>{t("mt.cancel")}</button>
+          </span>
+          <span className="mk-muted">{t("un.edit.hint")}</span>
+        </form>
       )}
       {form === "move" && (
         <form className="mk-form" onSubmit={(e) => { e.preventDefault(); void run(() => m.changeUnit(tenantId, id, { location: v1 }), t("un.moved")); }}>
@@ -181,10 +225,17 @@ function UnitCard({ tenantId, id }: { tenantId: string; id: string }) {
           <span className="mk-muted">{t("un.alias.hint")}</span>
         </form>
       )}
+      {form && form !== "edit" && (
+        <p><button type="button" className="mk-button mk-button--ghost" onClick={() => { setForm(""); setV1(""); setV2(""); }}>{t("mt.cancel")}</button></p>
+      )}
       {d.article && u.state !== "retired" && <TakeForProduct tenantId={tenantId} article={d.article} unit={u} onDone={load} />}
       {ok && <p className="mk-ok" role="status">{ok}</p>}
       {error && <p className="mk-error" role="alert">{error}</p>}
       {d.codes.length > 0 && <p className="mk-muted">{t("mt.codes")}: {d.codes.map((c) => <code key={c.pk} className="mk-id">{c.kind === "m5" ? c.value : `${c.kind}:${c.value}`}</code>)}</p>}
+      <Pictures tenantId={tenantId} ownerId={u.id} pictures={d.pictures} onChanged={load} title={t("pic.unit")} />
+      {d.pictures.length === 0 && d.articlePictures.length > 0 && (
+        <div className="mk-pics__grid">{d.articlePictures.map((p) => <img key={p.id} src={p.url} alt={t("pic.alt")} loading="lazy" />)}</div>
+      )}
       <History movements={d.movements} />
     </div>
   );

@@ -70,6 +70,8 @@ export interface Article {
   intake?: { by: string; at: string };
   /** Its documents (ADR-0024): invoices, delivery notes, service reports, datasheets. */
   files?: import("./docs").DocFile[];
+  /** What it looks like. */
+  photos?: import("./pictures").Picture[];
 }
 export interface Unit {
   tenantId: string; id: string; articleId: string; serial?: string; state: (typeof UNIT_STATES)[number];
@@ -77,6 +79,8 @@ export interface Unit {
   /** The box it is in (ADR-0011), or who has it out of one. */
   boxId?: string; holder?: { by: string; at: string }; name?: string;
   firmware?: { name: string; version: string; at: string; by: string };
+  /** This one unit: its rating plate, its state. */
+  photos?: import("./pictures").Picture[];
 }
 
 const text = (v: unknown, max: number) => {
@@ -91,6 +95,8 @@ export function qty(v: unknown, what = "A quantity"): number {
 }
 
 /** Where an article was bought: "<shop's domain>:<its article number>", as amazon.de:B0… (ADR-0023). */
+/** An Amazon order number (000-0000000-0000000): never a part's number, which it was once taken for. */
+export const ORDER_NUMBER = /^\d{3}-\d{7}-\d{7}$/;
 export const SUPPLIER_REF = /^[a-z0-9.-]{2,40}:[A-Z0-9][A-Z0-9-]{3,39}$/;
 export const MAX_SUPPLIER_REFS = 5;
 
@@ -118,6 +124,9 @@ export function articleFields(a: Record<string, unknown>, existing?: Article) {
   if (!(UNITS_OF as readonly string[]).includes(unit)) throw new Refused(`No unit ${unit}.`);
   const minStock = a.minStock === undefined || a.minStock === null || a.minStock === ""
     ? existing?.minStock : Math.max(0, Math.floor(Number(a.minStock)) || 0);
+  if (a.mpn !== undefined && ORDER_NUMBER.test(String(a.mpn).trim())) {
+    throw new Refused(`${String(a.mpn).trim()} is an order number, not a part number: it stays with the order.`);
+  }
   const datasheet = text(a.datasheet ?? existing?.datasheet, 500);
   if (datasheet && !/^https:\/\//.test(datasheet)) throw new Refused("A datasheet is an https:// link.");
   return {

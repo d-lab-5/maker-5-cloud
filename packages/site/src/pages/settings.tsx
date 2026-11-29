@@ -3,6 +3,7 @@ import type { HeadFC } from "gatsby";
 import { Shell } from "../components/Shell";
 import { refreshGroups, useSession } from "../components/AuthGate";
 import { MfaSetup } from "../components/MfaSetup";
+import { ClaudeConnector } from "../components/ClaudeConnector";
 import { TenantPanel, OperatorPanel, PeoplePanel } from "../components/Tenants";
 import { edgeRelease, listEdges, listTenants, revokeEdge } from "../lib/data";
 import type { EdgeRelease, EdgeSummary } from "../lib/data";
@@ -54,6 +55,7 @@ const SettingsPage: React.FC = () => {
       {session.isOperator && <PeoplePanel />}
       {(session.isAdmin || session.isOperator) && <EdgesPanel />}
       {(session.isAdmin || session.isOperator) && <InstallEdgePanel />}
+      {(session.isAdmin || session.isMember) && <ClaudeConnector />}
     </Shell>
   );
 };

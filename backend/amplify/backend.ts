@@ -1,10 +1,12 @@
 import { defineBackend } from "@aws-amplify/backend";
-import { Aws, CfnOutput, RemovalPolicy, Stack } from "aws-cdk-lib";
+import { Aws, CfnOutput, Fn, RemovalPolicy, Stack } from "aws-cdk-lib";
+import { CfnUserPoolClient, CfnUserPoolDomain, CfnUserPoolResourceServer } from "aws-cdk-lib/aws-cognito";
 import { CfnStage, CorsHttpMethod, HttpApi, HttpMethod } from "aws-cdk-lib/aws-apigatewayv2";
 import { HttpLambdaIntegration } from "aws-cdk-lib/aws-apigatewayv2-integrations";
 import { AttributeType, BillingMode, ProjectionType, Table, TableEncryption } from "aws-cdk-lib/aws-dynamodb";
 import { Effect, PolicyStatement } from "aws-cdk-lib/aws-iam";
 import type * as lambda from "aws-cdk-lib/aws-lambda";
+import { FunctionUrl, FunctionUrlAuthType } from "aws-cdk-lib/aws-lambda";
 import * as s3 from "aws-cdk-lib/aws-s3";
 import { BucketDeployment, Source } from "aws-cdk-lib/aws-s3-deployment";
 import { readFileSync } from "node:fs";
@@ -26,6 +28,8 @@ import { edgeRelease } from "./functions/edgeRelease/resource";
 import { materials } from "./functions/materials/resource";
 import { edgeMaterials } from "./functions/edgeMaterials/resource";
 import { MIN_EDGE_VERSION } from "./functions/edge-shared/http";
+import { mcp } from "./functions/mcp/resource";
+import { CLAUDE_CALLBACKS } from "./functions/mcp/protocol";
 
 const backend = defineBackend({
   auth,
@@ -44,6 +48,7 @@ const backend = defineBackend({
   edgeRelease,
   materials,
   edgeMaterials,
+  mcp,
 });
 
 /* ------------------------------------------------------------------------ *
@@ -345,7 +350,7 @@ allow(backend.materials.resources.lambda, ["dynamodb:DeleteItem"],
 // A box's files: under boxes/ only, never a space's object; the intake's photos under intake/.
 // A part's documents (ADR-0024) under docs/.
 allow(backend.materials.resources.lambda, ["s3:GetObject", "s3:PutObject", "s3:DeleteObject"],
-  [`${bucket.bucketArn}/boxes/*`, `${bucket.bucketArn}/intake/*`, `${bucket.bucketArn}/docs/*`]);
+  [`${bucket.bucketArn}/boxes/*`, `${bucket.bucketArn}/intake/*`, `${bucket.bucketArn}/docs/*`, `${bucket.bucketArn}/pictures/*`]);
 backend.materials.addEnvironment("OBJECT_BUCKET_NAME", bucket.bucketName);
 // An edge reads everything and changes counts, units, allocations and the
 // log through its steps; it never writes codes.
@@ -362,6 +367,9 @@ allow(backend.edgeMaterials.resources.lambda, ["s3:GetObject", "s3:DeleteObject"
 // A supplier's documents (ADR-0024): the edge uploads them (a signed PUT) and
 // checks they arrived; it never deletes one.
 allow(backend.edgeMaterials.resources.lambda, ["s3:GetObject", "s3:PutObject"], [`${bucket.bucketArn}/docs/*`]);
+// Pictures of parts: the edge adds them (a signed PUT), and a check-in at the
+// edge copies the intake's photos over; it never deletes one.
+allow(backend.edgeMaterials.resources.lambda, ["s3:GetObject", "s3:PutObject"], [`${bucket.bucketArn}/pictures/*`]);
 backend.edgeMaterials.addEnvironment("OBJECT_BUCKET_NAME", bucket.bucketName);
 // checking in the intake is an admin's: the edge asks whether the person who
 // linked it is one (functions/edge-shared/linkedAdmin.ts). The edge stack may
@@ -392,7 +400,7 @@ const routes: Array<[string, lambda.IFunction]> = [
   ["/edge/v1/models", backend.edgeModels.resources.lambda],
   ...["list", "get", "unit", "resolve", "product", "reserve", "release", "return", "boxes", "box", "propose", "categories", "idle",
     "intake/list", "intake/get", "intake/describe", "intake/checkin", "intake/drop",
-    "orders/list", "orders/add", "docs/upload", "docs/attach", "article/ref"].map(
+    "orders/list", "orders/add", "docs/upload", "docs/attach", "article/ref", "picture/upload", "picture/done"].map(
     (r) => [`/edge/v1/materials/${r}`, backend.edgeMaterials.resources.lambda] as [string, lambda.IFunction]),
 ];
 for (const [path, fn] of routes) {
@@ -453,8 +461,87 @@ new CfnOutput(releaseStack, "edgeReleaseBucket", { value: releaseBucket.bucketNa
  * Settings → Edges. Nothing here is a credential.
  * ------------------------------------------------------------------------ */
 
+/* ------------------------------------------------------------------------ *
+ * The MCP server for claude.ai (ADR-0025 in maker-5-shared), built as
+ * OntoVibeShift's is.
+ *
+ * Everything here is in the function's own stack and points one way, at the
+ * auth and data stacks: the Function URL, the Cognito domain claude.ai signs
+ * the person in at, the resource server named after the URL (`<url>/mcp`,
+ * which is what a person enters in claude.ai and what claude.ai sends as the
+ * OAuth resource), and claude.ai's app client, `maker5-claude`.
+ *
+ * The URL has no AWS auth: the server checks a Cognito access token issued to
+ * `maker5-claude` with the resource's scope, and calls AppSync with it, as
+ * the person. The client is public (PKCE, no secret), and the function
+ * answers claude.ai's registration with its id, so a person enters one URL.
+ * ------------------------------------------------------------------------ */
+const mcpLambda = backend.mcp.resources.lambda;
+const mcpStack = Stack.of(mcpLambda);
+const mcpUrl = new FunctionUrl(mcpStack, "McpUrl", { function: mcpLambda, authType: FunctionUrlAuthType.NONE });
+const mcpResource = Fn.join("", [mcpUrl.url, "mcp"]);
+
+// One domain per user pool, so one per deployment. The prefix is global
+// across AWS: the branch and a piece of the stack's own id make it unique,
+// without an account id in a URL people see.
+const mcpBranch = (process.env.AWS_BRANCH ?? "sandbox").toLowerCase().replace(/[^a-z0-9-]+/g, "-").slice(0, 20);
+const authPrefix = Fn.join("-", ["maker5", mcpBranch, Fn.select(0, Fn.split("-", Fn.select(2, Fn.split("/", mcpStack.stackId))))]);
+new CfnUserPoolDomain(mcpStack, "McpAuthDomain", { userPoolId: cfnUserPool.ref, domain: authPrefix });
+
+const mcpResourceServer = new CfnUserPoolResourceServer(mcpStack, "McpResourceServer", {
+  userPoolId: cfnUserPool.ref,
+  identifier: mcpResource,
+  name: "maker5 MCP",
+  scopes: [{ scopeName: "use", scopeDescription: "Use the maker5 stock from claude.ai, as yourself" }],
+});
+
+const claudeClient = new CfnUserPoolClient(mcpStack, "ClaudeAppClient", {
+  userPoolId: cfnUserPool.ref,
+  clientName: "maker5-claude",
+  // Public: no secret to hand out, PKCE (S256) instead, and claude.ai's
+  // callbacks are its only ones. The function finds its id by this name at
+  // run time: an environment variable naming the client would close a loop
+  // (the function, its URL, the resource server named after it, this
+  // client), and CloudFormation refuses the stack.
+  generateSecret: false,
+  allowedOAuthFlowsUserPoolClient: true,
+  allowedOAuthFlows: ["code"],
+  allowedOAuthScopes: ["openid", "email", Fn.join("", [mcpResource, "/use"])],
+  callbackUrLs: [...CLAUDE_CALLBACKS],
+  supportedIdentityProviders: ["COGNITO"],
+  explicitAuthFlows: ["ALLOW_REFRESH_TOKEN_AUTH"],
+  // An hour's access, a month's refresh: a person who stops using the
+  // connector signs in again; one who is disabled loses it at once.
+  accessTokenValidity: 60,
+  idTokenValidity: 60,
+  refreshTokenValidity: 30,
+  tokenValidityUnits: { accessToken: "minutes", idToken: "minutes", refreshToken: "days" },
+  enableTokenRevocation: true,
+  preventUserExistenceErrors: "ENABLED",
+});
+claudeClient.addDependency(mcpResourceServer);
+
+const SITE_URLS: Record<string, string> = { main: "https://maker5.cloud/", stage: "https://stage.maker5.cloud/" };
+backend.mcp.addEnvironment("USER_POOL_ID", cfnUserPool.ref);
+backend.mcp.addEnvironment("AUTH_DOMAIN", Fn.join("", ["https://", authPrefix, ".auth.", mcpStack.region, ".amazoncognito.com"]));
+backend.mcp.addEnvironment("APPSYNC_URL", backend.data.graphqlUrl);
+backend.mcp.addEnvironment("SITE_URL", SITE_URLS[process.env.AWS_BRANCH ?? ""] ?? "http://localhost:8000/");
+// The client's NAME, to tell claude.ai's tokens from others, and the person's
+// name, to greet them. Cognito has no narrower resource than a pool.
+allow(mcpLambda, ["cognito-idp:DescribeUserPoolClient", "cognito-idp:ListUserPoolClients", "cognito-idp:AdminGetUser"], [anyUserPool(mcpLambda)]);
+
+// The second line (shared/clientName.ts): materials allows a chat only its
+// CHAT_OPS, and the functions no tool uses refuse claude.ai's token outright.
+// Each looks the token's client up by id.
+for (const fn of [backend.materials, backend.tenants, backend.edgeDeviceApproval, backend.graphs, backend.objectProxy]) {
+  allow(fn.resources.lambda, ["cognito-idp:DescribeUserPoolClient"], [anyUserPool(fn.resources.lambda)]);
+}
+
 backend.addOutput({
   custom: {
+    // the URL a person enters in claude.ai, and the client, should claude.ai stop registering itself
+    mcp_url: mcpResource,
+    mcp_client_id: claudeClient.ref,
     app: {
       edgeApi: edgeApi.apiEndpoint,
       // which edges this site accepts, which it offers

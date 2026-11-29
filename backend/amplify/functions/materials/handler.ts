@@ -18,14 +18,24 @@
 
 import type { AppSyncIdentityCognito, AppSyncResolverEvent } from "aws-lambda";
 import { claimsOf, tenantsOf } from "../shared/claims";
-import { MfaRequired, requireMfa } from "../shared/mfa";
+import { MfaRequired, emailOf, requireMfa } from "../shared/mfa";
 import { canRead, isAdminOf, readableSpaces } from "../shared/spaces";
 import * as st from "../materials-shared/store";
 import type { Step } from "../materials-shared/stock";
+import { CHAT_CLIENT_NAME, clientNameOf } from "../shared/clientName";
 
 type Args = { op?: string; args?: string | Record<string, unknown> };
 
 const ADMIN_OPS = new Set(["saveArticle", "acceptArticle", "dropProposed", "deleteArticle", "receive", "adjust", "retire", "mintCodes", "makeBoxes", "unbindCode", "deleteBox", "intakeCheckIn"]);
+
+/**
+ * What claude.ai may do through the MCP server (ADR-0025 in maker-5-shared):
+ * read, check a supplier's order, expect its lines, propose articles, and put
+ * a shop's number on one. Everything else a person does on the site; a
+ * maker5-claude token asking for it is refused here, whatever the tools do.
+ */
+export const CHAT_OPS = new Set(["workspaces", "articles", "article", "unit", "resolve", "boxes", "box", "orders",
+  "checkOrder", "ordersAdd", "propose", "articleRef"]);
 
 export const handler = async (event: AppSyncResolverEvent<Args>) => {
   const { groups, userPoolId, username } = claimsOf(event.identity);
@@ -42,6 +52,9 @@ export const handler = async (event: AppSyncResolverEvent<Args>) => {
     usesSpace: (v) => canRead(groups, v),
   };
   const t = String(a.tenantId ?? "");
+  const chat = (await clientNameOf(event.identity)) === CHAT_CLIENT_NAME;
+  if (chat && !CHAT_OPS.has(op)) throw new Error("That is done on the site, not from a chat.");
+  if (chat) actor.by = `claude.ai:${claims.email ?? (username && (await emailOf(userPoolId, username))) ?? actor.by}`;
   try {
     if (ADMIN_OPS.has(op) || (op === "changeUnit" && a.retire)) await requireMfa(userPoolId, username);
     switch (op) {
@@ -77,9 +90,16 @@ export const handler = async (event: AppSyncResolverEvent<Args>) => {
       // orders (ADR-0023): expected until the intake checks them in; anyone in the organisation
       case "orders": return await st.ordersList(actor, t, a.status === undefined ? "open" : String(a.status));
       case "ordersAdd": return await st.ordersAdd(actor, t, a);
+      case "checkOrder": return await st.checkOrder(actor, t, a);
+      // from a chat (ADR-0025): articles proposed for an admin to accept, a shop's number on an article
+      case "propose": return await st.proposeArticles(actor, t, a.articles);
+      case "articleRef": return await st.articleRef(actor, t, String(a.articleId ?? ""), String(a.ref ?? ""));
       case "orderDrop": return await st.orderDrop(actor, t, String(a.id));
       // a part's documents (ADR-0024): anyone in the organisation
       case "articleFileUrl": return await st.articleFileUrl(actor, t, String(a.articleId), String(a.fileId));
+      case "pictureUpload": return await st.pictureUpload(actor, t, String(a.ownerId), a);
+      case "pictureDone": return await st.pictureDone(actor, t, String(a.ownerId), String(a.pictureId), String(a.type));
+      case "pictureRemove": return await st.pictureRemove(actor, t, String(a.ownerId), String(a.pictureId));
       case "articleFileRemove": return await st.articleFileRemove(actor, t, String(a.articleId), String(a.fileId));
       case "makeBoxes": return await st.makeBoxes(actor, t, a);
       case "moveBox": return await st.moveBox(actor, t, String(a.id), a);

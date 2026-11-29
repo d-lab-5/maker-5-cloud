@@ -1,0 +1,462 @@
+import { CATEGORY_LIST } from "../materials-shared/categories.generated";
+import { WHAT } from "../materials-shared/intake";
+import { CURRENCIES, MAX_LINES } from "../materials-shared/orders";
+import { ARTICLE, MAX_PROPOSE, ORDER_NUMBER } from "../materials-shared/stock";
+import { SKILL_FILES } from "./skills.generated";
+
+/**
+ * What claude.ai may do through the MCP server (ADR-0025 in maker-5-shared):
+ * read the organisation's stock, check a supplier's order against it, and
+ * write three things only, each waiting for a person: order lines as
+ * EXPECTED, articles as PROPOSED, and a shop's number on an article.
+ *
+ * Every call goes to AppSync with the PERSON'S OWN access token (`Port`), so
+ * every rule that holds on the site holds here: an organisation they are not
+ * in is "no such organisation", and the server has no rights of its own.
+ * Receiving stock, accepting an article, checking in, deleting and the
+ * catalogue are not tools, and the materials function refuses this client
+ * for them besides (CHAT_OPS in functions/materials/handler.ts).
+ */
+
+export interface Port {
+  /** One GraphQL call to AppSync as the person. Throws with AppSync's message. */
+  gql<T = Record<string, unknown>>(query: string, variables?: Record<string, unknown>): Promise<T>;
+  /** The person's email and the name to greet them by ("maker5 hello"). */
+  person(): Promise<{ email?: string; name?: string }>;
+  /** The site, for links back: `https://maker5.cloud/`. */
+  site: string;
+}
+
+export class ToolRefused extends Error {}
+
+interface Tool {
+  name: string;
+  title: string;
+  description: string;
+  inputSchema: Record<string, unknown>;
+  annotations: { readOnlyHint: boolean; destructiveHint?: boolean; idempotentHint?: boolean; openWorldHint?: boolean };
+  run(args: Record<string, unknown>, port: Port): Promise<unknown>;
+}
+
+const obj = (properties: Record<string, unknown>, required: string[] = []) => ({
+  type: "object",
+  properties,
+  required,
+  additionalProperties: false,
+});
+const READ = { readOnlyHint: true, openWorldHint: false };
+const WRITE = { readOnlyHint: false, destructiveHint: false, openWorldHint: false };
+
+const TENANT = /^t-[23456789abcdefghjkmnpqrstuvwxyz]{10}$/;
+const organisationArg = {
+  organisation: {
+    type: "string",
+    description: "The organisation's id (t-…), as `organisations` lists them. May be left out when the person has only one.",
+  },
+};
+const text = (v: unknown, max: number) => (typeof v === "string" ? v.trim().slice(0, max) : undefined);
+
+/* -- AppSync, as the person --------------------------------------------------- */
+
+const READ_QUERY = "query M($op: String!, $args: AWSJSON) { materials(op: $op, args: $args) }";
+const WRITE_QUERY = "mutation C($op: String!, $args: AWSJSON) { changeMaterials(op: $op, args: $args) }";
+
+const parse = (v: unknown) => (typeof v === "string" ? JSON.parse(v) : v);
+
+async function readOp<T = unknown>(port: Port, op: string, args: Record<string, unknown> = {}): Promise<T> {
+  const got = await port.gql<{ materials: unknown }>(READ_QUERY, { op, args: JSON.stringify(args) });
+  return parse(got.materials) as T;
+}
+
+async function writeOp<T = unknown>(port: Port, op: string, args: Record<string, unknown>): Promise<T> {
+  const got = await port.gql<{ changeMaterials: unknown }>(WRITE_QUERY, { op, args: JSON.stringify(args) });
+  return parse(got.changeMaterials) as T;
+}
+
+interface Org { id: string; name: string; admin: boolean }
+
+async function organisations(port: Port): Promise<Org[]> {
+  return (await readOp<Org[]>(port, "workspaces")) ?? [];
+}
+
+/** The organisation a call is about: the one named, or the only one there is. */
+async function organisationOf(args: Record<string, unknown>, port: Port): Promise<string> {
+  const named = typeof args.organisation === "string" && args.organisation ? args.organisation : undefined;
+  if (named && !TENANT.test(named)) throw new ToolRefused("Name an organisation by its id, t-…, as `organisations` lists them.");
+  const all = await organisations(port);
+  if (named) {
+    if (!all.some((o) => o.id === named)) throw new ToolRefused("No such organisation, or you are not in it.");
+    return named;
+  }
+  if (all.length === 1) return all[0].id;
+  if (!all.length) throw new ToolRefused("You are in no organisation yet. An administrator adds you on the site.");
+  throw new ToolRefused(`You are in ${all.length} organisations: name one (organisations lists them).`);
+}
+
+const intakeLink = (port: Port, t: string) => `${port.site}materials/?w=${t}&tab=intake`;
+const articleLink = (port: Port, t: string, id: string) => `${port.site}materials/?w=${t}&a=${id}`;
+
+/* -- shaping a supplier's order ----------------------------------------------- */
+
+const SUPPLIER = /^[a-z0-9-]{2,40}(\.[a-z0-9-]{2,20}){1,3}$/;
+
+const lineSchema = {
+  type: "object",
+  additionalProperties: false,
+  required: ["title"],
+  properties: {
+    title: { type: "string", maxLength: 200, description: "The line's title as the shop wrote it, tidied: no marketing, no quantity words." },
+    sku: {
+      type: "string", maxLength: 40,
+      description: "The shop's article number: an ASIN (B0…), ELV's item number. Never the order number, never invented.",
+    },
+    qty: { type: "integer", minimum: 1, maximum: 100000 },
+    unitPrice: { type: "number", minimum: 0 },
+    currency: { type: "string", enum: [...CURRENCIES] },
+    what: { type: "string", enum: [...WHAT], description: "device: one thing with its own label (a board, a robot, a router); box: a kit or set kept in its box; bulk: loose parts counted." },
+    articleId: { type: "string", description: "The article it is, when check_order found it (a-…). Leave out for a new one." },
+    article: {
+      type: "object",
+      additionalProperties: false,
+      description: "For a new part: what its article will be. Made when the person checks it in, not before.",
+      properties: {
+        name: { type: "string", maxLength: 120, description: "Short: the maker's name and model, as on the part." },
+        category: { type: "string", description: "A code from catalogue: a sub one where it fits (\"controllers/mcu\")." },
+        manufacturer: { type: "string", maxLength: 80 },
+        mpn: { type: "string", maxLength: 80, description: "The maker's own part number, only when the mail gives it. Never an order or shop number." },
+        family: { type: "string", enum: ["m5", "dhc"], description: "dhc for a smart-home device (devolo, Homematic, Hue, Zigbee…), else m5." },
+        unit: { type: "string", enum: ["pcs", "m", "g", "ml", "set"] },
+      },
+    },
+  },
+};
+
+const orderSchema = (withLines: Record<string, unknown>) => obj({
+  ...organisationArg,
+  supplier: { type: "string", description: "The shop by its domain: amazon.de, amazon.fr, elv.de." },
+  orderRef: { type: "string", description: "The order's number, as the mail gives it (Amazon: 000-0000000-0000000)." },
+  orderedAt: { type: "string", description: "The order's date, YYYY-MM-DD." },
+  lines: { type: "array", minItems: 1, maxItems: MAX_LINES, items: withLines },
+}, ["supplier", "orderRef", "lines"]);
+
+function orderArgs(args: Record<string, unknown>) {
+  const supplier = String(args.supplier ?? "").trim().toLowerCase();
+  if (!SUPPLIER.test(supplier)) throw new ToolRefused("Name the shop by its domain, as amazon.de or elv.de.");
+  const orderRef = text(args.orderRef, 40);
+  if (!orderRef) throw new ToolRefused("Give the order's number, as the mail has it.");
+  const lines = Array.isArray(args.lines) ? (args.lines as Record<string, unknown>[]) : [];
+  if (!lines.length) throw new ToolRefused("An order has at least one line.");
+  if (lines.length > MAX_LINES) throw new ToolRefused(`At most ${MAX_LINES} lines at once.`);
+  for (const l of lines) {
+    if (!l || typeof l !== "object" || !text(l.title, 200)) throw new ToolRefused("Every line has its title.");
+    const sku = text(l.sku, 40);
+    if (sku && (sku === orderRef || ORDER_NUMBER.test(sku))) {
+      throw new ToolRefused(`${sku} is the order's number, not a shop's article number: leave sku out of that line.`);
+    }
+    const mpn = text((l.article as Record<string, unknown> | undefined)?.mpn, 80);
+    if (mpn && (mpn === orderRef || ORDER_NUMBER.test(mpn))) {
+      throw new ToolRefused(`${mpn} is the order's number, not a part number: leave mpn out.`);
+    }
+    if (l.articleId !== undefined && !ARTICLE.test(String(l.articleId))) throw new ToolRefused("An article is named by its id, a-….");
+  }
+  const orderedAt = text(args.orderedAt, 10);
+  return { supplier, orderRef, ...(orderedAt ? { orderedAt } : {}), lines };
+}
+
+/* -- people and skills ---------------------------------------------------------- */
+
+export function firstNameOf(a: { given_name?: string; name?: string; email?: string }): string | undefined {
+  const given = a.given_name?.trim();
+  if (given) return given;
+  const first = a.name?.trim().split(/\s+/)[0];
+  if (first) return first;
+  const local = a.email?.split("@")[0]?.split(/[._+-]/)[0];
+  return local ? local[0].toUpperCase() + local.slice(1) : undefined;
+}
+
+/** The claude.ai skills, as `skills/` holds them and the site serves them zipped (ADR-0025). */
+export const SKILLS = [
+  { name: "maker5-supplier-mail", does: "reads ELV and Amazon order mails in Gmail and brings their parts into the stock, after your yes" },
+];
+
+/* -- the tools ------------------------------------------------------------------- */
+
+export const TOOLS: Tool[] = [
+  {
+    name: "hello",
+    title: "Hello",
+    description:
+      'Call this when the person writes "maker5 hello" or greets maker5. Returns the name to greet them by, ' +
+      "their organisations, and what to do next.",
+    inputSchema: obj({}),
+    annotations: READ,
+    run: async (_a, port) => {
+      const [me, orgs] = await Promise.all([port.person(), organisations(port)]);
+      return {
+        name: me.name ?? null,
+        organisations: orgs.map(({ id, name }) => ({ id, name })),
+        site: port.site,
+        next: 'Type "maker5 setup" to add the supplier-mail skill, or ask me to look for your latest ELV or Amazon order.',
+      };
+    },
+  },
+  {
+    name: "setup",
+    title: "Set up maker5 in claude.ai",
+    description:
+      'Call this when the person writes "maker5 setup". Returns the steps: the skill to download and upload, ' +
+      "Gmail to connect, and a first order to try. Walk through them one at a time; nothing here is done for them.",
+    inputSchema: obj({}),
+    annotations: READ,
+    run: async (_a, port) => ({
+      steps: [
+        {
+          step: 1,
+          title: "Add the maker5 skill",
+          do:
+            "Give the person the download link, as a link they click: it downloads in their own browser, so never " +
+            "fetch it yourself. If you can create files, also offer the skill as a zip you make here: <name>.zip " +
+            "holding the file below at its path, unchanged. Then in claude.ai: Customize, Skills, Upload a skill, " +
+            "upload the zip as it is, and switch it on.",
+          skills: SKILLS.map((s) => {
+            const file = SKILL_FILES.find((f) => f.name === s.name);
+            return {
+              name: s.name,
+              does: s.does,
+              download: `${port.site}skills/${s.name}.zip`,
+              ...(file ? { file: { path: file.path, content: file.content } } : {}),
+            };
+          }),
+        },
+        { step: 2, title: "Connect Gmail", do: "In claude.ai: Settings, Connectors, Gmail. The skill searches it for order mails; it never sends a mail." },
+        {
+          step: 3,
+          title: "Try one order",
+          do: 'Ask "bring my latest ELV order into maker5". Check the table, say yes, then check the parts in on the site when they are on the shelf.',
+          link: port.site + "materials/",
+        },
+      ],
+    }),
+  },
+  {
+    name: "organisations",
+    title: "Organisations",
+    description: "The organisations whose stock the person reads, with whether they are an admin of each.",
+    inputSchema: obj({}),
+    annotations: READ,
+    run: async (_a, port) => organisations(port),
+  },
+  {
+    name: "catalogue",
+    title: "Catalogue",
+    description:
+      "The stock's categories: code (\"top\" or \"top/sub\") and label in en, de, fr. Pick a line's category from here; " +
+      "a sub one where it fits. Robots are devices, never controllers.",
+    inputSchema: obj({}),
+    annotations: READ,
+    run: async () => CATEGORY_LIST.map((c) => ({ code: c.code, label: c.label })),
+  },
+  {
+    name: "stock",
+    title: "Stock",
+    description:
+      "The organisation's articles: id, name, category, maker, part number, shop numbers, on hand, reserved, free. " +
+      "Search by words (all must match), or a category code from catalogue (a top one holds its subs).",
+    inputSchema: obj({
+      ...organisationArg,
+      query: { type: "string", maxLength: 100 },
+      category: { type: "string", maxLength: 60 },
+    }),
+    annotations: READ,
+    run: async (args, port) => {
+      const t = await organisationOf(args, port);
+      const rows = (await readOp<Record<string, unknown>[]>(port, "articles", {
+        tenantId: t, q: text(args.query, 100) ?? "", category: text(args.category, 60) ?? "",
+      })) ?? [];
+      return {
+        count: rows.length,
+        articles: rows.slice(0, 200).map((a) => ({
+          id: a.id, name: a.name, category: a.category, tracking: a.tracking, manufacturer: a.manufacturer, mpn: a.mpn,
+          supplierRefs: a.supplierRefs, onHand: a.onHand, reserved: a.reserved, free: a.free, proposed: Boolean(a.proposed),
+        })),
+        ...(rows.length > 200 ? { note: "The first 200; search with more words to narrow it." } : {}),
+      };
+    },
+  },
+  {
+    name: "article",
+    title: "Article",
+    description: "One article: its units (serial, state), codes, what happened to it, and who took it.",
+    inputSchema: obj({ ...organisationArg, id: { type: "string", description: "The article's id, a-…" } }, ["id"]),
+    annotations: READ,
+    run: async (args, port) => {
+      const id = String(args.id ?? "");
+      if (!ARTICLE.test(id)) throw new ToolRefused("An article is named by its id, a-….");
+      const t = await organisationOf(args, port);
+      return { ...(await readOp<Record<string, unknown>>(port, "article", { tenantId: t, id })), link: articleLink(port, t, id) };
+    },
+  },
+  {
+    name: "boxes",
+    title: "Boxes",
+    description: "The organisation's boxes, cabinets and drawers: name, kind, where it is. Search by words.",
+    inputSchema: obj({ ...organisationArg, query: { type: "string", maxLength: 100 } }),
+    annotations: READ,
+    run: async (args, port) => {
+      const t = await organisationOf(args, port);
+      const rows = (await readOp<Record<string, unknown>[]>(port, "boxes", { tenantId: t, q: text(args.query, 100) ?? "" })) ?? [];
+      return rows.slice(0, 200).map(({ id, name, kind, location, parentId }) => ({ id, name, kind, location, parentId }));
+    },
+  },
+  {
+    name: "resolve_code",
+    title: "Resolve a code",
+    description: "What a code points at: one of our labels, an EAN/GTIN, a serial number. Returns its status and id.",
+    inputSchema: obj({ code: { type: "string", maxLength: 200 } }, ["code"]),
+    annotations: READ,
+    run: async (args, port) => {
+      const code = text(args.code, 200);
+      if (!code) throw new ToolRefused("Give the code.");
+      return readOp(port, "resolve", { code });
+    },
+  },
+  {
+    name: "orders",
+    title: "Expected orders",
+    description:
+      "Order lines the organisation expects (open), or all of them: shop, order number, title, quantity, how many " +
+      "arrived, and the article each is. A line stays expected until a person checks the part in.",
+    inputSchema: obj({ ...organisationArg, status: { type: "string", enum: ["open", "arrived", "dropped", "all"] } }),
+    annotations: READ,
+    run: async (args, port) => {
+      const t = await organisationOf(args, port);
+      const status = args.status === "all" ? "" : String(args.status ?? "open");
+      const rows = (await readOp<Record<string, unknown>[]>(port, "orders", { tenantId: t, status })) ?? [];
+      return rows.slice(0, 300).map(({ id, supplier, orderRef, orderedAt, title, sku, qty, arrived, status: s, articleId, articleName }) =>
+        ({ id, supplier, orderRef, orderedAt, title, sku, qty, arrived, status: s, articleId, articleName }));
+    },
+  },
+  {
+    name: "check_order",
+    title: "Check an order against the stock",
+    description:
+      "Writes nothing. Before adding a supplier's order, check it: for each line, whether the stock has it for " +
+      "sure (by the shop's number, the maker's part number, or its whole name), which articles look alike (with a " +
+      "score), whether the line was read before, and whether this order was. Show the person the result as a " +
+      "table with what you propose for each line, and wait for their yes.",
+    inputSchema: orderSchema(lineSchema),
+    annotations: READ,
+    run: async (args, port) => {
+      const t = await organisationOf(args, port);
+      const o = orderArgs(args);
+      return readOp(port, "checkOrder", { tenantId: t, ...o });
+    },
+  },
+  {
+    name: "add_order",
+    title: "Add an order as expected",
+    description:
+      "Only after the person said yes to check_order's table. Adds the lines they kept as EXPECTED: nothing is in " +
+      "stock until a person checks each part in on the site's Intake tab. A line names its articleId when the " +
+      "stock has it; a new part carries its article draft instead, made at check-in. A line read before is not " +
+      "added twice. Does not receive stock, accept articles or check anything in.",
+    inputSchema: orderSchema(lineSchema),
+    annotations: WRITE,
+    run: async (args, port) => {
+      const t = await organisationOf(args, port);
+      const o = orderArgs(args);
+      const lines = o.lines.map((l) => {
+        const a = (l.article ?? {}) as Record<string, unknown>;
+        return {
+          title: text(l.title, 200), sku: text(l.sku, 40), qty: l.qty, unitPrice: l.unitPrice, currency: l.currency,
+          what: l.what ?? "bulk",
+          ...(l.articleId ? { articleId: l.articleId } : { article: { ...a, name: text(a.name, 120) ?? text(l.title, 120) } }),
+        };
+      });
+      const got = (await writeOp<{ added?: Record<string, unknown>[]; skipped?: number }>(port, "ordersAdd", { tenantId: t, ...o, lines })) ?? {};
+      return {
+        added: (got.added ?? []).map(({ id, title, qty, articleId }) => ({ id, title, qty, articleId })),
+        skipped: got.skipped ?? 0,
+        next: "Check the parts in on the Intake tab when they are on the shelf.", link: intakeLink(port, t) };
+    },
+  },
+  {
+    name: "link_shop_number",
+    title: "Put a shop's number on an article",
+    description:
+      "Only after the person said yes. Puts a shop's article number (shop:NUMBER, as elv.de:118383 or " +
+      "amazon.de:B0EXAMPLE1) on an article the stock has, so the next order of it is recognised. Changes nothing else.",
+    inputSchema: obj({
+      ...organisationArg,
+      articleId: { type: "string", description: "The article, a-…" },
+      ref: { type: "string", description: "shop:NUMBER, the shop by its domain." },
+    }, ["articleId", "ref"]),
+    annotations: { ...WRITE, idempotentHint: true },
+    run: async (args, port) => {
+      const articleId = String(args.articleId ?? "");
+      if (!ARTICLE.test(articleId)) throw new ToolRefused("An article is named by its id, a-….");
+      const ref = String(args.ref ?? "").trim();
+      const [shop, number] = ref.split(":");
+      if (!shop || !number || !SUPPLIER.test(shop.toLowerCase())) throw new ToolRefused("A shop's number is shop:NUMBER, as elv.de:118383.");
+      if (ORDER_NUMBER.test(number)) throw new ToolRefused(`${number} is an order number, not the shop's article number.`);
+      const t = await organisationOf(args, port);
+      const got = await writeOp(port, "articleRef", { tenantId: t, articleId, ref: `${shop.toLowerCase()}:${number.toUpperCase()}` });
+      return { ...(got as object), link: articleLink(port, t, articleId) };
+    },
+  },
+  {
+    name: "propose_articles",
+    title: "Propose new articles",
+    description:
+      "Only after the person said yes. Proposes articles the stock lacks: they wait, with no stock, until an admin " +
+      "accepts them on Materials. One whose name the stock has already is not made again. Usually add_order is " +
+      "the better way, since its lines carry their article to be; use this for parts known but not ordered.",
+    inputSchema: obj({
+      ...organisationArg,
+      articles: {
+        type: "array", minItems: 1, maxItems: MAX_PROPOSE,
+        items: {
+          type: "object", additionalProperties: false, required: ["name"],
+          properties: {
+            name: { type: "string", maxLength: 120 },
+            category: { type: "string" },
+            tracking: { type: "string", enum: ["bulk", "serial"], description: "serial for devices counted one by one." },
+            unit: { type: "string", enum: ["pcs", "m", "g", "ml", "set"] },
+            manufacturer: { type: "string", maxLength: 80 },
+            mpn: { type: "string", maxLength: 80 },
+            family: { type: "string", enum: ["m5", "dhc"] },
+            note: { type: "string", maxLength: 500 },
+          },
+        },
+      },
+    }, ["articles"]),
+    annotations: WRITE,
+    run: async (args, port) => {
+      const list = Array.isArray(args.articles) ? (args.articles as Record<string, unknown>[]) : [];
+      if (!list.length) throw new ToolRefused("Propose at least one article.");
+      for (const a of list) {
+        const mpn = text(a?.mpn, 80);
+        if (mpn && ORDER_NUMBER.test(mpn)) throw new ToolRefused(`${mpn} is an order number, not a part number.`);
+      }
+      const t = await organisationOf(args, port);
+      const got = await writeOp(port, "propose", { tenantId: t, articles: list.slice(0, MAX_PROPOSE) });
+      return { proposed: got, next: "An admin accepts them on Materials.", link: `${port.site}materials/?w=${t}` };
+    },
+  },
+];
+
+export const toolList = () =>
+  TOOLS.map(({ name, title, description, inputSchema, annotations }) => ({ name, title, description, inputSchema, annotations }));
+
+/** One `tools/call`, as MCP content: the answer as JSON text, or the refusal as an error result. */
+export async function callTool(name: string, args: Record<string, unknown>, port: Port) {
+  const tool = TOOLS.find((t) => t.name === name);
+  if (!tool) return { content: [{ type: "text", text: `No tool called ${name}.` }], isError: true };
+  try {
+    const value = await tool.run(args ?? {}, port);
+    return { content: [{ type: "text", text: JSON.stringify(value, null, 1) }], structuredContent: { result: value } };
+  } catch (err) {
+    const message = err instanceof ToolRefused || err instanceof Error ? err.message : "That could not be done.";
+    return { content: [{ type: "text", text: message }], isError: true };
+  }
+}

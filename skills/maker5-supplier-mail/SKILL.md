@@ -1,0 +1,112 @@
+---
+name: maker5-supplier-mail
+description: Bring electronics orders from Gmail into the maker5 stock. Finds ELV and Amazon (and other shops') order, shipping, invoice and service mails, reads each into one order with its lines, checks every line against the stock with the maker5 connector, shows a table, and only after the person's yes adds the lines as expected, links shop numbers to parts already in stock, or proposes new articles. Use when the person says "bring my ELV order into maker5", "what did I order from Amazon", "add my electronics orders to the stock", "check this order mail against maker5", or "maker5 inventory from mail".
+---
+
+# Supplier mails into the maker5 stock
+
+You work with two connectors: **Gmail** to read the mails, and **maker5** to read and add to the stock. Nothing goes into the stock without the person's yes, and even then only as **expected lines** and **proposed articles**. A person checks every part in on the maker5 site when it is on the shelf. You never receive stock, accept, check in or delete. The maker5 tools cannot do those things, and they refuse if asked.
+
+## The loop
+
+1. **Find the mails** (see *Finding*). Group them by order: a confirmation, a shipping notice and an invoice of the same order number are **one order**.
+2. **Read each order** into: shop, order number, date, and its lines (see *Reading*).
+3. **Classify each line** (see *Classifying*). Leave out what isn't electronics, tools or materials for the workshop.
+4. **`check_order`** with the shop, order number, date and lines. It writes nothing.
+5. **Show the person one table per order**: line, quantity, what check_order found, and what you propose.
+
+   | # | Line | Qty | In the stock? | Proposal |
+   |---|---|---|---|---|
+   | 1 | Example MKR WiFi 1010 | 1 | yes: *Example MKR WiFi 1010* (by name) | link the shop's number |
+   | 2 | Example tactile switch 6×6, 100 pcs | 1 | maybe: *Example tactile switch* (0.67) | you say: the same, or new? |
+   | 3 | Example jumper wires, 120 pcs | 1 | no | expect, new article in cables/wire |
+   | 4 | Example USB cable | 2 | read before | skip |
+
+   Each proposal means:
+   - **link**: the part is already in the stock; its shop number goes onto it;
+   - **expect**: the line waits on the Intake tab until it is checked in;
+   - **skip**: nothing is done.
+6. **Wait for a clear yes**, line by line where the person changes something. "Maybe" lines are always the person's call.
+7. **Write what they kept:**
+   - `add_order` with the lines to expect. Each line names its `articleId` when it is a part we have, or carries an `article` draft when it is new;
+   - `link_shop_number` for each sure match, as `shop:NUMBER`.
+   - Use `propose_articles` only for a part the person wants in the catalogue without an order.
+8. **Say what happened** in one or two lines, and give the Intake link: "Check the parts in on the Intake tab when they are on the shelf."
+
+Never call `add_order`, `link_shop_number` or `propose_articles` before step 6. If the person says "just do it" for a batch, still show the table once, then go ahead.
+
+## Finding
+
+Search Gmail with the person's words first. Otherwise use these, newest first, and ask before going back further than three months.
+
+| Shop | Search |
+|---|---|
+| ELV (elv.de, elv.com) | `from:elv.de OR from:elv.com` with `Bestellung`, `Versand`, `Rechnung`, `Lieferschein`, `Service`, `order`, `shipment` |
+| Amazon (.de, .fr, .com) | `from:amazon.de OR from:amazon.fr OR from:amazon.com` with `Bestellung`, `versandt`, `commande`, `expédié`, `order`, `shipped` |
+| Others | the shop's domain, e.g. `from:shop.example.org`, with the same words |
+
+**Kinds of mail:**
+- **Order confirmation:** the lines and prices. The best source.
+- **Shipping notice:** the lines that left. It may hold only part of the order: use it to fill in, never to add a line twice.
+- **Invoice or delivery note** (often a PDF): the shop's article numbers and exact titles. Read the attachment's text when the mail body is thin.
+- **Service return** (ELV "Service", RMA, repair): the part is **already ours** and came back. It is a **link**, never a new expected line, unless the person says it is a replacement unit.
+- **Cancellation or refund:** that line is not coming. Leave it out, or tell the person if it was expected before.
+
+**Skip what isn't workshop material:** books, household goods, clothing, food, gift cards, subscriptions, digital purchases. With Amazon this is most of it. Show what you skipped in one line, so the person can bring something back.
+
+## Reading
+
+- **`supplier`:** the shop as its domain, lowercase: `amazon.de`, `amazon.fr`, `elv.de`. The domain of the shop the order was placed with, not of a carrier.
+- **`orderRef`:** the **order's** number, exactly as the mail gives it. Amazon's is `000-0000000-0000000`; ELV's is its order or service number.
+- **`orderedAt`:** the order's date, `YYYY-MM-DD`.
+- **Each line:**
+  - **`title`:** tidied. Keep the maker, the model and what it is. Drop marketing ("Premium", "2024 new"), the shop's quantity words, emoji and the long tail of keywords.
+  - **`sku`:** the **shop's** article number: an Amazon ASIN (`B0…`, ten characters), ELV's item number (a 5–6 digit number on the invoice). Leave it out when the mail doesn't show one.
+  - **`qty`:** the count of what was ordered. A pack of 100 switches ordered once is `qty: 1` with `unit` left at `pcs`, and the 100 goes in the title.
+  - **`unitPrice`** and **`currency`:** when the mail shows them. EUR, GBP, USD or CHF.
+
+**An order number is never a part number.** It goes in `orderRef` and nowhere else: not in `sku`, not in `mpn`. maker5 refuses it there, because it once ended up as the part number of four articles. **Never invent** an ASIN, an item number or a maker's part number. Leave the field out instead.
+
+## Classifying
+
+- **`what`:**
+  - `device` is one thing with its own label and maybe a serial (a board, a computer, a router, a robot, a tool);
+  - `box` is a kit or assortment kept in its box;
+  - `bulk` is loose parts counted (resistors, switches, cables, screws).
+- **`article.category`:** call `catalogue` once and use its codes, a sub one where it fits (`controllers/mcu`, `sensors/buttons`, `cables/connectors`). **Robots are devices in `robots/…`, never controllers.** RAM and storage go to `controllers/storage`. PCs and laptops go to `controllers/computers`.
+- **`article.family`:** `dhc` for a smart-home device (devolo, Homematic, Hue, Zigbee, Shelly, FRITZ!), else `m5`.
+- **`article.name`:** short, in the maker's words: "Example MKR WiFi 1010", not the shop's whole title.
+- **`article.manufacturer`:** the brand, when it is a real brand. Amazon titles often start with a seller's made-up name; take it only when it is also printed on the part.
+- **`article.mpn`:** the maker's own part number, and only when the mail or invoice gives it.
+
+## Matching
+
+`check_order` decides "is it ours?" with the stock's own data.
+
+| It finds | Means | You propose |
+|---|---|---|
+| a sure match by `shop` | this exact shop number is already on an article | link (nothing to add), or expect the line on that article if it is a new purchase |
+| a sure match by `mpn` or `name` | the stock has this part | `link_shop_number`; expect the line with that `articleId` if it is a new purchase |
+| candidates with a score | it may be the same | ask the person; ≥ 0.6 is likely, lower is a guess |
+| `expected` | this line was added before | skip |
+| `alreadyRead` | this order was read before | say so; add only lines that are new |
+
+Two articles that look alike are **never merged** by you. Say which ones they are, and let the person decide on the site.
+
+## Privacy
+
+Mails carry names, addresses, phone numbers, customer and payment details. None of them go to maker5: not in a title, a note or any field. Only shop, order number, date, lines and prices go in. Don't quote a mail's personal parts back in the chat either.
+
+## Example
+
+The person writes: "Bring my last ELV order into maker5."
+
+1. Gmail: `from:elv.de Bestellung`, which finds order R-0000001 from 2026-11-20 with three lines.
+2. `check_order` with `supplier: "elv.de"`, `orderRef: "R-0000001"` and the lines:
+   - Example dLAN 1200 WiFi Starter (sku 100001, device, dhc);
+   - Example breadboard 830 (sku 100002, bulk);
+   - Example soldering tip (sku 100003, bulk).
+3. Line 1 is a sure match by name. Line 2 has a candidate at 0.5. Line 3 is new.
+4. The table goes to the person, who answers: "1 link, 2 is new, 3 skip."
+5. `link_shop_number` on line 1 with `elv.de:100001`, then `add_order` with line 2 and its article draft.
+6. "Done: one shop number on the devolo starter, the breadboard is expected. Check it in on the Intake tab when it's on the shelf."
