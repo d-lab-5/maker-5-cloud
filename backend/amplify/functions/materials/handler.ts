@@ -80,6 +80,9 @@ export const handler = async (event: AppSyncResolverEvent<Args>) => {
       case "orderDrop": return await st.orderDrop(actor, t, String(a.id));
       // a part's documents (ADR-0024): anyone in the organisation
       case "articleFileUrl": return await st.articleFileUrl(actor, t, String(a.articleId), String(a.fileId));
+      case "pictureUpload": return await st.pictureUpload(actor, t, String(a.ownerId), a);
+      case "pictureDone": return await st.pictureDone(actor, t, String(a.ownerId), String(a.pictureId), String(a.type));
+      case "pictureRemove": return await st.pictureRemove(actor, t, String(a.ownerId), String(a.pictureId));
       case "articleFileRemove": return await st.articleFileRemove(actor, t, String(a.articleId), String(a.fileId));
       case "makeBoxes": return await st.makeBoxes(actor, t, a);
       case "moveBox": return await st.moveBox(actor, t, String(a.id), a);

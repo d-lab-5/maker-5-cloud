@@ -583,5 +583,20 @@
   "ws.repo.none": "Pas encore sur GitHub. Reliez-le sur l'edge : Relier à GitHub.",
   "ws.repo.pushed": "poussé {when}",
   "ws.view.materials": "Matériel",
-  "ws.view.overview": "Vue d'ensemble"
+  "ws.view.overview": "Vue d'ensemble",
+  "nav.back": "Retour",
+  "nav.toStock": "Vers le stock",
+  "nav.close": "Fermer",
+  "un.name": "Nom de cet exemplaire",
+  "un.edited": "Enregistré.",
+  "un.edit.hint": "Le numéro de série comme sur sa plaque ; un nom seulement si cet exemplaire en a besoin (« Thymio bleu »).",
+  "mv.edit": "Modifié",
+  "pic.title": "Images",
+  "pic.unit": "Images de cet exemplaire",
+  "pic.alt": "Image de la pièce",
+  "pic.add": "Ajouter une image",
+  "pic.remove": "retirer",
+  "pic.removeAsk": "Retirer cette image ? C'est définitif.",
+  "pic.from.intake": "de la saisie",
+  "pic.from.edge": "de l'edge"
 }

@@ -583,5 +583,20 @@
   "ws.repo.none": "Not on GitHub yet. Link it on the edge: Link to GitHub.",
   "ws.repo.pushed": "pushed {when}",
   "ws.view.materials": "Materials",
-  "ws.view.overview": "Overview"
+  "ws.view.overview": "Overview",
+  "nav.back": "Back",
+  "nav.toStock": "To the stock",
+  "nav.close": "Close",
+  "un.name": "Name of this unit",
+  "un.edited": "Saved.",
+  "un.edit.hint": "The serial as on its plate; a name only when this unit needs one of its own (“Thymio blue”).",
+  "mv.edit": "Edited",
+  "pic.title": "Pictures",
+  "pic.unit": "Pictures of this unit",
+  "pic.alt": "Picture of the part",
+  "pic.add": "Add a picture",
+  "pic.remove": "remove",
+  "pic.removeAsk": "Remove this picture? This cannot be undone.",
+  "pic.from.intake": "from the intake",
+  "pic.from.edge": "from the edge"
 }

@@ -345,7 +345,7 @@ allow(backend.materials.resources.lambda, ["dynamodb:DeleteItem"],
 // A box's files: under boxes/ only, never a space's object; the intake's photos under intake/.
 // A part's documents (ADR-0024) under docs/.
 allow(backend.materials.resources.lambda, ["s3:GetObject", "s3:PutObject", "s3:DeleteObject"],
-  [`${bucket.bucketArn}/boxes/*`, `${bucket.bucketArn}/intake/*`, `${bucket.bucketArn}/docs/*`]);
+  [`${bucket.bucketArn}/boxes/*`, `${bucket.bucketArn}/intake/*`, `${bucket.bucketArn}/docs/*`, `${bucket.bucketArn}/pictures/*`]);
 backend.materials.addEnvironment("OBJECT_BUCKET_NAME", bucket.bucketName);
 // An edge reads everything and changes counts, units, allocations and the
 // log through its steps; it never writes codes.
@@ -362,6 +362,9 @@ allow(backend.edgeMaterials.resources.lambda, ["s3:GetObject", "s3:DeleteObject"
 // A supplier's documents (ADR-0024): the edge uploads them (a signed PUT) and
 // checks they arrived; it never deletes one.
 allow(backend.edgeMaterials.resources.lambda, ["s3:GetObject", "s3:PutObject"], [`${bucket.bucketArn}/docs/*`]);
+// Pictures of parts: the edge adds them (a signed PUT), and a check-in at the
+// edge copies the intake's photos over; it never deletes one.
+allow(backend.edgeMaterials.resources.lambda, ["s3:GetObject", "s3:PutObject"], [`${bucket.bucketArn}/pictures/*`]);
 backend.edgeMaterials.addEnvironment("OBJECT_BUCKET_NAME", bucket.bucketName);
 // checking in the intake is an admin's: the edge asks whether the person who
 // linked it is one (functions/edge-shared/linkedAdmin.ts). The edge stack may
@@ -392,7 +395,7 @@ const routes: Array<[string, lambda.IFunction]> = [
   ["/edge/v1/models", backend.edgeModels.resources.lambda],
   ...["list", "get", "unit", "resolve", "product", "reserve", "release", "return", "boxes", "box", "propose", "categories", "idle",
     "intake/list", "intake/get", "intake/describe", "intake/checkin", "intake/drop",
-    "orders/list", "orders/add", "docs/upload", "docs/attach", "article/ref"].map(
+    "orders/list", "orders/add", "docs/upload", "docs/attach", "article/ref", "picture/upload", "picture/done"].map(
     (r) => [`/edge/v1/materials/${r}`, backend.edgeMaterials.resources.lambda] as [string, lambda.IFunction]),
 ];
 for (const [path, fn] of routes) {

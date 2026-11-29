@@ -70,6 +70,8 @@ export interface Article {
   intake?: { by: string; at: string };
   /** Its documents (ADR-0024): invoices, delivery notes, service reports, datasheets. */
   files?: import("./docs").DocFile[];
+  /** What it looks like. */
+  photos?: import("./pictures").Picture[];
 }
 export interface Unit {
   tenantId: string; id: string; articleId: string; serial?: string; state: (typeof UNIT_STATES)[number];
@@ -77,6 +79,8 @@ export interface Unit {
   /** The box it is in (ADR-0011), or who has it out of one. */
   boxId?: string; holder?: { by: string; at: string }; name?: string;
   firmware?: { name: string; version: string; at: string; by: string };
+  /** This one unit: its rating plate, its state. */
+  photos?: import("./pictures").Picture[];
 }
 
 const text = (v: unknown, max: number) => {

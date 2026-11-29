@@ -1289,3 +1289,12 @@ a {
 
 /* a step that cannot be undone */
 .mk-linkbutton.mk-danger { color: var(--mk-danger); }
+
+/* pictures of an article or a unit */
+.mk-pics { margin: 1rem 0; }
+.mk-pics__grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: .5rem; margin: .5rem 0; }
+.mk-pics__grid img { width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: 6px; border: 1px solid var(--mk-border, #ccc); display: block; }
+.mk-pics__item { margin: 0; }
+.mk-pics__item figcaption { font-size: .8rem; margin-top: .2rem; }
+.mk-pics__add { cursor: pointer; }
+.mk-panel__close { float: right; font-size: .9rem; }

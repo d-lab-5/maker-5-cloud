@@ -18,13 +18,14 @@
 // each, listed in `files` on every article and order line they concern.
 
 import { randomBytes } from "node:crypto";
-import { DeleteObjectCommand, GetObjectCommand, HeadObjectCommand, PutObjectCommand, S3Client } from "@aws-sdk/client-s3";
+import { CopyObjectCommand, DeleteObjectCommand, GetObjectCommand, HeadObjectCommand, PutObjectCommand, S3Client } from "@aws-sdk/client-s3";
 import { getSignedUrl } from "@aws-sdk/s3-request-presigner";
 import {
   BatchGetCommand, DeleteCommand, GetCommand, PutCommand, QueryCommand, TransactWriteCommand, UpdateCommand,
 } from "@aws-sdk/lib-dynamodb";
 import { doc, getSpace, spacesOfTenant, type Space } from "../shared/spaces";
 import { activeAt, edgeSeen } from "../graph-shared/activity";
+import { MAX_PICTURES, PICTURE_ID, ownerKind, pictureFields, pictureKey, roomFor, type Picture } from "./pictures";
 import { DOC_ID, MAX_DOCS as MAX_DOCS_ON, docFields, sameDoc, withDocs, type DocFile } from "./docs";
 import { MAX_LINES, MAX_OPEN, arrive, fromLine, lineFields, lineKey, orderFields, supplierRef, type OrderLine } from "./orders";
 import { BadCode, codeKey, family as familyOf, labelUrl, mintOwn, normalise, type Code, type Family } from "./codes";
@@ -186,6 +187,7 @@ export async function article(actor: Actor, tenantId: string, id: string) {
   const boxNames = Object.fromEntries(boxRows.filter(Boolean).map((b) => [b!.id, b!.name]));
   return {
     article: a, units: units.map((u) => ({ ...u, boxName: u.boxId ? boxNames[u.boxId] : undefined })), allocations, movements, codes,
+    pictures: await pictureLinks(tenantId, a.id, a.photos),
     boxes: held.filter((h) => h.qty > 0).map((h) => ({ boxId: h.boxId, qty: h.qty, name: boxNames[h.boxId] })),
   };
 }
@@ -209,6 +211,8 @@ export async function unit(actor: Actor, tenantId: string, id: string) {
     children: children.map((c) => ({ ...c, articleName: names[c.articleId] })),
     space: space ? { id: space.id, name: space.name } : null,
     box: boxRow ? { id: boxRow.id, name: boxRow.name } : null,
+    pictures: await pictureLinks(tenantId, u.id, u.photos),
+    articlePictures: a ? await pictureLinks(tenantId, a.id, a.photos) : [],
   };
 }
 
@@ -434,6 +438,9 @@ export async function deleteArticle(actor: Actor, tenantId: string, id: string) 
   for (const u of units) await doc.send(new DeleteCommand({ TableName: T.units(), Key: { tenantId, id: u.id } }));
   for (const h of held) await doc.send(new DeleteCommand({ TableName: T.boxStock(), Key: { boxId: h.boxId, articleId: id } }));
   for (const x of allocations) await doc.send(new DeleteCommand({ TableName: T.allocations(), Key: { spaceId: x.spaceId, articleId: id } }));
+  for (const x of [a, ...units]) {
+    for (const p of x.photos ?? []) await s3.send(new DeleteObjectCommand({ Bucket: BUCKET(), Key: pictureKey(tenantId, x.id, p.id) }));
+  }
   for (const f of a.files ?? []) {
     const still = await docsLike(tenantId, { id: f.id });
     if (!still.articles.length && !still.lines.length) await s3.send(new DeleteObjectCommand({ Bucket: BUCKET(), Key: docKey(tenantId, f.id) }));
@@ -562,7 +569,8 @@ export async function step(actor: Actor, s: Step, spaceId: string, articleId: st
 /* -------------------------------------------------------------- units ---- */
 
 export async function changeUnit(actor: Actor, tenantId: string, unitId: string,
-  ch: { location?: string; parentId?: string | null; firmware?: { name: string; version: string }; retire?: boolean; note?: string }) {
+  ch: { location?: string; parentId?: string | null; firmware?: { name: string; version: string }; retire?: boolean; note?: string;
+    serial?: string; name?: string }) {
   reads(actor, tenantId);
   const u = await mustUnit(tenantId, unitId);
   const note = String(ch.note ?? "").slice(0, 300) || undefined;
@@ -617,6 +625,15 @@ export async function changeUnit(actor: Actor, tenantId: string, unitId: string,
     if (!name || !version) throw new Refused("Firmware needs a name and a version.");
     sets.push("firmware = :fw"); values[":fw"] = { name, version, at: now(), by: actor.by };
     log.push({ kind: "flash", note: `${name} ${version}${note ? `: ${note}` : ""}` });
+  }
+  // what the unit is called and its serial: corrected by an admin, as the catalogue is
+  for (const f of ["serial", "name"] as const) {
+    if (ch[f] === undefined) continue;
+    administers(actor, tenantId);
+    const v = String(ch[f]).trim().slice(0, f === "serial" ? 80 : 120);
+    if (v === (u[f] ?? "")) continue;
+    if (v) { sets.push(`${f} = :${f}`); values[`:${f}`] = v; } else removes.push(f);
+    log.push({ kind: "edit", note: `${f}: ${u[f] ?? "—"} → ${v || "—"}` });
   }
   if (!log.length) throw new Refused("Nothing to change.");
   await transact([
@@ -1412,6 +1429,7 @@ export async function intakeCheckIn(actor: Actor, tenantId: string, id: string, 
   }
   tx.push(close(done));
   await transact(tx, "Someone changed this meanwhile, or the label was bound already; look again.");
+  await carryPhotos(actor, tenantId, item, done.kind === "unit" ? done.id : aid);
   return { item: id, ...done, place: place.id, ...(line ? { orderLine: line.id } : {}) };
 }
 
@@ -1658,5 +1676,106 @@ async function transact(items: unknown[], refused = "Someone changed this meanwh
   } catch (e) {
     if ((e as { name?: string }).name === "TransactionCanceledException") throw new Refused(refused);
     throw e;
+  }
+}
+
+/* ------------------------------------------------------------ pictures ---- *
+ * What a part looks like (pictures.ts): an article's, or one unit's. Taken on
+ * the card, carried over from the intake at check-in, or attached by an edge.
+ * Anyone in the organisation adds and removes them, as with a box's files.
+ */
+
+async function pictureOwner(tenantId: string, ownerId: string) {
+  const kind = ownerKind(ownerId);
+  const row = kind === "article" ? await mustArticle(tenantId, ownerId) : await mustUnit(tenantId, ownerId);
+  return { kind, row: row as (Article | Unit) & { photos?: Picture[] }, table: kind === "article" ? T.articles() : T.units() };
+}
+
+async function pictureLinks(tenantId: string, ownerId: string, photos?: Picture[]) {
+  return Promise.all((photos ?? []).map(async (p) => ({
+    ...p, url: await getSignedUrl(s3, new GetObjectCommand({ Bucket: BUCKET(), Key: pictureKey(tenantId, ownerId, p.id) }), { expiresIn: 600 }),
+  })));
+}
+
+async function addPicture(actor: Actor, tenantId: string, ownerId: string, p: Picture) {
+  const o = await pictureOwner(tenantId, ownerId);
+  try {
+    await transact([
+      { Update: {
+        TableName: o.table, Key: { tenantId, id: ownerId },
+        UpdateExpression: "SET photos = list_append(if_not_exists(photos, :none), :one), updatedAt = :at",
+        ConditionExpression: "attribute_exists(id) AND (attribute_not_exists(photos) OR size(photos) < :max)",
+        ExpressionAttributeValues: { ":none": [], ":one": [p], ":max": MAX_PICTURES, ":at": now() },
+      } },
+      movement({ tenantId, kind: "file", articleId: o.kind === "article" ? ownerId : (o.row as Unit).articleId,
+        ...(o.kind === "unit" ? { unitId: ownerId } : {}), qty: 0, by: actor.by, note: `picture${p.source ? ` (${p.source})` : ""}` }),
+    ], `A part keeps at most ${MAX_PICTURES} pictures; remove one first.`);
+  } catch (e) {
+    await s3.send(new DeleteObjectCommand({ Bucket: BUCKET(), Key: pictureKey(tenantId, ownerId, p.id) }));
+    throw e;
+  }
+  return p;
+}
+
+/** A short-lived upload link for one picture; pictureDone() records it once it is there. */
+export async function pictureUpload(actor: Actor, tenantId: string, ownerId: string, f: Record<string, unknown>) {
+  reads(actor, tenantId);
+  const o = await pictureOwner(tenantId, ownerId);
+  roomFor(o.row.photos);
+  const { type, size } = pictureFields(f);
+  const pictureId = randomBytes(6).toString("hex");
+  const url = await getSignedUrl(s3, new PutObjectCommand({
+    Bucket: BUCKET(), Key: pictureKey(tenantId, ownerId, pictureId), ContentLength: size, ContentType: type,
+  }), { expiresIn: 600 });
+  return { pictureId, url, type, size };
+}
+
+export async function pictureDone(actor: Actor, tenantId: string, ownerId: string, pictureId: string, type: string, source?: string) {
+  reads(actor, tenantId);
+  if (!PICTURE_ID.test(pictureId)) throw new Refused("No such upload.");
+  let size = 0;
+  try {
+    size = Number((await s3.send(new HeadObjectCommand({ Bucket: BUCKET(), Key: pictureKey(tenantId, ownerId, pictureId) }))).ContentLength ?? 0);
+  } catch { throw new Refused("The picture has not arrived; take it again."); }
+  const f = pictureFields({ type, size });
+  return addPicture(actor, tenantId, ownerId, {
+    id: pictureId, ...f, ...(source === "edge" ? { source: "edge" as const } : {}), at: now(), by: actor.by,
+  });
+}
+
+export async function pictureRemove(actor: Actor, tenantId: string, ownerId: string, pictureId: string) {
+  reads(actor, tenantId);
+  const o = await pictureOwner(tenantId, ownerId);
+  const had = (o.row.photos ?? []) as Picture[];
+  if (!had.some((p) => p.id === pictureId)) throw new Refused("No such picture on this part.");
+  await doc.send(new UpdateCommand({
+    TableName: o.table, Key: { tenantId, id: ownerId }, UpdateExpression: "SET photos = :l, updatedAt = :at",
+    ConditionExpression: "size(photos) = :n", ExpressionAttributeValues: { ":l": had.filter((p) => p.id !== pictureId), ":at": now(), ":n": had.length },
+  }));
+  await s3.send(new DeleteObjectCommand({ Bucket: BUCKET(), Key: pictureKey(tenantId, ownerId, pictureId) }));
+  return { removed: pictureId };
+}
+
+/**
+ * The intake's photos of an item, onto what it became: the unit, or the
+ * article when it has no picture yet (the next bag of the same resistors
+ * adds none). The intake keeps its own. A copy that fails costs nothing but
+ * the picture.
+ */
+async function carryPhotos(actor: Actor, tenantId: string, item: IntakeItem, ownerId: string) {
+  if (!item.photos?.length) return;
+  try {
+    const o = await pictureOwner(tenantId, ownerId);
+    if (o.kind === "article" && o.row.photos?.length) return;
+    const room = MAX_PICTURES - (o.row.photos?.length ?? 0);
+    for (const ph of item.photos.slice(0, Math.max(0, room))) {
+      const pictureId = randomBytes(6).toString("hex");
+      await s3.send(new CopyObjectCommand({
+        Bucket: BUCKET(), CopySource: `${BUCKET()}/${photoKey(tenantId, item.id, ph.id)}`, Key: pictureKey(tenantId, ownerId, pictureId),
+      }));
+      await addPicture(actor, tenantId, ownerId, { id: pictureId, type: ph.type, size: ph.size, source: "intake", at: now(), by: actor.by });
+    }
+  } catch (e) {
+    console.warn("intake photos not carried over", (e as Error).message);
   }
 }

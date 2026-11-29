@@ -583,5 +583,20 @@
   "ws.repo.none": "Noch nicht auf GitHub. Auf der Edge verknüpfen: Mit GitHub verknüpfen.",
   "ws.repo.pushed": "gepusht {when}",
   "ws.view.materials": "Material",
-  "ws.view.overview": "Übersicht"
+  "ws.view.overview": "Übersicht",
+  "nav.back": "Zurück",
+  "nav.toStock": "Zum Bestand",
+  "nav.close": "Schließen",
+  "un.name": "Name dieses Exemplars",
+  "un.edited": "Gespeichert.",
+  "un.edit.hint": "Die Seriennummer wie auf dem Typenschild; ein Name nur, wenn dieses Exemplar einen eigenen braucht („Thymio blau“).",
+  "mv.edit": "Geändert",
+  "pic.title": "Bilder",
+  "pic.unit": "Bilder dieses Exemplars",
+  "pic.alt": "Bild des Teils",
+  "pic.add": "Bild hinzufügen",
+  "pic.remove": "entfernen",
+  "pic.removeAsk": "Dieses Bild entfernen? Das lässt sich nicht rückgängig machen.",
+  "pic.from.intake": "aus der Erfassung",
+  "pic.from.edge": "vom Edge"
 }

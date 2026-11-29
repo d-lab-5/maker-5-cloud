@@ -2,6 +2,7 @@ import * as React from "react";
 import type { HeadFC, PageProps } from "gatsby";
 import { Shell } from "../components/Shell";
 import { LabelSheet, QueueSheet, type LabelItem, type Layout } from "../components/Labels";
+import { Pictures } from "../components/Pictures";
 import { nextNumber } from "../lib/boxNames";
 import { useQueue } from "../lib/labelQueue";
 import { History } from "../components/History";
@@ -165,7 +166,7 @@ const MaterialsPage: React.FC<PageProps> = () => {
             </table>
           </div>
           {open && <ArticlePanel key={open} tenantId={w} id={open} admin={admin} onChanged={load}
-            onDeleted={() => { setOpen(""); load(); }}
+            onDeleted={() => { setOpen(""); load(); }} onClose={() => setOpen("")}
             onLabels={(items, layout) => setLabels({ items, layout })} />}
           {admin && (
             <div className="mk-panel">
@@ -404,8 +405,8 @@ function ArticleForm({ tenantId, article, onDone }: { tenantId: string; article?
   );
 }
 
-function ArticlePanel({ tenantId, id, admin, onChanged, onDeleted, onLabels }: {
-  tenantId: string; id: string; admin: boolean; onChanged: () => void; onDeleted: () => void;
+function ArticlePanel({ tenantId, id, admin, onChanged, onDeleted, onClose, onLabels }: {
+  tenantId: string; id: string; admin: boolean; onChanged: () => void; onDeleted: () => void; onClose: () => void;
   onLabels: (items: LabelItem[], layout: Layout) => void;
 }) {
   const { t, lang } = useT();
@@ -454,7 +455,8 @@ function ArticlePanel({ tenantId, id, admin, onChanged, onDeleted, onLabels }: {
   return (
     <div className="mk-panel">
       <h2 className="mk-panel__title">{a.name}{" "}
-        {admin && <button type="button" className="mk-linkbutton" onClick={() => setEditing(!editing)}>{t("mt.edit")}</button>}</h2>
+        {admin && <button type="button" className="mk-linkbutton" onClick={() => setEditing(!editing)}>{t("mt.edit")}</button>}{" "}
+        <button type="button" className="mk-linkbutton mk-panel__close" onClick={onClose} aria-label={t("nav.close")}>✕ {t("nav.close")}</button></h2>
       {editing && <ArticleForm tenantId={tenantId} article={a} onDone={(x) => { setEditing(false); if (x) { load(); onChanged(); } }} />}
       {editing && !a.proposed && (
         <p className="mk-panel__hint">
@@ -581,6 +583,7 @@ function ArticlePanel({ tenantId, id, admin, onChanged, onDeleted, onLabels }: {
           </ul>
         </>
       )}
+      <Pictures tenantId={tenantId} ownerId={a.id} pictures={d.pictures ?? []} onChanged={load} />
       <History movements={d.movements} />
     </div>
   );
