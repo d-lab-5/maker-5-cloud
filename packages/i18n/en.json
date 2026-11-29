@@ -598,5 +598,7 @@
   "pic.remove": "remove",
   "pic.removeAsk": "Remove this picture? This cannot be undone.",
   "pic.from.intake": "from the intake",
-  "pic.from.edge": "from the edge"
+  "pic.from.edge": "from the edge",
+  "sc.size": "Camera: {w} × {h}",
+  "sc.webcamHint": "small labels (the 17 mm ones) need more: hold the label 25 to 30 cm away, in good light, or scan with the phone"
 }

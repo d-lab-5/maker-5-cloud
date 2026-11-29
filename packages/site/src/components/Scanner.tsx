@@ -18,9 +18,12 @@ type Found = (raw: string, how: "camera" | "nfc") => void;
  * 640×480 with fixed focus: a large label reads, a small one (17 mm, the
  * smallbox sheet) is a few pixels a module and does not. The camera app reads
  * it because it films at full size, focuses all the time and zooms close.
+ * "ideal" takes the most a camera has up to 2560×1440: a computer's webcam
+ * often stops at 1280×720, an external one goes higher; above 1440 the
+ * decoder only gets slower.
  */
 const VIDEO: MediaTrackConstraints = {
-  facingMode: "environment", width: { ideal: 1920 }, height: { ideal: 1080 },
+  facingMode: "environment", width: { ideal: 2560 }, height: { ideal: 1440 },
 };
 type Caps = MediaTrackCapabilities & { zoom?: { min: number; max: number }; focusMode?: string[] };
 
@@ -57,6 +60,7 @@ export function CameraScanner({ onFound, auto = false }: { onFound: Found; auto?
   const [state, setState] = React.useState<"idle" | "on" | "error">("idle");
   const [error, setError] = React.useState("");
   const [zoom, setZoom] = React.useState<{ min: number; max: number; at: number } | null>(null);
+  const [size, setSize] = React.useState<{ w: number; h: number } | null>(null);
   const track = React.useRef<MediaStreamTrack | null>(null);
   const stop = React.useRef<() => void>(() => undefined);
   React.useEffect(() => () => stop.current(), []);
@@ -72,8 +76,11 @@ export function CameraScanner({ onFound, auto = false }: { onFound: Found; auto?
     const tr = stream.getVideoTracks()[0] ?? null;
     track.current = tr;
     const z = tr ? await tune(tr) : null;
-    const now = (tr?.getSettings?.() as { zoom?: number } | undefined)?.zoom ?? z?.min ?? 1;
+    const set = (tr?.getSettings?.() ?? {}) as MediaTrackSettings & { zoom?: number };
+    const now = set.zoom ?? z?.min ?? 1;
     setZoom(z ? { ...z, at: now } : null);
+    // what the camera really films: shown, so a webcam's limit is plain
+    setSize(set.width && set.height ? { w: set.width, h: set.height } : null);
   };
 
   const start = async () => {
@@ -135,6 +142,9 @@ export function CameraScanner({ onFound, auto = false }: { onFound: Found; auto?
         </span>
       )}
       {state === "on" && zoom && <p className="mk-muted">{t("sc.smallHint")}</p>}
+      {state === "on" && size && (
+        <p className="mk-muted">{t("sc.size", { w: size.w, h: size.h })}{!zoom && Math.max(size.w, size.h) <= 1280 ? ` · ${t("sc.webcamHint")}` : ""}</p>
+      )}
       {error && <p className="mk-error" role="alert">{error}</p>}
     </div>
   );

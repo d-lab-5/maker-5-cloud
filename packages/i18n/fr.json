@@ -598,5 +598,7 @@
   "pic.remove": "retirer",
   "pic.removeAsk": "Retirer cette image ? C'est définitif.",
   "pic.from.intake": "de la saisie",
-  "pic.from.edge": "de l'edge"
+  "pic.from.edge": "de l'edge",
+  "sc.size": "Caméra : {w} × {h}",
+  "sc.webcamHint": "les petites étiquettes (17 mm) demandent plus : tenez l'étiquette à 25–30 cm, bien éclairée, ou scannez avec le téléphone"
 }

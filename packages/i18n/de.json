@@ -598,5 +598,7 @@
   "pic.remove": "entfernen",
   "pic.removeAsk": "Dieses Bild entfernen? Das lässt sich nicht rückgängig machen.",
   "pic.from.intake": "aus der Erfassung",
-  "pic.from.edge": "vom Edge"
+  "pic.from.edge": "vom Edge",
+  "sc.size": "Kamera: {w} × {h}",
+  "sc.webcamHint": "kleine Etiketten (17 mm) brauchen mehr: Etikett 25 bis 30 cm entfernt in gutem Licht halten oder mit dem Telefon scannen"
 }
