@@ -727,5 +727,22 @@
   "cam.failed": "Das Foto konnte nicht aufgenommen werden.",
   "cam.none": "Keine Kamera: {why}. Erlaube die Kamera im Browser, oder wähle Bilder.",
   "cn.backStock": "Zurück zum Lager",
-  "cn.backArticle": "Zurück zum Artikel"
+  "cn.backArticle": "Zurück zum Artikel",
+  "sc.link": "Verbinden",
+  "sc.foreign": "Das ist ein Etikett von {system}: das Ding wird von dort übernommen (kommt später).",
+  "lk.hint": "Scanne ein Ding, sag wie es einem anderen dient, dann scanne das andere. Etwas in etwas anderem ist Einräumen.",
+  "lk.how": "Wie",
+  "lk.from": "Dieses",
+  "lk.hintFrom": "Scanne das, was dient: das Netzteil, das Kabel.",
+  "lk.hintTo": "Jetzt scanne, wem es dient.",
+  "lk.notUnit": "Verbinden geht zwischen einzelnen Dingen mit eigenem Etikett.",
+  "lk.noFit": "ihre Stecker passen nicht zusammen",
+  "lk.done": "Verbunden ({n})",
+  "lk.links": "Verbunden",
+  "lk.rel.powers": "versorgt",
+  "lk.rel.connects": "verbindet",
+  "lk.rel.serves": "dient",
+  "lk.by.powers": "versorgt von",
+  "lk.by.connects": "verbunden durch",
+  "lk.by.serves": "bedient von"
 }

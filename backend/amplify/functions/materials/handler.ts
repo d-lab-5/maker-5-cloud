@@ -39,7 +39,9 @@ export const CHAT_OPS = new Set(["workspaces", "articles", "article", "unit", "r
   // "What is this?" (ADR-0028): claude.ai looks at the intake and says what a thing is; a person checks it in
   "intake", "intakeGet", "intakeDescribe",
   // connectors (ADR-0029): still an admin's, with two-step sign-in (ADMIN_OPS), from the site or a chat
-  "articleConnectors"]);
+  "articleConnectors",
+  // link to (ADR-0030): a member says this power supply powers that PC, from the site or a chat
+  "linkUnit", "unlinkUnit"]);
 
 export const handler = async (event: AppSyncResolverEvent<Args>) => {
   const { groups, userPoolId, username } = claimsOf(event.identity);
@@ -87,6 +89,8 @@ export const handler = async (event: AppSyncResolverEvent<Args>) => {
         return await st.step(actor, op as Step, String(a.spaceId), String(a.articleId), a);
       // units
       case "changeUnit": return await st.changeUnit(actor, t, String(a.unitId), a);
+      case "linkUnit": return await st.linkUnit(actor, t, String(a.from), a.rel, String(a.to), a.note === undefined ? undefined : String(a.note));
+      case "unlinkUnit": return await st.unlinkUnit(actor, t, String(a.from), a.rel, String(a.to));
       // codes
       case "mintCodes": return await st.mintCodes(actor, t, Number(a.n), a.family === "dhc" ? "dhc" : "m5");
       case "bindCode": return await st.bindCode(actor, t, String(a.code), String(a.kind), String(a.id));

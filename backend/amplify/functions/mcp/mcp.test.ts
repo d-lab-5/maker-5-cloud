@@ -134,6 +134,7 @@ function fakePort(orgs = [{ id: T1, name: "Example workshop", admin: true }]) {
         intakeDescribe: { id: "i-3333333333", suggestion: { what: "device" } },
         article: { article: { id: "a-aaaaaaaaaa", connectors: [{ c: "usb-a", side: "plug" }, { c: "usb-c", side: "plug" }] } },
         articleConnectors: { id: "a-aaaaaaaaaa", connectors: [] },
+        linkUnit: { linked: { from: "u-aaaaaaaaaa", rel: "powers", to: "u-bbbbbbbbbb" }, connectors: { fits: [] } },
       };
       return { [field]: JSON.stringify(answer[op] ?? null) } as never;
     },
@@ -152,7 +153,7 @@ const call = async (name: string, args: Record<string, unknown>, port = fakePort
 
 test("the tools write expected lines, proposals (articles, datasheets) and shop numbers only; none receives, accepts, checks in or deletes", () => {
   const writers = TOOLS.filter((t) => !t.annotations.readOnlyHint).map((t) => t.name);
-  assert.deepEqual(writers.sort(), ["add_order", "identify_item", "link_shop_number", "propose_articles", "propose_datasheet", "set_connectors"]);
+  assert.deepEqual(writers.sort(), ["add_order", "identify_item", "link_shop_number", "link_units", "propose_articles", "propose_datasheet", "set_connectors"]);
   for (const t of toolList()) {
     assert.doesNotMatch(t.name, /receive|accept|check_in|checkin|delete|adjust|mint|retire/);
     assert.equal((t.inputSchema as { additionalProperties: boolean }).additionalProperties, false, t.name);
@@ -167,7 +168,8 @@ test("every operation a tool calls is one the materials function allows a chat, 
     ["propose_articles", { articles: [{ name: "Example board" }] }],
     ["propose_datasheet", { articleId: "a-aaaaaaaaaa", turtle: "[] a <https://maker-5.cloud/ontology#Datasheet> ." }],
     ["whats_this", {}], ["look_at_item", { id: "i-3333333333" }], ["connectors", { query: "hohlstecker" }],
-    ["set_connectors", { articleId: "a-aaaaaaaaaa", connectors: [{ code: "usb-c", side: "plug" }] }], ["identify_item", { id: "i-3333333333", what: "device", article: { name: "Example adapter" } }],
+    ["set_connectors", { articleId: "a-aaaaaaaaaa", connectors: [{ code: "usb-c", side: "plug" }] }],
+    ["link_units", { from: "u-aaaaaaaaaa", rel: "powers", to: "u-bbbbbbbbbb" }], ["identify_item", { id: "i-3333333333", what: "device", article: { name: "Example adapter" } }],
   ] as [string, Record<string, unknown>][]) {
     const { port, out } = await call(name, args);
     assert.ok(!out.isError, `${name}: ${out.content[0].text}`);

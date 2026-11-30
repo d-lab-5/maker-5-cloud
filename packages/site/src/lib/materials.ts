@@ -61,7 +61,9 @@ export interface ReadCode { kind: string; value: string; serial?: string; batch?
 export type Resolved =
   | { status: "article" | "unit" | "box"; code: ReadCode; tenantId: string; id: string; articleId?: string; bySerial?: boolean }
   | { status: "blank"; code: ReadCode; tenantId: string; family?: Family }
-  | { status: "unknown"; code: ReadCode };
+  | { status: "unknown"; code: ReadCode }
+  /** another system's label (ADR-0030): the thing is imported from there, never bound here */
+  | { status: "foreign"; system: string; value: string };
 
 const Q = `query Materials($op: String!, $args: AWSJSON) { materials(op: $op, args: $args) }`;
 const M = `mutation ChangeMaterials($op: String!, $args: AWSJSON) { changeMaterials(op: $op, args: $args) }`;
@@ -104,9 +106,22 @@ export const unit = (tenantId: string, id: string) =>
     space: { id: string; name: string } | null; box: { id: string; name: string } | null;
     /** innermost first: the units it sits in, then the boxes (absent from older backends) */
     path?: PlaceStep[];
+    /** link to (ADR-0030): what it powers, connects or serves, and what serves it */
+    links?: Array<{ rel: LinkRel; at: string; to: LinkEnd }>;
+    linkedBy?: Array<{ rel: LinkRel; at: string; from: LinkEnd }>;
     pictures: PictureLink[]; articlePictures: PictureLink[] }>("unit", { tenantId, id });
+/** Other systems whose labels a scan recognises (ADR-0030); product names, not translated. */
+export const SYSTEM_NAMES: Record<string, string> = { dhc: "DigitalHome.Cloud", maker5: "Maker-5" };
+export const LINK_RELS = ["powers", "connects", "serves"] as const;
+export type LinkRel = (typeof LINK_RELS)[number];
+export interface LinkEnd { id: string; name?: string; serial?: string }
+export const linkUnit = (tenantId: string, from: string, rel: LinkRel, to: string, note?: string) =>
+  change<{ linked: { from: string; rel: LinkRel; to: string }; connectors: { fits: string[] } | null }>("linkUnit", { tenantId, from, rel, to, ...(note ? { note } : {}) });
+export const unlinkUnit = (tenantId: string, from: string, rel: LinkRel, to: string) => change("unlinkUnit", { tenantId, from, rel, to });
 export interface PlaceStep { kind: "unit" | "box"; id: string; name: string; boxKind?: string }
 export const resolveCode = (code: string) => read<Resolved>("resolve", { code });
+/** What a bind card can bind: a blank of ours, or an unknown code (never another system's label). */
+export type Bindable = Extract<Resolved, { status: "blank" | "unknown" }>;
 export const spaceMaterials = (spaceId: string) =>
   read<{ space: { id: string; name: string; tenantId: string; tenantName?: string };
     lines: Array<{ articleId: string; reserved: number; consumed: number; article: Article | null; units: Unit[] }>; movements: Movement[] }>("spaceMaterials", { spaceId });

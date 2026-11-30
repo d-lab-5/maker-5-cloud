@@ -165,7 +165,7 @@ function CheckIn({ tenantId, boxId, admin, onDone, onError }: {
   const [bulk, setBulk] = React.useState<m.Article | null>(null);
   const [qty, setQty] = React.useState(1);
   const [which, setWhich] = React.useState<{ article: m.Article; serial?: string } | null>(null);
-  const [unknown, setUnknown] = React.useState<{ raw: string; resolved: m.Resolved } | null>(null);
+  const [unknown, setUnknown] = React.useState<{ raw: string; resolved: m.Bindable } | null>(null);
   const [stock, setStock] = React.useState<m.Article[]>([]);
   React.useEffect(() => { void m.articles(tenantId).then((as) => setStock(as.filter((a) => a.tracking === "bulk"))); }, [tenantId]);
 
@@ -186,6 +186,8 @@ function CheckIn({ tenantId, boxId, admin, onDone, onError }: {
         onDone(t("bx.in.box"));
       } else if (r.status === "blank" || r.status === "unknown") {
         setUnknown({ raw: code, resolved: r });
+      } else if (r.status === "foreign") {
+        onError(t("sc.foreign", { system: m.SYSTEM_NAMES[r.system] ?? r.system }));
       } else {
         onError(t("bx.in.elsewhere"));
       }

@@ -63,6 +63,9 @@ const CardPage: React.FC<PageProps> = ({ location }) => {
       {(resolved?.status === "blank" || resolved?.status === "unknown") && (
         <BindCard raw={where.code ?? ""} resolved={resolved} />
       )}
+      {resolved?.status === "foreign" && (
+        <p className="mk-card" role="status">{t("sc.foreign", { system: m.SYSTEM_NAMES[resolved.system] ?? resolved.system })}</p>
+      )}
     </Shell>
   );
 };
@@ -160,6 +163,11 @@ function UnitCard({ tenantId, id }: { tenantId: string; id: string }) {
         <dt>{t("un.holds")}</dt><dd>{d.children.length ? d.children.map((c) => (
           <a key={c.id} href={m.unitHref(tenantId, c.id)} className="mk-chip">{c.articleName ?? c.id}{c.firmware ? ` · ${c.firmware.name} ${c.firmware.version}` : ""}</a>
         )) : "—"}</dd>
+        {(d.links?.length || d.linkedBy?.length) ? <>
+          <dt>{t("lk.links")}</dt><dd>
+            {(d.links ?? []).map((l) => <a key={`t${l.rel}${l.to.id}`} href={m.unitHref(tenantId, l.to.id)} className="mk-chip">{t(`lk.rel.${l.rel}`)} {l.to.name ?? l.to.id}</a>)}
+            {(d.linkedBy ?? []).map((l) => <a key={`f${l.rel}${l.from.id}`} href={m.unitHref(tenantId, l.from.id)} className="mk-chip">{t(`lk.by.${l.rel}`)} {l.from.name ?? l.from.id}</a>)}
+          </dd></> : null}
         <dt>{t("un.firmware")}</dt><dd>{u.firmware ? <>{u.firmware.name} <strong>{u.firmware.version}</strong> <span className="mk-muted">· {date(u.firmware.at, true)} · {u.firmware.by}</span></> : "—"}</dd>
       </dl>
 

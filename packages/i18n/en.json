@@ -727,5 +727,22 @@
   "cam.failed": "The photo could not be taken.",
   "cam.none": "No camera: {why}. Allow the camera in the browser, or choose pictures.",
   "cn.backStock": "Back to the stock",
-  "cn.backArticle": "Back to the article"
+  "cn.backArticle": "Back to the article",
+  "sc.link": "Link to",
+  "sc.foreign": "That is a label of {system}: the thing is imported from there (coming later).",
+  "lk.hint": "Scan a thing, say how it serves another, then scan the other. Inside another thing is Put in.",
+  "lk.how": "How",
+  "lk.from": "This",
+  "lk.hintFrom": "Scan the one that serves: the power supply, the cable.",
+  "lk.hintTo": "Now scan what it serves.",
+  "lk.notUnit": "Link to is between single things with their own label.",
+  "lk.noFit": "their connectors do not plug together",
+  "lk.done": "Linked ({n})",
+  "lk.links": "Linked",
+  "lk.rel.powers": "powers",
+  "lk.rel.connects": "connects",
+  "lk.rel.serves": "serves",
+  "lk.by.powers": "powered by",
+  "lk.by.connects": "connected by",
+  "lk.by.serves": "served by"
 }
