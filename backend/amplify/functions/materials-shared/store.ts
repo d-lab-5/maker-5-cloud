@@ -30,6 +30,7 @@ import { DOC_ID, MAX_DOCS as MAX_DOCS_ON, docFields, sameDoc, withDocs, type Doc
 import { MAX_LINES, MAX_OPEN, arrive, fromLine, lineCheckIn, lineFields, lineKey, orderFields, supplierRef, type OrderLine } from "./orders";
 import { checkOrder as checkLines, type CheckLine } from "./match";
 import { datasheetFields, readSheet } from "./datasheet";
+import { connectorFields, connectorWords, hasConnector } from "./connectors";
 import { BadCode, codeKey, family as familyOf, labelUrl, mintOwn, normalise, type Code, type Family } from "./codes";
 import {
   maxPhotos, articleOf, captureFields, photoFields, plan, suggestionFields, type IntakeItem, type Status, type Suggestion,
@@ -127,7 +128,7 @@ const movementsBy = (index: "byArticle" | "byUnit" | "bySpace" | "byBox", key: s
 
 /* --------------------------------------------------------------- reads ---- */
 
-export async function listArticles(actor: Actor, tenantId: string, q = "", category = "") {
+export async function listArticles(actor: Actor, tenantId: string, q = "", category = "", connector = "") {
   reads(actor, tenantId);
   const all = await query<Article>({
     TableName: T.articles(), KeyConditionExpression: "tenantId = :t", ExpressionAttributeValues: { ":t": tenantId },
@@ -136,7 +137,8 @@ export async function listArticles(actor: Actor, tenantId: string, q = "", categ
   return all
     .map((a) => ({ ...a, category: stockCategory(a.category) }))
     .filter((a) => inCategory(a.category, category))
-    .filter((a) => words.every((w) => `${a.name} ${a.manufacturer ?? ""} ${a.mpn ?? ""} ${a.location ?? ""}`.toLowerCase().includes(w)))
+    .filter((a) => hasConnector(a.connectors, connector))
+    .filter((a) => words.every((w) => `${a.name} ${a.manufacturer ?? ""} ${a.mpn ?? ""} ${a.location ?? ""} ${connectorWords(a.connectors)}`.toLowerCase().includes(w)))
     .map(({ sheet, sheetProposed, ...a }) => ({ ...a, low: a.minStock !== undefined && a.free < a.minStock,
       ...(sheet ? { hasSheet: true } : {}), ...(sheetProposed ? { sheetWaits: true } : {}) }))
     .sort((x, y) => x.name.localeCompare(y.name));
@@ -389,6 +391,20 @@ export async function acceptArticle(actor: Actor, tenantId: string, id: string) 
   }));
   const { proposed: _p, ...rest } = a;
   return rest;
+}
+
+/** An article's connectors (ADR-0029), picked on the connectors page: the whole list, replaced. */
+export async function articleConnectors(actor: Actor, tenantId: string, articleId: string, raw: unknown) {
+  administers(actor, tenantId);
+  await mustArticle(tenantId, articleId);
+  const list = connectorFields(raw);
+  await doc.send(new UpdateCommand({
+    TableName: T.articles(), Key: { tenantId, id: articleId },
+    UpdateExpression: list.length ? "SET connectors = :c, updatedAt = :at" : "SET updatedAt = :at REMOVE connectors",
+    ConditionExpression: "attribute_exists(id)",
+    ExpressionAttributeValues: { ":at": now(), ...(list.length ? { ":c": list } : {}) },
+  }));
+  return { id: articleId, connectors: list };
 }
 
 /* ----------------------------------------------------------- datasheets ---- *

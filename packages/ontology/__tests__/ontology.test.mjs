@@ -135,3 +135,12 @@ test("an article's datasheet: values with units, interfaces, pins; a unit it doe
   const orphan = await validate(P + `<https://example.org/#d> a m5:Datasheet .`);
   assert.equal(orphan.conforms, false);
 });
+
+test("connectors: an article's plugs and sockets come from m5:Connectors (ADR-0029)", async () => {
+  const ok = await validate(P + `@prefix ex: <https://example.org/#> .
+    ex:cable a m5:Article ; m5:hasPlug m5:Connector-usb-c , m5:Connector-usb-a .`);
+  assert.ok(ok.conforms, ok.results.map((x) => x.message?.[0]?.value).join("; "));
+  const bad = await validate(P + `@prefix ex: <https://example.org/#> .
+    ex:cable a m5:Article ; m5:hasSocket m5:PinPower .`);
+  assert.equal(bad.conforms, false);
+});

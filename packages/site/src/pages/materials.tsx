@@ -4,6 +4,7 @@ import { Shell } from "../components/Shell";
 import { LabelSheet, QueueSheet, type LabelItem, type Layout } from "../components/Labels";
 import { Pictures } from "../components/Pictures";
 import { Datasheet } from "../components/Datasheet";
+import { ArticleConnectors } from "../components/ArticleConnectors";
 import { labelItems, type LabelTarget } from "../lib/labels";
 import { nextNumber } from "../lib/boxNames";
 import { useQueue } from "../lib/labelQueue";
@@ -14,7 +15,7 @@ import { useT } from "../lib/i18n";
 import { EditBox } from "../components/BoxCard";
 import { IntakeInbox } from "../components/IntakeInbox";
 import { listSpaces, type Space } from "../lib/data";
-import { catalogue, categoryName, categoryOf, inCategory, subCategories, topCategories } from "@dlab5/maker-5-core";
+import { catalogue, categoryName, categoryOf, connectorName, inCategory, subCategories, topCategories } from "@dlab5/maker-5-core";
 
 /**
  * A workspace's stock (ADR-0008 in maker-5-shared): the catalogue of every
@@ -46,6 +47,7 @@ const MaterialsPage: React.FC<PageProps> = () => {
   const [list, setList] = React.useState<Article[] | null>(null);
   const [q, setQ] = React.useState("");
   const [cat, setCat] = React.useState(params().get("c") ?? "");
+  const [conn, setConn] = React.useState(params().get("conn") ?? "");
   const [onlyProposed, setOnlyProposed] = React.useState(false);
   const [open, setOpen] = React.useState(params().get("a") ?? "");
   const [adding, setAdding] = React.useState(false);
@@ -69,12 +71,12 @@ const MaterialsPage: React.FC<PageProps> = () => {
     m.articles(w).then(setList).catch((e) => setError(message(e)));
   }, [w]);
   React.useEffect(() => { load(); }, [load]);
-  React.useEffect(() => { if (w) setParams({ w, a: open || undefined, c: cat || undefined, tab: tab === "stock" ? undefined : tab }); }, [w, open, cat, tab]);
+  React.useEffect(() => { if (w) setParams({ w, a: open || undefined, c: cat || undefined, conn: conn || undefined, tab: tab === "stock" ? undefined : tab }); }, [w, open, cat, conn, tab]);
 
   const ws = workspaces?.find((x) => x.id === w);
   const counts = React.useMemo(() => catalogue(list ?? []), [list]);
   // filtered here, as it is typed: the whole list is loaded once
-  const shown = list?.filter((a) => inCategory(a.category, cat) && (!onlyProposed || a.proposed) && m.matchesQuery(a, q, lang));
+  const shown = list?.filter((a) => inCategory(a.category, cat) && m.hasConnector(a.connectors, conn) && (!onlyProposed || a.proposed) && m.matchesQuery(a, q, lang));
   const top = cat.split("/")[0];
   const tiles = cat.includes("/") ? [] : cat ? subCategories(cat) : topCategories();
   const admin = Boolean(ws?.admin);
@@ -117,7 +119,12 @@ const MaterialsPage: React.FC<PageProps> = () => {
               <input className="mk-input" type="search" placeholder={t("mt.search")} value={q}
                 onChange={(e) => setQ(e.target.value)} aria-label={t("mt.search")} />
               {admin && <button type="button" className="mk-button" onClick={() => setAdding(true)}>{t("mt.add")}</button>}
+              <a className="mk-button mk-button--ghost" href={`/connectors/?w=${w}`}>{t("cn.title")}</a>
             </div>
+            {conn && (
+              <p><span className="mk-pill">{t("cn.only", { name: connectorName(conn, lang) })}</span>{" "}
+                <button type="button" className="mk-linkbutton" onClick={() => setConn("")}>{t("cn.clear")}</button></p>
+            )}
             <nav className="mk-crumbs" aria-label={t("mt.category")}>
               <button type="button" className="mk-linkbutton" onClick={() => setCat("")} aria-current={!cat}>{t("mt.allcategories")}</button>
               {top && <> › <button type="button" className="mk-linkbutton" onClick={() => setCat(top)} aria-current={cat === top}>{categoryName(top, lang)}</button></>}
@@ -603,6 +610,7 @@ function ArticlePanel({ tenantId, id, admin, onChanged, onDeleted, onClose, onLa
           </ul>
         </>
       )}
+      <ArticleConnectors tenantId={tenantId} articleId={a.id} connectors={a.connectors} admin={admin} />
       <Datasheet tenantId={tenantId} articleId={a.id} name={a.name} admin={admin} sheet={d.sheet ?? null} proposed={d.sheetProposed ?? null} onChanged={load} />
       <Pictures tenantId={tenantId} ownerId={a.id} pictures={d.pictures ?? []} onChanged={load} />
       <History movements={d.movements} />

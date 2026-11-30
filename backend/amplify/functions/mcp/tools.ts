@@ -268,23 +268,27 @@ export const TOOLS: Tool[] = [
     title: "Stock",
     description:
       "The organisation's articles: id, name, category, maker, part number, shop numbers, on hand, reserved, free. " +
-      "Search by words (all must match), or a category code from catalogue (a top one holds its subs).",
+      "Search by words (all must match; a connector's name or alias counts, as \"usb-c\" or \"hohlstecker\"), " +
+      "a category code from catalogue (a top one holds its subs), or a connector code (connectors: plug or socket; " +
+      "a group as usb, video, audio, ac, dc, pc, net, board holds its connectors).",
     inputSchema: obj({
       ...organisationArg,
       query: { type: "string", maxLength: 100 },
       category: { type: "string", maxLength: 60 },
+      connector: { type: "string", maxLength: 40, description: "A connector or group code, as usb-c or dc." },
     }),
     annotations: READ,
     run: async (args, port) => {
       const t = await organisationOf(args, port);
       const rows = (await readOp<Record<string, unknown>[]>(port, "articles", {
-        tenantId: t, q: text(args.query, 100) ?? "", category: text(args.category, 60) ?? "",
+        tenantId: t, q: text(args.query, 100) ?? "", category: text(args.category, 60) ?? "", connector: text(args.connector, 40) ?? "",
       })) ?? [];
       return {
         count: rows.length,
         articles: rows.slice(0, 200).map((a) => ({
           id: a.id, name: a.name, category: a.category, tracking: a.tracking, manufacturer: a.manufacturer, mpn: a.mpn,
           supplierRefs: a.supplierRefs, onHand: a.onHand, reserved: a.reserved, free: a.free, proposed: Boolean(a.proposed),
+          ...(a.connectors ? { connectors: a.connectors } : {}),
         })),
         ...(rows.length > 200 ? { note: "The first 200; search with more words to narrow it." } : {}),
       };

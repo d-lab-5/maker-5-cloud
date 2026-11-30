@@ -15,6 +15,8 @@ export interface Article {
   onHand: number; reserved: number; free: number; low?: boolean; boxed?: number;
   /** Proposed by an edge's BOM import, not accepted yet (ADR-0014). */
   proposed?: { by: string; at: string };
+  /** What it plugs in with (ADR-0029). */
+  connectors?: import("./articleFilter").PickedConnector[];
   /** Its documents (ADR-0024): invoices, delivery notes, service reports. */
   files?: ArticleFile[];
   /** dhc: a smart-home device (ADR-0022); m5 when not said. */
@@ -266,4 +268,8 @@ export const cardHref = (code: string) => `/t/?c=${encodeURIComponent(code)}`;
 export const unitHref = (tenantId: string, id: string) => `/t/?w=${tenantId}&u=${id}`;
 export const boxHref = (tenantId: string, id: string) => `/t/?w=${tenantId}&x=${id}`;
 
-export { matchesQuery } from "./articleFilter";
+export { matchesQuery, hasConnector, connectorText } from "./articleFilter";
+export type { PickedConnector } from "./articleFilter";
+/** An article's connectors, the whole list (ADR-0029; an admin's, with two-step sign-in). */
+export const articleConnectors = (tenantId: string, articleId: string, connectors: import("./articleFilter").PickedConnector[]) =>
+  change<{ id: string; connectors: import("./articleFilter").PickedConnector[] }>("articleConnectors", { tenantId, articleId, connectors });

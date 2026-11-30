@@ -74,6 +74,8 @@ export interface Article {
   photos?: import("./pictures").Picture[];
   /** Its datasheet as Turtle (ADR-0026), and one proposed and not accepted yet. */
   sheet?: { ttl: string; at: string; by: string };
+  /** What it plugs in with (ADR-0029): connectors from m5:Connectors, as plugs or sockets. */
+  connectors?: import("./connectors").ArticleConnector[];
   sheetProposed?: { ttl: string; at: string; by: string };
 }
 export interface Unit {

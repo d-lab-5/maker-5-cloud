@@ -26,7 +26,7 @@ import { clientKindOf } from "../shared/clientName";
 
 type Args = { op?: string; args?: string | Record<string, unknown> };
 
-const ADMIN_OPS = new Set(["saveArticle", "acceptArticle", "dropProposed", "deleteArticle", "receive", "adjust", "retire", "mintCodes", "makeBoxes", "unbindCode", "deleteBox", "intakeCheckIn", "orderCheckIn", "saveDatasheet", "acceptDatasheet", "dropDatasheet"]);
+const ADMIN_OPS = new Set(["saveArticle", "acceptArticle", "dropProposed", "deleteArticle", "receive", "adjust", "retire", "mintCodes", "makeBoxes", "unbindCode", "deleteBox", "intakeCheckIn", "orderCheckIn", "saveDatasheet", "acceptDatasheet", "dropDatasheet", "articleConnectors"]);
 
 /**
  * What claude.ai may do through the MCP server (ADR-0025 in maker-5-shared):
@@ -67,7 +67,8 @@ export const handler = async (event: AppSyncResolverEvent<Args>) => {
       case "workspaces": return [...actor.tenants].map((id) => ({
         id, name: spaces.find((v) => v.tenantId === id)?.tenantName ?? id, admin: actor.admin(id),
       }));
-      case "articles": return await st.listArticles(actor, t, String(a.q ?? ""), String(a.category ?? ""));
+      case "articles": return await st.listArticles(actor, t, String(a.q ?? ""), String(a.category ?? ""), String(a.connector ?? ""));
+      case "articleConnectors": return await st.articleConnectors(actor, t, String(a.articleId ?? ""), a.connectors);
       case "article": return await st.article(actor, t, String(a.id));
       case "unit": return await st.unit(actor, t, String(a.id));
       case "resolve": return await st.resolve(actor, String(a.code ?? ""));
