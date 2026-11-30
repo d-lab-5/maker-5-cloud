@@ -414,7 +414,7 @@ const routes: Array<[string, lambda.IFunction]> = [
   ["/edge/v1/models", backend.edgeModels.resources.lambda],
   ...["list", "get", "unit", "resolve", "product", "reserve", "release", "return", "boxes", "box", "propose", "categories", "idle",
     "intake/list", "intake/get", "intake/describe", "intake/checkin", "intake/drop",
-    "orders/list", "orders/add", "docs/upload", "docs/attach", "article/ref", "picture/upload", "picture/done"].map(
+    "orders/list", "orders/add", "docs/upload", "docs/attach", "article/ref", "article/connectors", "picture/upload", "picture/done"].map(
     (r) => [`/edge/v1/materials/${r}`, backend.edgeMaterials.resources.lambda] as [string, lambda.IFunction]),
 ];
 for (const [path, fn] of routes) {

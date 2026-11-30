@@ -15,7 +15,7 @@ import { useT } from "../lib/i18n";
  * On /t/ it opens what it bound; inside a box's check-in, `onBound` carries on.
  */
 export function BindCard({ raw, resolved, onBound, inline }: {
-  raw: string; resolved: m.Resolved; onBound?: (r: { tenantId: string; kind: "article" | "unit"; id: string }) => void; inline?: boolean;
+  raw: string; resolved: m.Bindable; onBound?: (r: { tenantId: string; kind: "article" | "unit"; id: string }) => void; inline?: boolean;
 }) {
   const { t, lang } = useT();
   const [ws, setWs] = React.useState<m.StockWorkspace[]>([]);

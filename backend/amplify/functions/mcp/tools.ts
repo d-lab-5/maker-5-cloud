@@ -38,6 +38,8 @@ export class WithImages {
 
 export class ToolRefused extends Error {}
 
+const UNIT_ID = /^u-[23456789abcdefghjkmnpqrstuvwxyz]{10}$/;
+
 /** Base64 characters of pictures in one answer: under the Function URL's 6 MB with room for the JSON. */
 export const IMAGE_BUDGET = 4_500_000;
 
@@ -335,6 +337,31 @@ export const TOOLS: Tool[] = [
       const code = text(args.code, 200);
       if (!code) throw new ToolRefused("Give the code.");
       return readOp(port, "resolve", { code });
+    },
+  },
+  {
+    name: "link_units",
+    title: "Link two units",
+    description:
+      "Only after the person saw it and said yes. Says how one thing serves another without being inside it (ADR-0030): " +
+      "powers (this power supply powers that PC, a PoE switch an access point), connects (this HDMI cable connects that " +
+      "TV), serves (a remote, a dock). Both are units (u-…), found with stock and article, or resolve_code on their labels. " +
+      "The answer says whether their connectors plug together, when both articles list them. unlink: true undoes a link.",
+    inputSchema: obj({
+      ...organisationArg,
+      from: { type: "string", description: "The unit that serves, u-…" },
+      rel: { type: "string", enum: ["powers", "connects", "serves"] },
+      to: { type: "string", description: "The unit it serves, u-…" },
+      note: { type: "string", maxLength: 300 },
+      unlink: { type: "boolean" },
+    }, ["from", "rel", "to"]),
+    annotations: { ...WRITE, idempotentHint: false },
+    run: async (args, port) => {
+      const from = String(args.from ?? ""), to = String(args.to ?? "");
+      if (!UNIT_ID.test(from) || !UNIT_ID.test(to)) throw new ToolRefused("Units are named by their ids, u-….");
+      const t = await organisationOf(args, port);
+      if (args.unlink === true) return writeOp(port, "unlinkUnit", { tenantId: t, from, rel: args.rel, to });
+      return writeOp(port, "linkUnit", { tenantId: t, from, rel: args.rel, to, ...(args.note ? { note: text(args.note, 300) } : {}) });
     },
   },
   {

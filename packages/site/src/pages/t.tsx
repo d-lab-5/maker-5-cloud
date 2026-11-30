@@ -1,7 +1,8 @@
 import * as React from "react";
 import type { HeadFC, PageProps } from "gatsby";
 import { Shell } from "../components/Shell";
-import { hasNfc, writeTag } from "../components/Scanner";
+import { CameraScanner, hasNfc, writeTag } from "../components/Scanner";
+import { TargetPicker, type Target } from "../components/TargetPicker";
 import { History } from "../components/History";
 import { BoxCard } from "../components/BoxCard";
 import { BindCard } from "../components/BindCard";
@@ -63,6 +64,9 @@ const CardPage: React.FC<PageProps> = ({ location }) => {
       {(resolved?.status === "blank" || resolved?.status === "unknown") && (
         <BindCard raw={where.code ?? ""} resolved={resolved} />
       )}
+      {resolved?.status === "foreign" && (
+        <p className="mk-card" role="status">{t("sc.foreign", { system: m.SYSTEM_NAMES[resolved.system] ?? resolved.system })}</p>
+      )}
     </Shell>
   );
 };
@@ -104,7 +108,8 @@ function UnitCard({ tenantId, id }: { tenantId: string; id: string }) {
   const [d, setD] = React.useState<Awaited<ReturnType<typeof m.unit>> | null>(null);
   const [error, setError] = React.useState<string | null>(null);
   const [ok, setOk] = React.useState<string | null>(null);
-  const [form, setForm] = React.useState<"" | "move" | "install" | "flash" | "alias" | "edit">("");
+  const [form, setForm] = React.useState<"" | "move" | "install" | "link" | "flash" | "alias" | "edit">("");
+  const [rel, setRel] = React.useState<m.LinkRel>("powers");
   const [admin, setAdmin] = React.useState(false);
   const [labels, setLabels] = React.useState<{ items: LabelItem[]; layout: Layout } | null>(null);
   React.useEffect(() => { void m.stockWorkspaces().then((ws) => setAdmin(Boolean(ws.find((w) => w.id === tenantId)?.admin))); }, [tenantId]);
@@ -134,11 +139,8 @@ function UnitCard({ tenantId, id }: { tenantId: string; id: string }) {
     } catch (e) { setError(message(e)); }
   };
 
-  const parentFromCode = async (raw: string) => {
-    const r = await m.resolveCode(raw);
-    if (r.status !== "unit" || r.tenantId !== tenantId) throw new Error(t("un.notaunit"));
-    return r.id;
-  };
+  /** Move: into a box (checked in there) or into a unit (installed), scanned or picked. */
+  const moveTo = (x: Target) => (x.kind === "box" ? m.checkIn(tenantId, x.id, { unitId: id }) : m.changeUnit(tenantId, id, { parentId: x.id }));
 
   return (
     <div className="mk-card">
@@ -160,6 +162,11 @@ function UnitCard({ tenantId, id }: { tenantId: string; id: string }) {
         <dt>{t("un.holds")}</dt><dd>{d.children.length ? d.children.map((c) => (
           <a key={c.id} href={m.unitHref(tenantId, c.id)} className="mk-chip">{c.articleName ?? c.id}{c.firmware ? ` · ${c.firmware.name} ${c.firmware.version}` : ""}</a>
         )) : "—"}</dd>
+        {(d.links?.length || d.linkedBy?.length) ? <>
+          <dt>{t("lk.links")}</dt><dd>
+            {(d.links ?? []).map((l) => <a key={`t${l.rel}${l.to.id}`} href={m.unitHref(tenantId, l.to.id)} className="mk-chip">{t(`lk.rel.${l.rel}`)} {l.to.name ?? l.to.id}</a>)}
+            {(d.linkedBy ?? []).map((l) => <a key={`f${l.rel}${l.from.id}`} href={m.unitHref(tenantId, l.from.id)} className="mk-chip">{t(`lk.by.${l.rel}`)} {l.from.name ?? l.from.id}</a>)}
+          </dd></> : null}
         <dt>{t("un.firmware")}</dt><dd>{u.firmware ? <>{u.firmware.name} <strong>{u.firmware.version}</strong> <span className="mk-muted">· {date(u.firmware.at, true)} · {u.firmware.by}</span></> : "—"}</dd>
       </dl>
 
@@ -167,6 +174,7 @@ function UnitCard({ tenantId, id }: { tenantId: string; id: string }) {
         <div className="mk-actions">
           <button type="button" className="mk-button mk-button--ghost" onClick={() => setForm(form === "move" ? "" : "move")}>{t("un.move")}</button>
           <button type="button" className="mk-button mk-button--ghost" onClick={() => setForm(form === "install" ? "" : "install")}>{u.parentId ? t("un.takeout") : t("un.install")}</button>
+          <button type="button" className="mk-button mk-button--ghost" onClick={() => setForm(form === "link" ? "" : "link")}>{t("sc.link")}</button>
           <button type="button" className="mk-button mk-button--ghost" onClick={() => setForm(form === "flash" ? "" : "flash")}>{t("un.flash")}</button>
           <button type="button" className="mk-button mk-button--ghost" onClick={() => setForm(form === "alias" ? "" : "alias")}>{t("un.alias")}</button>
           {admin && <button type="button" className="mk-button mk-button--ghost" onClick={() => {
@@ -198,23 +206,34 @@ function UnitCard({ tenantId, id }: { tenantId: string; id: string }) {
           <span className="mk-muted">{t("un.edit.hint")}</span>
         </form>
       )}
-      {form === "move" && (
-        <form className="mk-form" onSubmit={(e) => { e.preventDefault(); void run(() => m.changeUnit(tenantId, id, { location: v1 }), t("un.moved")); }}>
-          <input className="mk-input" autoFocus placeholder={t("un.move.where")} value={v1} onChange={(e) => setV1(e.target.value)} />
-          <button type="submit" className="mk-button">{t("mt.save")}</button>
-        </form>
-      )}
+      {form === "move" && (<>
+        <p className="mk-panel__hint">{t("tp.hintMove")}</p>
+        <TargetPicker tenantId={tenantId} kinds={["box", "unit"]} skip={id} onPick={(x) => run(() => moveTo(x), t("un.movedTo", { name: x.name }))} />
+      </>)}
       {form === "install" && (u.parentId ? (
         <form className="mk-form" onSubmit={(e) => { e.preventDefault(); void run(() => m.changeUnit(tenantId, id, { parentId: null }), t("un.takenout")); }}>
           <p>{t("un.takeout.hint", { name: d.parent?.articleName ?? "" })}</p>
           <button type="submit" className="mk-button">{t("un.takeout")}</button>
         </form>
       ) : (
-        <form className="mk-form" onSubmit={(e) => { e.preventDefault(); void run(async () => m.changeUnit(tenantId, id, { parentId: await parentFromCode(v1) }), t("un.installed")); }}>
-          <input className="mk-input" autoFocus placeholder={t("un.install.code")} value={v1} onChange={(e) => setV1(e.target.value)} />
-          <button type="submit" className="mk-button" disabled={!v1.trim()}>{t("un.install")}</button>
-        </form>
+        <>
+          <p className="mk-panel__hint">{t("tp.hintInstall")}</p>
+          <TargetPicker tenantId={tenantId} kinds={["unit"]} skip={id} onPick={(x) => run(() => m.changeUnit(tenantId, id, { parentId: x.id }), t("un.installed"))} />
+        </>
       ))}
+      {form === "link" && (<>
+        <div className="mk-seg" role="radiogroup" aria-label={t("lk.how")}>
+          {m.LINK_RELS.map((r) => (
+            <button key={r} type="button" role="radio" aria-checked={rel === r}
+              className={`mk-seg__option${rel === r ? " mk-seg__option--on" : ""}`} onClick={() => setRel(r)}>{t(`lk.rel.${r}`)}</button>
+          ))}
+        </div>
+        <p className="mk-panel__hint">{t("lk.hintTo")}</p>
+        <TargetPicker tenantId={tenantId} kinds={["unit"]} skip={id} onPick={(x) => run(async () => {
+          const got = await m.linkUnit(tenantId, id, rel, x.id);
+          if (got.connectors && !got.connectors.fits.length) throw new Error(t("lk.linkedNoFit"));
+        }, t("lk.linked"))} />
+      </>)}
       {form === "flash" && (
         <form className="mk-form" onSubmit={(e) => { e.preventDefault(); void run(() => m.changeUnit(tenantId, id, { firmware: { name: v1, version: v2 } }), t("un.flashed")); }}>
           <input className="mk-input" autoFocus placeholder={t("un.flash.name")} value={v1} onChange={(e) => setV1(e.target.value)} />
@@ -223,11 +242,11 @@ function UnitCard({ tenantId, id }: { tenantId: string; id: string }) {
         </form>
       )}
       {form === "alias" && (
-        <form className="mk-form" onSubmit={(e) => { e.preventDefault(); void run(() => m.bindCode(tenantId, v1, "unit", id), t("un.aliased")); }}>
-          <input className="mk-input" autoFocus placeholder={t("un.alias.code")} value={v1} onChange={(e) => setV1(e.target.value)} />
-          <button type="submit" className="mk-button" disabled={!v1.trim()}>{t("mt.save")}</button>
+        <>
+          <p className="mk-panel__hint">{t("un.alias.code")}</p>
+          <CameraScanner auto onFound={(raw) => void run(() => m.bindCode(tenantId, raw, "unit", id), t("un.aliased"))} />
           <span className="mk-muted">{t("un.alias.hint")}</span>
-        </form>
+        </>
       )}
       {form && form !== "edit" && (
         <p><button type="button" className="mk-button mk-button--ghost" onClick={() => { setForm(""); setV1(""); setV2(""); }}>{t("mt.cancel")}</button></p>
