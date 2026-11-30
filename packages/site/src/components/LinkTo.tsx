@@ -1,5 +1,6 @@
 import * as React from "react";
 import { CameraScanner } from "./Scanner";
+import { TargetPicker } from "./TargetPicker";
 import * as m from "../lib/materials";
 import { connectorName } from "@dlab5/maker-5-core";
 import { useT } from "../lib/i18n";
@@ -41,19 +42,17 @@ export function LinkTo() {
     const now = Date.now();
     if (raw === last.current.raw && now - last.current.at < 3000) return;   // the camera reads the same label again
     last.current = { raw, at: now };
-    void run(async () => {
-      const x = await unitOf(raw, t);
-      if (!from) { setFrom(x); return; }
-      if (x.tenantId !== from.tenantId) throw new Error(t("ne.otherOrg"));
-      const got = await m.linkUnit(x.tenantId, from.id, rel, x.id);
-      const fits = got.connectors;
-      const warn = fits && !fits.fits.length ? t("lk.noFit") : undefined;
-      const ok = fits?.fits.length ? ` (${fits.fits.map((c) => connectorName(c, lang)).join(", ")})` : "";
-      const a = from;
-      setDone((d) => [{ text: `${a.name} ${t(`lk.rel.${rel}`)} ${x.name}${ok}`, warn,
-        undo: () => m.unlinkUnit(a.tenantId, a.id, rel, x.id) }, ...d].slice(0, 20));
-      setFrom(null);
-    });
+    void run(async () => { setFrom(await unitOf(raw, t)); });
+  };
+  /** Link the first to the one picked or scanned second. */
+  const link = async (a: End, x: End) => {
+    const got = await m.linkUnit(x.tenantId, a.id, rel, x.id);
+    const fits = got.connectors;
+    const warn = fits && !fits.fits.length ? t("lk.noFit") : undefined;
+    const ok = fits?.fits.length ? ` (${fits.fits.map((c) => connectorName(c, lang)).join(", ")})` : "";
+    setDone((d) => [{ text: `${a.name} ${t(`lk.rel.${rel}`)} ${x.name}${ok}`, warn,
+      undo: () => m.unlinkUnit(a.tenantId, a.id, rel, x.id) }, ...d].slice(0, 20));
+    setFrom(null);
   };
 
   return (
@@ -70,12 +69,17 @@ export function LinkTo() {
           <button type="button" className="mk-linkbutton" onClick={() => setFrom(null)}>{t("mt.cancel")}</button></p>
       ) : <p className="mk-panel__hint">{t("lk.hintFrom")}</p>}
       {from && <p className="mk-panel__hint">{t("lk.hintTo")}</p>}
-      <CameraScanner key={from ? "to" : "from"} auto onFound={scanned} />
-      <form className="mk-form" onSubmit={(e) => { e.preventDefault(); const v = typed.trim(); if (v) { setTyped(""); scanned(v); } }}>
-        <input className="mk-input" placeholder={t("sc.type")} value={typed} onChange={(e) => setTyped(e.target.value)}
-          aria-label={t("sc.type")} autoComplete="off" spellCheck={false} />
-        <button type="submit" className="mk-button mk-button--ghost" disabled={busy || !typed.trim()}>{t("sc.open")}</button>
-      </form>
+      {from ? (
+        <TargetPicker key={from.id} tenantId={from.tenantId} kinds={["unit"]} skip={from.id}
+          onPick={(x) => link(from, { tenantId: from.tenantId, id: x.id, name: x.name })} />
+      ) : <>
+        <CameraScanner key="from" auto onFound={scanned} />
+        <form className="mk-form" onSubmit={(e) => { e.preventDefault(); const v = typed.trim(); if (v) { setTyped(""); scanned(v); } }}>
+          <input className="mk-input" placeholder={t("sc.type")} value={typed} onChange={(e) => setTyped(e.target.value)}
+            aria-label={t("sc.type")} autoComplete="off" spellCheck={false} />
+          <button type="submit" className="mk-button mk-button--ghost" disabled={busy || !typed.trim()}>{t("sc.open")}</button>
+        </form>
+      </>}
       {error && <p className="mk-error" role="alert">{error}</p>}
       {done.length > 0 && (
         <div className="mk-intake__done">

@@ -744,5 +744,13 @@
   "lk.rel.serves": "serves",
   "lk.by.powers": "powered by",
   "lk.by.connects": "connected by",
-  "lk.by.serves": "served by"
+  "lk.by.serves": "served by",
+  "lk.linked": "Linked.",
+  "lk.linkedNoFit": "Linked, but their connectors do not plug together.",
+  "tp.find": "Find it: a name, a box, a place…",
+  "tp.pick": "Choose",
+  "tp.none": "Nothing found. Scan its label instead.",
+  "tp.hintMove": "Where does it go? Scan the label of the box, shelf or device, or find it below.",
+  "tp.hintInstall": "Which device does it go into? Scan its label, or find it below.",
+  "un.movedTo": "Moved to {name}."
 }

@@ -744,5 +744,13 @@
   "lk.rel.serves": "sert",
   "lk.by.powers": "alimenté par",
   "lk.by.connects": "connecté par",
-  "lk.by.serves": "servi par"
+  "lk.by.serves": "servi par",
+  "lk.linked": "Relié.",
+  "lk.linkedNoFit": "Relié, mais leurs connecteurs ne s'emboîtent pas.",
+  "tp.find": "Chercher : un nom, une boîte, un lieu…",
+  "tp.pick": "Choisir",
+  "tp.none": "Rien trouvé. Scannez plutôt son étiquette.",
+  "tp.hintMove": "Où va-t-il ? Scannez l'étiquette de la boîte, de l'étagère ou de l'appareil, ou cherchez-le ci-dessous.",
+  "tp.hintInstall": "Dans quel appareil va-t-il ? Scannez son étiquette, ou cherchez-le ci-dessous.",
+  "un.movedTo": "Déplacé vers {name}."
 }

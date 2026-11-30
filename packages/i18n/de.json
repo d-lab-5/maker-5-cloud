@@ -744,5 +744,13 @@
   "lk.rel.serves": "dient",
   "lk.by.powers": "versorgt von",
   "lk.by.connects": "verbunden durch",
-  "lk.by.serves": "bedient von"
+  "lk.by.serves": "bedient von",
+  "lk.linked": "Verbunden.",
+  "lk.linkedNoFit": "Verbunden, aber ihre Stecker passen nicht zusammen.",
+  "tp.find": "Suchen: ein Name, eine Kiste, ein Ort…",
+  "tp.pick": "Wählen",
+  "tp.none": "Nichts gefunden. Scanne stattdessen sein Etikett.",
+  "tp.hintMove": "Wohin kommt es? Scanne das Etikett der Kiste, des Regals oder Geräts, oder suche es unten.",
+  "tp.hintInstall": "In welches Gerät kommt es? Scanne sein Etikett, oder suche es unten.",
+  "un.movedTo": "Nach {name} gebracht."
 }

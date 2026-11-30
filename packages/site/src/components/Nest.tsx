@@ -1,5 +1,6 @@
 import * as React from "react";
 import { CameraScanner } from "./Scanner";
+import { TargetPicker } from "./TargetPicker";
 import * as m from "../lib/materials";
 import { useT } from "../lib/i18n";
 
@@ -157,20 +158,23 @@ export function Nest() {
         </div>
       ) : <p className="mk-panel__hint">{t("ne.hintThing")}</p>}
 
-      <CameraScanner key={thing ? "target" : "thing"} auto onFound={(raw) => {
-        if (!fresh(raw)) return;
-        if (partsReady) void run(async () => { const to = await targetOf(raw, t); await put(thing, to, Number(count), from); setTarget(to); setThing(null); });
-        else void found(raw);
-      }} />
-      <form className="mk-form" onSubmit={(e) => {
-        e.preventDefault(); const v = typed.trim(); if (!v) return; setTyped("");
-        if (partsReady) void run(async () => { const to = await targetOf(v, t); await put(thing, to, Number(count), from); setTarget(to); setThing(null); });
-        else void found(v);
-      }}>
-        <input className="mk-input" placeholder={t("sc.type")} value={typed} onChange={(e) => setTyped(e.target.value)}
-          aria-label={t("sc.type")} autoComplete="off" spellCheck={false} />
-        <button type="submit" className="mk-button mk-button--ghost" disabled={busy || !typed.trim()}>{t("sc.open")}</button>
-      </form>
+      {thing ? (
+        // where it goes: scanned, or picked from the list
+        <TargetPicker key={thing.id} tenantId={thing.tenantId} kinds={thing.kind === "unit" ? ["box", "unit"] : ["box"]} skip={thing.id}
+          onPick={async (x) => {
+            const to: Target = { kind: x.kind, tenantId: thing.tenantId, id: x.id, name: x.name, where: x.name };
+            await put(thing, to, Number(count), from); setTarget(to); setThing(null);
+          }} />
+      ) : <>
+        <CameraScanner key="thing" auto onFound={(raw) => { if (fresh(raw)) void found(raw); }} />
+        <form className="mk-form" onSubmit={(e) => {
+          e.preventDefault(); const v = typed.trim(); if (!v) return; setTyped(""); void found(v);
+        }}>
+          <input className="mk-input" placeholder={t("sc.type")} value={typed} onChange={(e) => setTyped(e.target.value)}
+            aria-label={t("sc.type")} autoComplete="off" spellCheck={false} />
+          <button type="submit" className="mk-button mk-button--ghost" disabled={busy || !typed.trim()}>{t("sc.open")}</button>
+        </form>
+      </>}
       {error && <p className="mk-error" role="alert">{error}</p>}
 
       {done.length > 0 && (
