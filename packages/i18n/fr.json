@@ -718,5 +718,14 @@
   "cn.others": "Tout ce qui a ce connecteur",
   "cn.only": "Seulement avec {name}",
   "cn.clear": "tout afficher",
-  "cn.side_view": "vu de côté"
+  "cn.side_view": "vu de côté",
+  "cam.title": "Caméra",
+  "cam.take": "Prendre la photo",
+  "cam.which": "Quelle caméra",
+  "cam.n": "Caméra {n}",
+  "cam.done": "Terminé",
+  "cam.failed": "La photo n'a pas pu être prise.",
+  "cam.none": "Pas de caméra : {why}. Autorisez la caméra dans le navigateur, ou choisissez des images.",
+  "cn.backStock": "Retour au stock",
+  "cn.backArticle": "Retour à l'article"
 }

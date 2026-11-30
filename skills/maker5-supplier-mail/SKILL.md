@@ -114,6 +114,19 @@ People photograph things nobody has named yet ("What is this?" on the phone or t
 
 An admin then checks it in on Materials → Intake, says where it goes, and prints its label. You don't check anything in.
 
+## Connectors
+
+Cables, power supplies and devices carry their connectors: what they plug in with, as plugs or sockets, with how many. The person picks them on the site's Connectors page; you can set them too.
+
+1. **Look the codes up** with `connectors`: search in any language ("hohlstecker 5.5", "type-c", "kaltgeräte"), or by group (`usb`, `video`, `audio`, `ac`, `dc`, `pc`, `net`, `board`). Each comes with how to tell it from its look-alikes. Read that before you pick a barrel or an IEC plug.
+2. **Take them from the product page, the order line, the photos or the person.** A cable lists both ends (USB-A plug and USB-C plug). A power supply lists its output plug and its mains inlet (IEC C8 socket or a Euro plug). A power strip lists its sockets, with the count. Never guess a barrel's size: 5.5 × 2.1 and 5.5 × 2.5 look the same. Ask, or leave it out.
+3. **Show the list** (article, connector, plug or socket, how many). Only after a yes, call `set_connectors`. It adds to what the article has; use `mode: replace` only when the person wants the list redone.
+4. **Only an admin** with two-step sign-in may set them. If the tool refuses, say the person can pick them on the article's Connectors page.
+
+To find things by connector, use `stock` with `connector`: a code (`usb-c`) or a group (`dc`).
+
+When you add a new cable or power supply (`add_order`, `propose_articles`, `identify_item`), offer to set its connectors once it is in the stock.
+
 ## Privacy
 
 Mails carry names, addresses, phone numbers, customer and payment details. None of them go to maker5: not in a title, a note or any field. Only shop, order number, date, lines and prices go in. Don't quote a mail's personal parts back in the chat either.

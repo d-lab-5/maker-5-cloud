@@ -137,7 +137,7 @@ function portFor(token: string, claims: AccessClaims): Port {
 
 /**
  * An intake photo by the signed link the materials function handed out
- * (ADR-0028): https, the organisation's storage only, at most 2 MB. The link
+ * (ADR-0028): https, the organisation's storage only, at most 3 MB. The link
  * was signed for the person by the function; this server holds no rights.
  */
 async function fetchPhoto(url: string): Promise<{ data: string; mimeType: string } | null> {
@@ -149,7 +149,7 @@ async function fetchPhoto(url: string): Promise<{ data: string; mimeType: string
   const mimeType = (r.headers.get("content-type") ?? "").split(";")[0];
   if (!["image/jpeg", "image/png", "image/webp"].includes(mimeType)) return null;
   const bytes = Buffer.from(await r.arrayBuffer());
-  if (bytes.length > 2 * 1024 * 1024) return null;
+  if (bytes.length > 3 * 1024 * 1024) return null;
   return { data: bytes.toString("base64"), mimeType };
 }
 

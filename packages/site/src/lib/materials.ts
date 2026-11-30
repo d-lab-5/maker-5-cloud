@@ -194,6 +194,8 @@ export const intakeDrop = (tenantId: string, id: string) => change("intakeDrop",
 /** "What is this?" (ADR-0028): a thing nobody has named, with a note and maybe where it lies; the photos follow (intakePhoto). */
 export const intakeAsk = (tenantId: string, r: { note?: string; qty?: number; placeId?: string }) => change<IntakeItem>("intakeAsk", { tenantId, ...r });
 export const MAX_ASK_PHOTOS = 6;
+/** "What is this?" photos stay sharper than the shelf's: a rating plate is read off them. */
+export const ASK_PHOTO_PX = 2560;
 export type IntakeSuggestion = NonNullable<IntakeItem["suggestion"]> & { note?: string };
 export const intakeGet = (tenantId: string, id: string) =>
   read<{ item: IntakeItem; photos: Array<{ id: string; url: string }>; article: Article | null }>("intakeGet", { tenantId, id });
@@ -224,8 +226,8 @@ export function shopLink(ref: string): { label: string; href?: string } {
 }
 
 /** A photo for an item, shrunk in the browser to 1600 px at most, as JPEG, then sent straight to storage. */
-export async function intakePhoto(tenantId: string, id: string, file: File) {
-  const blob = await shrink(file, 1600);
+export async function intakePhoto(tenantId: string, id: string, file: File, px = 1600) {
+  const blob = await shrink(file, px, px > 1600 ? 0.9 : 0.82);
   const got = await change<{ photoId: string; url: string }>("intakePhoto", { tenantId, id, type: "image/jpeg", size: blob.size });
   const put = await fetch(got.url, { method: "PUT", body: blob, headers: { "content-type": "image/jpeg" } });
   if (!put.ok) throw new Error(`The upload failed (${put.status}).`);
@@ -246,14 +248,14 @@ export async function addPicture(tenantId: string, ownerId: string, file: File) 
 export const removePicture = (tenantId: string, ownerId: string, pictureId: string) =>
   change<{ removed: string }>("pictureRemove", { tenantId, ownerId, pictureId });
 
-async function shrink(file: File, max: number): Promise<Blob> {
+async function shrink(file: File, max: number, quality = 0.82): Promise<Blob> {
   const img = await createImageBitmap(file);
   const k = Math.min(1, max / Math.max(img.width, img.height));
   const c = document.createElement("canvas");
   c.width = Math.round(img.width * k); c.height = Math.round(img.height * k);
   c.getContext("2d")!.drawImage(img, 0, 0, c.width, c.height);
   img.close();
-  return new Promise((ok, no) => c.toBlob((b) => (b ? ok(b) : no(new Error("The photo could not be read."))), "image/jpeg", 0.82));
+  return new Promise((ok, no) => c.toBlob((b) => (b ? ok(b) : no(new Error("The photo could not be read."))), "image/jpeg", quality));
 }
 
 /**

@@ -718,5 +718,14 @@
   "cn.others": "Alles mit diesem Steckverbinder",
   "cn.only": "Nur mit {name}",
   "cn.clear": "alle zeigen",
-  "cn.side_view": "von der Seite"
+  "cn.side_view": "von der Seite",
+  "cam.title": "Kamera",
+  "cam.take": "Foto aufnehmen",
+  "cam.which": "Welche Kamera",
+  "cam.n": "Kamera {n}",
+  "cam.done": "Fertig",
+  "cam.failed": "Das Foto konnte nicht aufgenommen werden.",
+  "cam.none": "Keine Kamera: {why}. Erlaube die Kamera im Browser, oder wähle Bilder.",
+  "cn.backStock": "Zurück zum Lager",
+  "cn.backArticle": "Zurück zum Artikel"
 }

@@ -3,6 +3,8 @@ import { INTAKE as INTAKE_ID, WHAT } from "../materials-shared/intake";
 import { CURRENCIES, MAX_LINES } from "../materials-shared/orders";
 import { ARTICLE, MAX_PROPOSE, ORDER_NUMBER } from "../materials-shared/stock";
 import { SKILL_FILES } from "./skills.generated";
+import { CONNECTOR_LIST } from "../materials-shared/connectors.generated";
+import { MAX_CONNECTORS, SIDES } from "../materials-shared/connectors";
 
 /**
  * What claude.ai may do through the MCP server (ADR-0025 in maker-5-shared):
@@ -35,6 +37,9 @@ export class WithImages {
 }
 
 export class ToolRefused extends Error {}
+
+/** Base64 characters of pictures in one answer: under the Function URL's 6 MB with room for the JSON. */
+export const IMAGE_BUDGET = 4_500_000;
 
 interface Tool {
   name: string;
@@ -445,20 +450,36 @@ export const TOOLS: Tool[] = [
       "One intake item with its photos, to identify it: what it is, its maker and part number, read off the rating " +
       "plate or the markings. Also the article it may be already. Then compare with the stock (stock, article) and " +
       "say what you see before identify_item.",
-    inputSchema: obj({ ...organisationArg, id: { type: "string", description: "The item, i-…" } }, ["id"]),
+    inputSchema: obj({
+      ...organisationArg,
+      id: { type: "string", description: "The item, i-…" },
+      photo: { type: "integer", minimum: 1, maximum: 6, description: "Only this photo (1 = the first), when not all came at once." },
+    }, ["id"]),
     annotations: READ,
     run: async (args, port) => {
       const id = String(args.id ?? "");
       if (!INTAKE_ID.test(id)) throw new ToolRefused("An intake item is named by its id, i-….");
       const t = await organisationOf(args, port);
       const got = await readOp<{ item: Record<string, unknown>; photos: { id: string; url: string }[]; article: unknown }>(port, "intakeGet", { tenantId: t, id });
+      const all = (got.photos ?? []).slice(0, 6);
+      const want = args.photo ? [Number(args.photo) - 1] : all.map((_, i) => i);
+      // an answer stays under the Function URL's 6 MB: photos until the budget is spent, the rest asked for one by one
       const images: { data: string; mimeType: string }[] = [];
-      for (const p of (got.photos ?? []).slice(0, 6)) {
-        const img = port.image ? await port.image(p.url) : null;
-        if (img) images.push(img);
+      const shown: number[] = [];
+      let budget = IMAGE_BUDGET;
+      for (const i of want) {
+        const p = all[i];
+        const img = p && port.image ? await port.image(p.url) : null;
+        if (!img || img.data.length > budget) continue;
+        budget -= img.data.length; images.push(img); shown.push(i + 1);
       }
       const { tenantId: _t, ...item } = got.item ?? {};
-      return new WithImages({ item, article: got.article, photos: images.length, link: `${port.site}materials/?w=${t}&tab=intake` }, images);
+      const missing = want.map((i) => i + 1).filter((n) => n <= all.length && !shown.includes(n));
+      return new WithImages({
+        item, article: got.article, photos: all.length, shown,
+        ...(missing.length ? { more: `Photos ${missing.join(", ")} did not fit; ask for each with photo: n.` } : {}),
+        link: `${port.site}materials/?w=${t}&tab=intake`,
+      }, images);
     },
   },
   {
@@ -502,6 +523,65 @@ export const TOOLS: Tool[] = [
       };
       const got = await writeOp(port, "intakeDescribe", { tenantId: t, id, suggestion: JSON.parse(JSON.stringify(suggestion)) });
       return { ...(got as object), next: "An admin checks it in on Materials → Intake, and says where it goes.", link: `${port.site}materials/?w=${t}&tab=intake` };
+    },
+  },
+  {
+    name: "connectors",
+    title: "Connectors",
+    description:
+      "The connectors the stock knows (ADR-0029), by group: usb, video, audio, ac (mains), dc, pc (inside a PC), net " +
+      "(network and radio), board. Each with its code, its name, the words people use and how to tell it from its " +
+      "look-alikes. Search by words in any language (\"hohlstecker 2.5\", \"kaltgeräte\"). Use the codes with " +
+      "set_connectors, and stock's connector filter.",
+    inputSchema: obj({ query: { type: "string", maxLength: 100 }, group: { type: "string", maxLength: 20 } }),
+    annotations: READ,
+    run: async (args) => {
+      const words = (text(args.query, 100) ?? "").toLowerCase().split(/\s+/).filter(Boolean);
+      const group = text(args.group, 20);
+      return CONNECTOR_LIST
+        .filter((c) => c.group && (!group || c.group === group))
+        .filter((c) => {
+          const hay = [c.code, ...Object.values(c.label), c.words ?? "", c.hint?.en ?? ""].join(" ").toLowerCase();
+          return words.every((w) => hay.includes(w));
+        })
+        .map((c) => ({ code: c.code, group: c.group, name: c.label.en, de: c.label.de, tell: c.hint?.en }));
+    },
+  },
+  {
+    name: "set_connectors",
+    title: "Set an article's connectors",
+    description:
+      "Only after the person saw the list and said yes. Says what an article plugs in with: each connector by its code " +
+      "(from connectors), plug or socket, and how many. A cable lists both ends (USB-A plug, USB-C plug); a power " +
+      "supply its output plug and its mains inlet; a power strip its sockets. mode add (the default) keeps what the " +
+      "article has; replace sets the whole list. Take them from the product page, the photos or the person, never guess " +
+      "a barrel's size. Only an admin of the organisation, with two-step sign-in, may do it.",
+    inputSchema: obj({
+      ...organisationArg,
+      articleId: { type: "string", description: "The article, a-…" },
+      connectors: {
+        type: "array", maxItems: MAX_CONNECTORS,
+        items: obj({ code: { type: "string", maxLength: 40 }, side: { type: "string", enum: [...SIDES] }, count: { type: "integer", minimum: 1, maximum: 99 } }, ["code"]),
+      },
+      mode: { type: "string", enum: ["add", "replace"] },
+    }, ["articleId", "connectors"]),
+    annotations: { ...WRITE, idempotentHint: true },
+    run: async (args, port) => {
+      const articleId = String(args.articleId ?? "");
+      if (!ARTICLE.test(articleId)) throw new ToolRefused("An article is named by its id, a-….");
+      const given = Array.isArray(args.connectors) ? (args.connectors as Record<string, unknown>[]) : [];
+      const known = new Set(CONNECTOR_LIST.filter((c) => c.group).map((c) => c.code));
+      const unknown = given.map((x) => String(x.code ?? "")).filter((c) => !known.has(c));
+      if (unknown.length) throw new ToolRefused(`No connector ${unknown.join(", ")}: look the codes up with connectors.`);
+      const t = await organisationOf(args, port);
+      const fresh = given.map((x) => ({ c: String(x.code), ...(x.side ? { side: String(x.side) } : {}), ...(Number(x.count) > 1 ? { n: Number(x.count) } : {}) }));
+      let list = fresh;
+      if (args.mode !== "replace") {
+        const had = ((await readOp<{ article?: { connectors?: { c: string; side?: string; n?: number }[] } }>(port, "article", { tenantId: t, id: articleId }))?.article?.connectors) ?? [];
+        list = [...had.filter((h) => !fresh.some((f) => f.c === h.c && (f.side ?? "") === (h.side ?? ""))), ...fresh];
+      }
+      const got = await writeOp(port, "articleConnectors", { tenantId: t, articleId, connectors: list });
+      return { ...(got as object), link: `${port.site}materials/?w=${t}&a=${articleId}` };
     },
   },
   {

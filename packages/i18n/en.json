@@ -718,5 +718,14 @@
   "cn.others": "Everything with this connector",
   "cn.only": "Only with {name}",
   "cn.clear": "show all",
-  "cn.side_view": "seen from the side"
+  "cn.side_view": "seen from the side",
+  "cam.title": "Camera",
+  "cam.take": "Take the photo",
+  "cam.which": "Which camera",
+  "cam.n": "Camera {n}",
+  "cam.done": "Done",
+  "cam.failed": "The photo could not be taken.",
+  "cam.none": "No camera: {why}. Allow the camera in the browser, or choose pictures.",
+  "cn.backStock": "Back to the stock",
+  "cn.backArticle": "Back to the article"
 }

@@ -1,6 +1,8 @@
 import * as React from "react";
 import * as m from "../lib/materials";
 import { useT } from "../lib/i18n";
+import { Camera } from "./Camera";
+import { useComputer } from "./PhoneHandoff";
 
 /**
  * "What is this?" (ADR-0028 in maker-5-shared), on the phone or the PC: a
@@ -26,6 +28,9 @@ export function Ask() {
   const [busy, setBusy] = React.useState("");
   const [error, setError] = React.useState("");
   const [sent, setSent] = React.useState<m.IntakeItem | null>(null);
+  // on a PC the file input's `capture` opens a file dialog: the camera opens in the page instead
+  const computer = useComputer();
+  const [camera, setCamera] = React.useState(false);
 
   React.useEffect(() => {
     m.stockWorkspaces().then((w) => {
@@ -58,7 +63,7 @@ export function Ask() {
       const item = await m.intakeAsk(tenantId, { note: note.trim() || undefined, qty: qty ? Number(qty) : undefined, placeId: placeId || undefined });
       for (let i = 0; i < files.length; i++) {
         setBusy(t("ask.uploading", { i: i + 1, n: files.length }));
-        await m.intakePhoto(tenantId, item.id, files[i]);
+        await m.intakePhoto(tenantId, item.id, files[i], m.ASK_PHOTO_PX);
       }
       setSent(item);
       setFiles([]); setNote(""); setQty(""); setPlaceId("");
@@ -94,12 +99,21 @@ export function Ask() {
           ))}
         </div>
       )}
-      {files.length < m.MAX_ASK_PHOTOS && (
+      {camera && (
+        <Camera left={m.MAX_ASK_PHOTOS - files.length} onClose={() => setCamera(false)}
+          onPhoto={(f) => setFiles((had) => [...had, f].slice(0, m.MAX_ASK_PHOTOS))} />
+      )}
+      {files.length < m.MAX_ASK_PHOTOS && !camera && (
         <div className="mk-toolbar">
-          <label className="mk-button">
-            {files.length ? t("ask.takeMore", { n: files.length, max: m.MAX_ASK_PHOTOS }) : t("ask.take")}
-            <input type="file" accept="image/*" capture="environment" hidden onChange={(e) => { add(e.target.files); e.target.value = ""; }} />
-          </label>
+          {computer ? (
+            <button type="button" className="mk-button" onClick={() => setCamera(true)}>
+              {files.length ? t("ask.takeMore", { n: files.length, max: m.MAX_ASK_PHOTOS }) : t("ask.take")}</button>
+          ) : (
+            <label className="mk-button">
+              {files.length ? t("ask.takeMore", { n: files.length, max: m.MAX_ASK_PHOTOS }) : t("ask.take")}
+              <input type="file" accept="image/*" capture="environment" hidden onChange={(e) => { add(e.target.files); e.target.value = ""; }} />
+            </label>
+          )}
           <label className="mk-button mk-button--ghost">
             {t("ask.choose")}
             <input type="file" accept="image/*" multiple hidden onChange={(e) => { add(e.target.files); e.target.value = ""; }} />

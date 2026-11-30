@@ -37,7 +37,9 @@ const ADMIN_OPS = new Set(["saveArticle", "acceptArticle", "dropProposed", "dele
 export const CHAT_OPS = new Set(["workspaces", "articles", "article", "unit", "resolve", "boxes", "box", "orders",
   "checkOrder", "ordersAdd", "propose", "articleRef", "proposeDatasheet",
   // "What is this?" (ADR-0028): claude.ai looks at the intake and says what a thing is; a person checks it in
-  "intake", "intakeGet", "intakeDescribe"]);
+  "intake", "intakeGet", "intakeDescribe",
+  // connectors (ADR-0029): still an admin's, with two-step sign-in (ADMIN_OPS), from the site or a chat
+  "articleConnectors"]);
 
 export const handler = async (event: AppSyncResolverEvent<Args>) => {
   const { groups, userPoolId, username } = claimsOf(event.identity);

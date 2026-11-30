@@ -1359,3 +1359,8 @@ button.mk-conn__card { cursor: pointer; }
 .mk-conns__list { list-style: none; padding: 0; display: flex; flex-wrap: wrap; gap: 0.75rem; }
 .mk-conns__list li { display: flex; align-items: center; gap: 0.4rem; }
 .mk-conns__list a { background: #f4f2ec; border-radius: 6px; padding: 3px; }
+
+/* The camera in the page, on a PC (Camera.tsx) */
+.mk-camera { display: grid; gap: 0.5rem; }
+.mk-camera__video { width: 100%; max-height: 60vh; background: #000; border-radius: 8px; object-fit: contain; transition: opacity 0.15s; }
+.mk-camera__video.is-flash { opacity: 0.3; }

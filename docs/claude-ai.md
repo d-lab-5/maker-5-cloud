@@ -25,6 +25,7 @@ The server answers claude.ai's dynamic client registration with its one public c
 | add an order's lines as expected | delete anything, mint codes |
 | propose new articles and datasheets, and say what an intake item is | edit the catalogue, accept a datasheet |
 | put a shop's number on an article | manage organisations or edges |
+| set an article's connectors (admins, with two-step sign-in) | |
 
 Whatever it adds waits for a person on the site:
 - lines on the Intake tab;

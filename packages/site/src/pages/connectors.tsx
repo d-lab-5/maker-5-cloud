@@ -2,6 +2,7 @@ import * as React from "react";
 import type { HeadFC } from "gatsby";
 import { CONNECTOR_LIST, connectorGroups, connectorsIn, matchesConnector, type Connector } from "@dlab5/maker-5-core";
 import { Shell } from "../components/Shell";
+import { Back } from "../components/Back";
 import { ConnectorFace } from "../components/ConnectorFace";
 import { FACES } from "../lib/connectorFaces";
 import * as m from "../lib/materials";
@@ -67,6 +68,7 @@ const ConnectorsPage: React.FC = () => {
 
   return (
     <Shell active="materials" title={t("cn.title")}>
+      <Back parent={picking ? back : w ? `/materials/?w=${w}` : "/materials/"} label={picking ? t("cn.backArticle") : t("cn.backStock")} />
       <div className="mk-pagehead">
         <h1>{picking ? t("cn.pickFor", { name: article?.name ?? "…" }) : t("cn.title")}</h1>
         {picking && <a className="mk-button mk-button--ghost" href={back}>{t("mt.cancel")}</a>}
