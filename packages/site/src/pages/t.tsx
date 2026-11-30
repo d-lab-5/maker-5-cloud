@@ -172,14 +172,23 @@ function UnitCard({ tenantId, id }: { tenantId: string; id: string }) {
 
       {u.state !== "retired" && (
         <div className="mk-actions">
-          <button type="button" className="mk-button mk-button--ghost" onClick={() => setForm(form === "move" ? "" : "move")}>{t("un.move")}</button>
-          <button type="button" className="mk-button mk-button--ghost" onClick={() => setForm(form === "install" ? "" : "install")}>{u.parentId ? t("un.takeout") : t("un.install")}</button>
+          {/* one way in: a cabinet, a shelf, a box or a device (installed) */}
+          <button type="button" className="mk-button mk-button--ghost" onClick={() => setForm(form === "move" ? "" : "move")}>{t("un.install")}</button>
+          {u.parentId && <button type="button" className="mk-button mk-button--ghost" onClick={() => setForm(form === "install" ? "" : "install")}>{t("un.takeout")}</button>}
           <button type="button" className="mk-button mk-button--ghost" onClick={() => setForm(form === "link" ? "" : "link")}>{t("sc.link")}</button>
           <button type="button" className="mk-button mk-button--ghost" onClick={() => setForm(form === "flash" ? "" : "flash")}>{t("un.flash")}</button>
           <button type="button" className="mk-button mk-button--ghost" onClick={() => setForm(form === "alias" ? "" : "alias")}>{t("un.alias")}</button>
           {admin && <button type="button" className="mk-button mk-button--ghost" onClick={() => {
             setV1(u.serial ?? ""); setV2(u.name ?? ""); setForm(form === "edit" ? "" : "edit");
           }}>{t("mt.edit")}</button>}
+          {admin && <button type="button" className="mk-button mk-button--ghost mk-button--danger" onClick={() => {
+            const what = [u.name || d.article?.name, u.serial].filter(Boolean).join(" · ");
+            if (!window.confirm(t("un.delete.ask", { name: what || u.id }))) return;
+            void run(async () => {
+              await m.deleteUnit(tenantId, id);
+              window.location.assign(`/materials/?w=${encodeURIComponent(tenantId)}&a=${u.articleId}`);
+            }, t("un.deleted"));
+          }}>{t("un.delete")}</button>}
           {own && hasNfc() && (
             <button type="button" className="mk-button mk-button--ghost" onClick={() => {
               const lock = window.confirm(t("un.nfc.lock"));
@@ -215,12 +224,7 @@ function UnitCard({ tenantId, id }: { tenantId: string; id: string }) {
           <p>{t("un.takeout.hint", { name: d.parent?.articleName ?? "" })}</p>
           <button type="submit" className="mk-button">{t("un.takeout")}</button>
         </form>
-      ) : (
-        <>
-          <p className="mk-panel__hint">{t("tp.hintInstall")}</p>
-          <TargetPicker tenantId={tenantId} kinds={["unit"]} skip={id} onPick={(x) => run(() => m.changeUnit(tenantId, id, { parentId: x.id }), t("un.installed"))} />
-        </>
-      ))}
+      ) : null)}
       {form === "link" && (<>
         <div className="mk-seg" role="radiogroup" aria-label={t("lk.how")}>
           {m.LINK_RELS.map((r) => (

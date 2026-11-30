@@ -176,7 +176,7 @@ test("every operation a tool calls is one the materials function allows a chat, 
     for (const c of port.calls) used.add(c.op);
   }
   for (const op of used) assert.ok(CHAT_OPS.has(op), op);
-  for (const op of ["receive", "adjust", "acceptArticle", "intakeCheckIn", "deleteArticle", "saveArticle", "mintCodes", "deleteBox", "saveDatasheet", "acceptDatasheet", "dropDatasheet", "orderCheckIn"]) {
+  for (const op of ["receive", "adjust", "acceptArticle", "intakeCheckIn", "deleteArticle", "deleteUnit", "saveArticle", "mintCodes", "deleteBox", "saveDatasheet", "acceptDatasheet", "dropDatasheet", "orderCheckIn"]) {
     assert.ok(!CHAT_OPS.has(op), op);
   }
 });

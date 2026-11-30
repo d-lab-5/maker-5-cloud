@@ -129,6 +129,9 @@ export const spaceMaterials = (spaceId: string) =>
 export const saveArticle = (tenantId: string, a: Partial<Article>) => change<Article>("saveArticle", { tenantId, article: a });
 export const acceptArticle = (tenantId: string, id: string) => change<Article>("acceptArticle", { tenantId, id });
 export const dropProposed = (tenantId: string, id: string) => change<{ deleted: string }>("dropProposed", { tenantId, id });
+/** A unit entered by mistake (an admin's): its labels are freed for the right unit. */
+export const deleteUnit = (tenantId: string, id: string) =>
+  change<{ deleted: string; articleId: string; codes: string[] }>("deleteUnit", { tenantId, id });
 export const deleteArticle = (tenantId: string, id: string) =>
   change<{ deleted: string; units: number; boxes: number }>("deleteArticle", { tenantId, id });
 export const receive = (tenantId: string, articleId: string, r: { qty?: number; units?: Array<{ serial?: string; location?: string }>; note?: string }) =>

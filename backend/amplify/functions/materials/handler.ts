@@ -26,7 +26,7 @@ import { clientKindOf } from "../shared/clientName";
 
 type Args = { op?: string; args?: string | Record<string, unknown> };
 
-const ADMIN_OPS = new Set(["saveArticle", "acceptArticle", "dropProposed", "deleteArticle", "receive", "adjust", "retire", "mintCodes", "makeBoxes", "unbindCode", "deleteBox", "intakeCheckIn", "orderCheckIn", "saveDatasheet", "acceptDatasheet", "dropDatasheet", "articleConnectors"]);
+const ADMIN_OPS = new Set(["saveArticle", "acceptArticle", "dropProposed", "deleteArticle", "deleteUnit", "receive", "adjust", "retire", "mintCodes", "makeBoxes", "unbindCode", "deleteBox", "intakeCheckIn", "orderCheckIn", "saveDatasheet", "acceptDatasheet", "dropDatasheet", "articleConnectors"]);
 
 /**
  * What claude.ai may do through the MCP server (ADR-0025 in maker-5-shared):
@@ -82,6 +82,7 @@ export const handler = async (event: AppSyncResolverEvent<Args>) => {
       case "acceptArticle": return await st.acceptArticle(actor, t, String(a.id));
       case "dropProposed": return await st.dropProposed(actor, t, String(a.id));
       case "deleteArticle": return await st.deleteArticle(actor, t, String(a.id));
+      case "deleteUnit": return await st.deleteUnit(actor, t, String(a.id), a.note);
       case "receive": return await st.receive(actor, t, String(a.articleId), a);
       case "adjust": return await st.adjust(actor, t, String(a.articleId), Number(a.onHand), a.note);
       // a product takes from stock

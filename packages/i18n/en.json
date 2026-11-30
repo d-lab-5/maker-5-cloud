@@ -751,6 +751,9 @@
   "tp.pick": "Choose",
   "tp.none": "Nothing found. Scan its label instead.",
   "tp.hintMove": "Where does it go? Scan the label of the box, shelf or device, or find it below.",
-  "tp.hintInstall": "Which device does it go into? Scan its label, or find it below.",
-  "un.movedTo": "Moved to {name}."
+  "un.movedTo": "Moved to {name}.",
+  "un.delete": "Delete this unit",
+  "un.delete.ask": "Delete {name}? Use this for a unit entered by mistake, e.g. under the wrong article. Its label is freed and can be put on the right one. This cannot be undone.",
+  "un.deleted": "Deleted.",
+  "tp.notDevice": "That is a box or a place: choose a single device with its own label."
 }
