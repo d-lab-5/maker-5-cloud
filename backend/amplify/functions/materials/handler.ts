@@ -26,7 +26,7 @@ import { clientKindOf } from "../shared/clientName";
 
 type Args = { op?: string; args?: string | Record<string, unknown> };
 
-const ADMIN_OPS = new Set(["saveArticle", "acceptArticle", "dropProposed", "deleteArticle", "receive", "adjust", "retire", "mintCodes", "makeBoxes", "unbindCode", "deleteBox", "intakeCheckIn", "orderCheckIn"]);
+const ADMIN_OPS = new Set(["saveArticle", "acceptArticle", "dropProposed", "deleteArticle", "receive", "adjust", "retire", "mintCodes", "makeBoxes", "unbindCode", "deleteBox", "intakeCheckIn", "orderCheckIn", "saveDatasheet", "acceptDatasheet", "dropDatasheet"]);
 
 /**
  * What claude.ai may do through the MCP server (ADR-0025 in maker-5-shared):
@@ -35,7 +35,7 @@ const ADMIN_OPS = new Set(["saveArticle", "acceptArticle", "dropProposed", "dele
  * maker5-claude token asking for it is refused here, whatever the tools do.
  */
 export const CHAT_OPS = new Set(["workspaces", "articles", "article", "unit", "resolve", "boxes", "box", "orders",
-  "checkOrder", "ordersAdd", "propose", "articleRef"]);
+  "checkOrder", "ordersAdd", "propose", "articleRef", "proposeDatasheet"]);
 
 export const handler = async (event: AppSyncResolverEvent<Args>) => {
   const { groups, userPoolId, username } = claimsOf(event.identity);
@@ -97,6 +97,10 @@ export const handler = async (event: AppSyncResolverEvent<Args>) => {
       // from a chat (ADR-0025): articles proposed for an admin to accept, a shop's number on an article
       case "propose": return await st.proposeArticles(actor, t, a.articles);
       case "articleRef": return await st.articleRef(actor, t, String(a.articleId ?? ""), String(a.ref ?? ""));
+      case "saveDatasheet": return await st.saveDatasheet(actor, t, String(a.articleId ?? ""), a.ttl);
+      case "proposeDatasheet": return await st.proposeDatasheet(actor, t, String(a.articleId ?? ""), a.ttl);
+      case "acceptDatasheet": return await st.acceptDatasheet(actor, t, String(a.articleId ?? ""));
+      case "dropDatasheet": return await st.dropDatasheet(actor, t, String(a.articleId ?? ""));
       case "orderCheckIn": return await st.orderCheckIn(actor, t, a);
       case "orderDrop": return await st.orderDrop(actor, t, String(a.id));
       // a part's documents (ADR-0024): anyone in the organisation

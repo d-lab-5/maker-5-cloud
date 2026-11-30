@@ -1327,3 +1327,7 @@ a {
 .mk-label.mk-k-tag { padding: 0.75mm; }
 .mk-sheet--box .mk-label, .mk-sheet--article .mk-label { padding: 2mm; gap: 2mm; }
 .mk-sheet--smallbox .mk-label { padding: 1.5mm; }
+
+/* An article's datasheet (ADR-0026): the Turtle editor */
+.mk-ttl { width: 100%; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.85rem; white-space: pre; }
+.mk-sheetdata .mk-table { margin-bottom: 0.75rem; }

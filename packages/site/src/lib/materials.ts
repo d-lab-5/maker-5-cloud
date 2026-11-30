@@ -83,7 +83,20 @@ export const article = (tenantId: string, id: string) =>
   read<{ article: Article; units: Unit[]; allocations: Array<{ spaceId: string; reserved: number; consumed: number }>; movements: Movement[]; codes: CodeRow[];
     boxes: Array<{ boxId: string; qty: number; name?: string }>; pictures: PictureLink[];
     /** each unit's own pictures, by unit id (absent from older backends) */
-    unitPictures?: Record<string, PictureLink[]> }>("article", { tenantId, id });
+    unitPictures?: Record<string, PictureLink[]>;
+    /** its datasheet, and one proposed (ADR-0026; absent from older backends) */
+    sheet?: SheetRow | null; sheetProposed?: SheetRow | null }>("article", { tenantId, id });
+
+/** An article's datasheet (ADR-0026): the Turtle, and the same as a table. */
+export interface SheetView {
+  url?: string; description?: string; interfaces: string[];
+  values: Array<{ name: string; value?: string; min?: string; max?: string; unit?: string; unitCode?: string }>;
+  pins: Array<{ number?: number; name: string; role?: string }>;
+}
+export interface SheetRow { ttl: string; at: string; by: string; acceptedBy?: string; view: SheetView }
+export const saveDatasheet = (tenantId: string, articleId: string, ttl: string) => change<{ sheet?: SheetView }>("saveDatasheet", { tenantId, articleId, ttl });
+export const acceptDatasheet = (tenantId: string, articleId: string) => change("acceptDatasheet", { tenantId, articleId });
+export const dropDatasheet = (tenantId: string, articleId: string) => change("dropDatasheet", { tenantId, articleId });
 export const unit = (tenantId: string, id: string) =>
   read<{ unit: Unit; article: Article | null; parent: Unit | null; children: Unit[]; movements: Movement[]; codes: CodeRow[];
     space: { id: string; name: string } | null; box: { id: string; name: string } | null;

@@ -29,6 +29,7 @@ import { MAX_PICTURES, PICTURE_ID, ownerKind, pictureFields, pictureKey, roomFor
 import { DOC_ID, MAX_DOCS as MAX_DOCS_ON, docFields, sameDoc, withDocs, type DocFile } from "./docs";
 import { MAX_LINES, MAX_OPEN, arrive, fromLine, lineCheckIn, lineFields, lineKey, orderFields, supplierRef, type OrderLine } from "./orders";
 import { checkOrder as checkLines, type CheckLine } from "./match";
+import { datasheetFields, readSheet } from "./datasheet";
 import { BadCode, codeKey, family as familyOf, labelUrl, mintOwn, normalise, type Code, type Family } from "./codes";
 import {
   MAX_PHOTOS, articleOf, captureFields, photoFields, plan, suggestionFields, type IntakeItem, type Status, type Suggestion,
@@ -136,7 +137,8 @@ export async function listArticles(actor: Actor, tenantId: string, q = "", categ
     .map((a) => ({ ...a, category: stockCategory(a.category) }))
     .filter((a) => inCategory(a.category, category))
     .filter((a) => words.every((w) => `${a.name} ${a.manufacturer ?? ""} ${a.mpn ?? ""} ${a.location ?? ""}`.toLowerCase().includes(w)))
-    .map((a) => ({ ...a, low: a.minStock !== undefined && a.free < a.minStock }))
+    .map(({ sheet, sheetProposed, ...a }) => ({ ...a, low: a.minStock !== undefined && a.free < a.minStock,
+      ...(sheet ? { hasSheet: true } : {}), ...(sheetProposed ? { sheetWaits: true } : {}) }))
     .sort((x, y) => x.name.localeCompare(y.name));
 }
 
@@ -193,6 +195,9 @@ export async function article(actor: Actor, tenantId: string, id: string) {
       return Promise.all(units.map(async (u) => ({ ...u, boxName: u.boxId ? boxNames[u.boxId] : undefined, place: placeText(await where(u)) || undefined })));
     })(),
     pictures: await pictureLinks(tenantId, a.id, a.photos),
+    // its datasheet (ADR-0026): the Turtle for agents, the table for people
+    sheet: a.sheet ? { ...a.sheet, view: readSheet(a.sheet.ttl, a.id) } : null,
+    sheetProposed: a.sheetProposed ? { ...a.sheetProposed, view: readSheet(a.sheetProposed.ttl, a.id) } : null,
     // each unit's own pictures (from its check-in, or taken on its card), for the article's view
     unitPictures: Object.fromEntries(await Promise.all(units.filter((u) => u.photos?.length && u.state !== "retired")
       .map(async (u) => [u.id, await pictureLinks(tenantId, u.id, u.photos)] as const))),
@@ -384,6 +389,64 @@ export async function acceptArticle(actor: Actor, tenantId: string, id: string) 
   }));
   const { proposed: _p, ...rest } = a;
   return rest;
+}
+
+/* ----------------------------------------------------------- datasheets ---- *
+ * An article's datasheet (ADR-0026): an admin writes it; anyone in the
+ * organisation, claude.ai among them, proposes one, which waits for an admin.
+ */
+
+export async function saveDatasheet(actor: Actor, tenantId: string, articleId: string, ttl: unknown) {
+  administers(actor, tenantId);
+  await mustArticle(tenantId, articleId);
+  if (!String(ttl ?? "").trim()) {
+    await doc.send(new UpdateCommand({
+      TableName: T.articles(), Key: { tenantId, id: articleId }, UpdateExpression: "SET updatedAt = :at REMOVE sheet",
+      ConditionExpression: "attribute_exists(id)", ExpressionAttributeValues: { ":at": now() },
+    }));
+    return { removed: articleId };
+  }
+  const f = await datasheetFields(ttl, articleId);
+  const at = now();
+  await doc.send(new UpdateCommand({
+    TableName: T.articles(), Key: { tenantId, id: articleId }, UpdateExpression: "SET sheet = :s, updatedAt = :at REMOVE sheetProposed",
+    ConditionExpression: "attribute_exists(id)", ExpressionAttributeValues: { ":s": { ttl: f.ttl, at, by: actor.by }, ":at": at },
+  }));
+  return { saved: articleId, sheet: f.sheet };
+}
+
+export async function proposeDatasheet(actor: Actor, tenantId: string, articleId: string, ttl: unknown) {
+  reads(actor, tenantId);
+  await mustArticle(tenantId, articleId);
+  const f = await datasheetFields(ttl, articleId);
+  const at = now();
+  await doc.send(new UpdateCommand({
+    TableName: T.articles(), Key: { tenantId, id: articleId }, UpdateExpression: "SET sheetProposed = :s, updatedAt = :at",
+    ConditionExpression: "attribute_exists(id)", ExpressionAttributeValues: { ":s": { ttl: f.ttl, at, by: actor.by }, ":at": at },
+  }));
+  return { proposed: articleId, sheet: f.sheet };
+}
+
+export async function acceptDatasheet(actor: Actor, tenantId: string, articleId: string) {
+  administers(actor, tenantId);
+  const a = await mustArticle(tenantId, articleId);
+  if (!a.sheetProposed) throw new Refused("No datasheet waits for this article.");
+  await doc.send(new UpdateCommand({
+    TableName: T.articles(), Key: { tenantId, id: articleId }, UpdateExpression: "SET sheet = :s, updatedAt = :at REMOVE sheetProposed",
+    ConditionExpression: "sheetProposed.#at = :was", ExpressionAttributeNames: { "#at": "at" },
+    ExpressionAttributeValues: { ":s": { ...a.sheetProposed, acceptedBy: actor.by }, ":at": now(), ":was": a.sheetProposed.at },
+  }));
+  return { accepted: articleId };
+}
+
+export async function dropDatasheet(actor: Actor, tenantId: string, articleId: string) {
+  administers(actor, tenantId);
+  await mustArticle(tenantId, articleId);
+  await doc.send(new UpdateCommand({
+    TableName: T.articles(), Key: { tenantId, id: articleId }, UpdateExpression: "SET updatedAt = :at REMOVE sheetProposed",
+    ConditionExpression: "attribute_exists(id)", ExpressionAttributeValues: { ":at": now() },
+  }));
+  return { dropped: articleId };
 }
 
 /** An admin turns a proposal down: only a proposed article, which has no stock. */

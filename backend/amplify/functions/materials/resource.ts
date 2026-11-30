@@ -7,5 +7,7 @@ export const materials = defineFunction({
   name: "materials",
   entry: "./handler.ts",
   timeoutSeconds: 30,
+  // a datasheet is checked with SHACL, as the graphs are (ADR-0026)
+  memoryMB: 1024,
   resourceGroupName: "data",
 });

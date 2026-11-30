@@ -3,6 +3,7 @@ import type { HeadFC, PageProps } from "gatsby";
 import { Shell } from "../components/Shell";
 import { LabelSheet, QueueSheet, type LabelItem, type Layout } from "../components/Labels";
 import { Pictures } from "../components/Pictures";
+import { Datasheet } from "../components/Datasheet";
 import { labelItems, type LabelTarget } from "../lib/labels";
 import { nextNumber } from "../lib/boxNames";
 import { useQueue } from "../lib/labelQueue";
@@ -602,6 +603,7 @@ function ArticlePanel({ tenantId, id, admin, onChanged, onDeleted, onClose, onLa
           </ul>
         </>
       )}
+      <Datasheet tenantId={tenantId} articleId={a.id} name={a.name} admin={admin} sheet={d.sheet ?? null} proposed={d.sheetProposed ?? null} onChanged={load} />
       <Pictures tenantId={tenantId} ownerId={a.id} pictures={d.pictures ?? []} onChanged={load} />
       <History movements={d.movements} />
     </div>

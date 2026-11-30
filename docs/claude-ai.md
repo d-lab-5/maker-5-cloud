@@ -23,12 +23,12 @@ The server answers claude.ai's dynamic client registration with its one public c
 | read the organisation's articles, boxes, codes and expected orders | receive or adjust stock |
 | check an order mail's lines against the stock | accept an article, check in a part |
 | add an order's lines as expected | delete anything, mint codes |
-| propose new articles | edit the catalogue |
+| propose new articles and datasheets | edit the catalogue, accept a datasheet |
 | put a shop's number on an article | manage organisations or edges |
 
 Whatever it adds waits for a person on the site:
 - lines on the Intake tab;
-- proposed articles on Materials.
+- proposed articles and datasheets on Materials.
 
 ## Ending a person's claude.ai access
 

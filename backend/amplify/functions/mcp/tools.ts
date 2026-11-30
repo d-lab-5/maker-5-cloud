@@ -286,7 +286,8 @@ export const TOOLS: Tool[] = [
   {
     name: "article",
     title: "Article",
-    description: "One article: its units (serial, state), codes, what happened to it, and who took it.",
+    description: "One article: its units (serial, state, where they are), codes, what happened to it, who took it, and " +
+      "its datasheet (sheet.ttl, Turtle; sheet.view, the same as a table), or one waiting to be accepted (sheetProposed).",
     inputSchema: obj({ ...organisationArg, id: { type: "string", description: "The article's id, a-…" } }, ["id"]),
     annotations: READ,
     run: async (args, port) => {
@@ -402,6 +403,36 @@ export const TOOLS: Tool[] = [
       const t = await organisationOf(args, port);
       const got = await writeOp(port, "articleRef", { tenantId: t, articleId, ref: `${shop.toLowerCase()}:${number.toUpperCase()}` });
       return { ...(got as object), link: articleLink(port, t, articleId) };
+    },
+  },
+  {
+    name: "propose_datasheet",
+    title: "Propose an article's datasheet",
+    description:
+      "Only after the person saw the values and said yes. Proposes a datasheet for an article the stock has, as Turtle: it " +
+      "waits until an admin accepts it on Materials, and replaces nothing before. Take every value from the maker's " +
+      "datasheet or the shop's page, never invent one. One subject of type m5:Datasheet (a blank node is fine: it becomes " +
+      "the article's). Values: schema:additionalProperty [ a schema:PropertyValue ; schema:name \"Output voltage\" ; " +
+      "schema:value 20 ; schema:unitCode \"VLT\" ] (or schema:minValue/maxValue). Units, UN/CEFACT: VLT V, 2Z mV, AMP A, " +
+      "4K mA, WTT W, KWT kW, MMT mm, CMT cm, MTR m, GRM g, KGM kg, HTZ Hz, KHZ kHz, MHZ MHz, A86 GHz, OHM Ω, CEL °C, " +
+      "E09 mAh, AMH Ah, 4L MB, E34 GB, C62 (a count). Also m5:interface \"USB-C\", m5:hasPin [ a m5:PinSpec ; " +
+      "schema:name \"VCC\" ; m5:pinNumber 1 ; m5:pinRole m5:PinPower ] (PinPower, PinGround, PinSignal, PinAudio, " +
+      "PinVideo, PinData), schema:url <the maker's PDF>, schema:description. Prefixes: m5: <https://maker-5.cloud/ontology#>, " +
+      "schema: <https://schema.org/>.",
+    inputSchema: obj({
+      ...organisationArg,
+      articleId: { type: "string", description: "The article, a-…" },
+      turtle: { type: "string", maxLength: 32000, description: "The datasheet, as Turtle." },
+    }, ["articleId", "turtle"]),
+    annotations: { ...WRITE, idempotentHint: true },
+    run: async (args, port) => {
+      const articleId = String(args.articleId ?? "");
+      if (!ARTICLE.test(articleId)) throw new ToolRefused("An article is named by its id, a-….");
+      const ttl = String(args.turtle ?? "");
+      if (!ttl.trim() || ttl.length > 32000) throw new ToolRefused("A datasheet is Turtle, at most 32 KB.");
+      const t = await organisationOf(args, port);
+      const got = await writeOp(port, "proposeDatasheet", { tenantId: t, articleId, ttl });
+      return { ...(got as object), next: "An admin accepts it on Materials, in the article's details.", link: articleLink(port, t, articleId) };
     },
   },
   {

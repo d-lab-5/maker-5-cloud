@@ -72,6 +72,9 @@ export interface Article {
   files?: import("./docs").DocFile[];
   /** What it looks like. */
   photos?: import("./pictures").Picture[];
+  /** Its datasheet as Turtle (ADR-0026), and one proposed and not accepted yet. */
+  sheet?: { ttl: string; at: string; by: string };
+  sheetProposed?: { ttl: string; at: string; by: string };
 }
 export interface Unit {
   tenantId: string; id: string; articleId: string; serial?: string; state: (typeof UNIT_STATES)[number];

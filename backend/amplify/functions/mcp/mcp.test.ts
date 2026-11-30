@@ -142,9 +142,9 @@ const call = async (name: string, args: Record<string, unknown>, port = fakePort
   return { out, port, value: out.isError ? undefined : JSON.parse(out.content[0].text) };
 };
 
-test("the tools write expected lines, proposals and shop numbers only; none receives, accepts, checks in or deletes", () => {
+test("the tools write expected lines, proposals (articles, datasheets) and shop numbers only; none receives, accepts, checks in or deletes", () => {
   const writers = TOOLS.filter((t) => !t.annotations.readOnlyHint).map((t) => t.name);
-  assert.deepEqual(writers.sort(), ["add_order", "link_shop_number", "propose_articles"]);
+  assert.deepEqual(writers.sort(), ["add_order", "link_shop_number", "propose_articles", "propose_datasheet"]);
   for (const t of toolList()) {
     assert.doesNotMatch(t.name, /receive|accept|check_in|checkin|delete|adjust|mint|retire/);
     assert.equal((t.inputSchema as { additionalProperties: boolean }).additionalProperties, false, t.name);
@@ -157,13 +157,14 @@ test("every operation a tool calls is one the materials function allows a chat, 
     ["organisations", {}], ["stock", { query: "switch" }], ["article", { id: "a-aaaaaaaaaa" }], ["boxes", {}], ["resolve_code", { code: "x" }],
     ["orders", {}], ["check_order", order], ["add_order", order], ["link_shop_number", { articleId: "a-aaaaaaaaaa", ref: "elv.de:100001" }],
     ["propose_articles", { articles: [{ name: "Example board" }] }],
+    ["propose_datasheet", { articleId: "a-aaaaaaaaaa", turtle: "[] a <https://maker-5.cloud/ontology#Datasheet> ." }],
   ] as [string, Record<string, unknown>][]) {
     const { port, out } = await call(name, args);
     assert.ok(!out.isError, `${name}: ${out.content[0].text}`);
     for (const c of port.calls) used.add(c.op);
   }
   for (const op of used) assert.ok(CHAT_OPS.has(op), op);
-  for (const op of ["receive", "adjust", "acceptArticle", "intakeCheckIn", "deleteArticle", "saveArticle", "mintCodes", "deleteBox"]) {
+  for (const op of ["receive", "adjust", "acceptArticle", "intakeCheckIn", "deleteArticle", "saveArticle", "mintCodes", "deleteBox", "saveDatasheet", "acceptDatasheet", "dropDatasheet", "orderCheckIn"]) {
     assert.ok(!CHAT_OPS.has(op), op);
   }
 });
