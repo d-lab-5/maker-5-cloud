@@ -30,7 +30,7 @@ test("mixed sizes share sheets, and tiny labels fill the room beside the big one
   assert.equal(r.sheets.flat().length, items.length);
   assert.equal(r.sheets.length, 1, "all of it on one sheet");
   const areaOf = (s: Size) => CELL[s].w * CELL[s].h;
-  assert.ok(r.fill > items.reduce((n, x) => n + areaOf(x.size), 0) / ((A4.w - 14) * (A4.h - 14)) - 1e-9);
+  assert.ok(r.fill > items.reduce((n, x) => n + areaOf(x.size), 0) / ((A4.w - 2 * A4.margin) * (A4.h - 2 * A4.margin)) - 1e-9);
 });
 
 test("a part-used sheet starts below what is gone, and the next sheets start at the top", () => {
@@ -49,4 +49,19 @@ test("small box labels pack 65 to a plain sheet's rows", () => {
   const got = pack(Array.from({ length: 10 }, (_, i) => ({ item: i, size: "smallbox" as const })));
   assert.equal(got.sheets.length, 1);
   assert.ok(got.sheets[0].every((p) => p.w === 38.1 && p.h === 21.2));
+});
+
+test("a plain A4 sheet holds 24 box labels and 27 article labels, centred", () => {
+  const boxes = pack(many("box", 24));
+  sane(boxes.sheets);
+  assert.equal(boxes.sheets.length, 1);
+  const articles = pack(many("article", 27));
+  sane(articles.sheets);
+  assert.equal(articles.sheets.length, 1);
+  for (const sheet of [boxes.sheets[0], articles.sheets[0]]) {
+    const left = Math.min(...sheet.map((p) => p.x));
+    const right = A4.w - Math.max(...sheet.map((p) => p.x + p.w));
+    assert.ok(Math.abs(left - right) < 0.05, `centred: ${left} / ${right}`);
+  }
+  assert.equal(pack(many("box", 25)).sheets.length, 2);
 });

@@ -12,17 +12,22 @@
 
 export type Size = "tiny" | "tag" | "article" | "box" | "smallbox";
 
-/** A label's cell in mm, as Labels.tsx draws it. */
+/**
+ * A label's cell in mm on plain paper, as Labels.tsx draws it: the QR and the
+ * text with 1.5 mm around them, no more (the die-cut sheets keep the sizes
+ * of the paper bought). The QRs keep their sizes: 30 mm on a box label reads
+ * from 30 to 40 cm, 25 mm on an article label from 20 to 30 cm.
+ */
 export const CELL: Record<Size, { w: number; h: number }> = {
   tiny: { w: 14, h: 17 },
-  tag: { w: 31, h: 31 },
-  article: { w: 70, h: 37 },
-  box: { w: 63.5, h: 38.1 },
+  tag: { w: 30, h: 30 },
+  article: { w: 65.5, h: 28 },
+  box: { w: 60, h: 33 },
   smallbox: { w: 38.1, h: 21.2 },
 };
 
-/** A4, a margin most printers reach, and room to cut between labels. */
-export const A4 = { w: 210, h: 297, margin: 7, gap: 2 };
+/** A4, a margin most lasers print to, and room to cut between labels. */
+export const A4 = { w: 210, h: 297, margin: 5, gap: 1.5 };
 export type Paper = typeof A4;
 
 export interface Placed<T> { item: T; size: Size; x: number; y: number; w: number; h: number }
@@ -70,6 +75,12 @@ export function pack<T>(items: Array<{ item: T; size: Size }>, opts: { paper?: P
         break;
       }
     }
+  }
+  // each sheet's labels centred across it: the width left over split on both sides, for an even cut
+  for (const sheet of sheets) {
+    const right = Math.max(...sheet.map((p) => p.x + p.w));
+    const shift = Math.max(0, (maxX - right) / 2);
+    for (const p of sheet) p.x = Math.round((p.x + shift) * 100) / 100;
   }
   const area = items.reduce((n, x) => n + CELL[x.size].w * CELL[x.size].h, 0);
   const last = sheets.length - 1;

@@ -1203,7 +1203,7 @@ a {
 .mk-qsheet { position: relative; width: 210mm; height: 297mm; box-sizing: border-box; background: #fff; color: #000;
   margin: 0 0 1rem; box-shadow: var(--mk-shadow); overflow: hidden; }
 .mk-qcell { position: absolute; box-sizing: border-box; }
-.mk-qsheet--guides .mk-qcell { outline: 0.1mm dashed #9aa3ad; outline-offset: 0.9mm; }
+.mk-qsheet--guides .mk-qcell { outline: 0.1mm dashed #9aa3ad; outline-offset: 0.6mm; }
 .mk-label.mk-k-tiny, .mk-label.mk-k-tag { gap: 0.5mm; }
 .mk-qsheet__used { position: absolute; left: 0; right: 0; top: 0; display: grid; place-items: center;
   background: repeating-linear-gradient(45deg, #eef1f4 0 6px, #fff 6px 12px); color: #667; font: 9pt var(--mk-font); }
@@ -1318,3 +1318,12 @@ a {
 .mk-fieldset { border: 1px solid var(--mk-border, #ccc); border-radius: 6px; padding: 0.5rem 0.75rem; margin: 0; display: grid; gap: 0.5rem; }
 .mk-fieldset legend { padding: 0 0.25rem; font-weight: 600; }
 .mk-intakebox__expected li.is-open { padding-bottom: 0.5rem; }
+
+/* Labels on plain A4 (the print queue): 1.5 mm around the QR and text, and
+   1.5 mm between them, so more fit a sheet (lib/labelPack.ts CELL). The
+   die-cut sheets keep their paper's grid, with 2 mm inside each label. */
+.mk-label.mk-k-box, .mk-label.mk-k-article { padding: 1.5mm; gap: 1.5mm; }
+.mk-label.mk-k-smallbox { padding: 1mm; gap: 1.2mm; }
+.mk-label.mk-k-tag { padding: 0.75mm; }
+.mk-sheet--box .mk-label, .mk-sheet--article .mk-label { padding: 2mm; gap: 2mm; }
+.mk-sheet--smallbox .mk-label { padding: 1.5mm; }
