@@ -10,7 +10,8 @@
 // chat's allowed list). Checking in makes the article and receives its
 // stock, so it is an admin's: the edge checks in only while the person who
 // linked it is an admin of its organisation with two-step sign-in, asked of
-// Cognito at each check-in (functions/edge-shared/linkedAdmin.ts).
+// Cognito at each check-in (functions/edge-shared/linkedAdmin.ts). An
+// article's connectors (ADR-0029) are set under the same rule.
 import type { APIGatewayProxyEventV2, APIGatewayProxyResultV2 } from "aws-lambda";
 import { extractBearer, json, parseJsonBody, versionGate } from "../edge-shared/http";
 import { verifyDeviceToken } from "../edge-shared/registry";
@@ -19,7 +20,7 @@ import * as st from "../materials-shared/store";
 
 type Body = { q?: string; category?: string; id?: string; code?: string; spaceId?: string; articleId?: string;
   qty?: number; unitId?: string; note?: string; articles?: unknown; status?: string; suggestion?: Record<string, unknown>; ref?: string;
-  ownerId?: string; pictureId?: string; type?: string; size?: number; placeId?: string };
+  ownerId?: string; pictureId?: string; type?: string; size?: number; placeId?: string; connector?: string; connectors?: unknown };
 
 export const handler = async (event: APIGatewayProxyEventV2): Promise<APIGatewayProxyResultV2> => {
   const tooOld = versionGate(event);
@@ -40,7 +41,7 @@ export const handler = async (event: APIGatewayProxyEventV2): Promise<APIGateway
   const route = event.rawPath.replace(/^.*\/materials\//, "");
   try {
     switch (route) {
-      case "list": return json(200, { articles: await st.listArticles(actor, tenant, b.q ?? "", b.category ?? "") });
+      case "list": return json(200, { articles: await st.listArticles(actor, tenant, b.q ?? "", b.category ?? "", b.connector ?? "") });
       case "get": return json(200, await st.article(actor, tenant, String(b.id ?? "")));
       case "categories": return json(200, { categories: await st.categories(actor, tenant) });
       case "idle": return json(200, { parts: await st.idle(actor, tenant, b.category ?? "") });
@@ -72,6 +73,13 @@ export const handler = async (event: APIGatewayProxyEventV2): Promise<APIGateway
           throw new st.Refused("Only the organisation's admins check in, with two-step sign-in: the person who linked this edge is not one.");
         }
         return json(200, await st.intakeCheckIn({ ...actor, admin: (t) => t === tenant }, tenant, String(b.id ?? ""), b.suggestion, b.placeId));
+      }
+      // an article's connectors (ADR-0029): an admin's, as check-in is
+      case "article/connectors": {
+        if (!(await linkedAdmin(verified.row.linked_by_cognito_sub, tenant))) {
+          throw new st.Refused("Only the organisation's admins set connectors, with two-step sign-in: the person who linked this edge is not one.");
+        }
+        return json(200, await st.articleConnectors({ ...actor, admin: (t) => t === tenant }, tenant, String(b.articleId ?? ""), b.connectors));
       }
       case "intake/drop": return json(200, await st.intakeDrop(actor, tenant, String(b.id ?? "")));
       case "reserve": case "release": case "return":
