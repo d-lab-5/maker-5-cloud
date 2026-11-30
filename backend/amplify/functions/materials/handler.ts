@@ -22,7 +22,7 @@ import { MfaRequired, emailOf, requireMfa } from "../shared/mfa";
 import { canRead, isAdminOf, readableSpaces } from "../shared/spaces";
 import * as st from "../materials-shared/store";
 import type { Step } from "../materials-shared/stock";
-import { CHAT_CLIENT_NAME, clientNameOf } from "../shared/clientName";
+import { clientKindOf } from "../shared/clientName";
 
 type Args = { op?: string; args?: string | Record<string, unknown> };
 
@@ -52,7 +52,10 @@ export const handler = async (event: AppSyncResolverEvent<Args>) => {
     usesSpace: (v) => canRead(groups, v),
   };
   const t = String(a.tenantId ?? "");
-  const chat = (await clientNameOf(event.identity)) === CHAT_CLIENT_NAME;
+  // fails closed (audit 2026-11-30, M-1): a client that cannot be told gets only what the chat may do
+  const client = await clientKindOf(event.identity);
+  const chat = client === "chat";
+  if (client === "unknown" && !CHAT_OPS.has(op)) throw new Error("Which app this comes from could not be told just now. Try again in a moment.");
   if (chat && !CHAT_OPS.has(op)) throw new Error("That is done on the site, not from a chat.");
   if (chat) actor.by = `claude.ai:${claims.email ?? (username && (await emailOf(userPoolId, username))) ?? actor.by}`;
   try {

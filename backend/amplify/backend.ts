@@ -1,5 +1,5 @@
 import { defineBackend } from "@aws-amplify/backend";
-import { Aws, CfnOutput, Fn, RemovalPolicy, Stack } from "aws-cdk-lib";
+import { Aws, CfnOutput, Fn, RemovalPolicy, Stack, Tags } from "aws-cdk-lib";
 import { CfnUserPoolClient, CfnUserPoolDomain, CfnUserPoolResourceServer } from "aws-cdk-lib/aws-cognito";
 import { CfnStage, CorsHttpMethod, HttpApi, HttpMethod } from "aws-cdk-lib/aws-apigatewayv2";
 import { HttpLambdaIntegration } from "aws-cdk-lib/aws-apigatewayv2-integrations";
@@ -104,11 +104,25 @@ const allow = (fn: lambda.IFunction, actions: string[], resources: string[]) =>
  * data: CloudFormation refuses the cycle. The real pool id comes from the
  * caller's token issuer at runtime (functions/shared/claims.ts), which is
  * authoritative anyway, since it is the pool that signed the request.
+ *
+ * The account holds other apps' pools too (audit 2026-11-30, M-2), so every
+ * grant on the wildcard is narrowed by a tag only this branch's pool carries:
+ * POOL_TAG = AWS_BRANCH, set on the pool below. A function can then reach
+ * this pool and no other, without naming it.
  */
 const anyUserPool = (fn: lambda.IFunction) => {
   const st = Stack.of(fn);
   return `arn:${Aws.PARTITION}:cognito-idp:${st.region}:${st.account}:userpool/*`;
 };
+const POOL_TAG = "maker5:pool";
+const poolTagValue = (process.env.AWS_BRANCH ?? "sandbox").toLowerCase().replace(/[^a-z0-9-]+/g, "-").slice(0, 40);
+const allowOnPool = (fn: lambda.IFunction, actions: string[]) =>
+  fn.addToRolePolicy(new PolicyStatement({
+    effect: Effect.ALLOW, actions, resources: [anyUserPool(fn)],
+    conditions: { StringEquals: { [`aws:ResourceTag/${POOL_TAG}`]: poolTagValue } },
+  }));
+// the tag itself, on this branch's pool
+Tags.of(cfnUserPool).add(POOL_TAG, poolTagValue);
 
 /** Read Tenant and Space: shared/spaces.ts, the one place that draws the access line. */
 const spaceRead = (fn: lambda.IFunction, f: { addEnvironment: (k: string, v: string) => unknown }) => {
@@ -170,13 +184,13 @@ allow(tn, ["dynamodb:GetItem", "dynamodb:PutItem", "dynamodb:Query"],
   [tenantTable.tableArn, spaceTable.tableArn, `${spaceTable.tableArn}/index/*`]);
 backend.tenants.addEnvironment("SPACE_TABLE_NAME", spaceTable.tableName);
 backend.tenants.addEnvironment("TENANT_TABLE_NAME", tenantTable.tableName);
-allow(tn, [
+allowOnPool(tn, [
   "cognito-idp:CreateGroup", "cognito-idp:AdminAddUserToGroup", "cognito-idp:AdminRemoveUserFromGroup",
   "cognito-idp:ListUsers", "cognito-idp:ListUsersInGroup", "cognito-idp:AdminGetUser",
   // invitations (ADR-0007): create and re-send; operators turn accounts off and on
   "cognito-idp:AdminCreateUser", "cognito-idp:AdminListGroupsForUser",
   "cognito-idp:AdminDisableUser", "cognito-idp:AdminEnableUser",
-], [anyUserPool(tn)]);
+]);
 
 /* ------------------------------------------------------------------------ *
  * Edge ↔ cloud registration. ADR-0006.
@@ -272,7 +286,7 @@ for (const f of [backend.graphs, backend.edgeGraphs]) {
 // Admin operations require two-step sign-in: they ask Cognito whether the
 // caller has TOTP set up. Wildcard pool, for the cycle described above.
 for (const fn of [backend.graphs.resources.lambda, backend.edgeDeviceApproval.resources.lambda]) {
-  allow(fn, ["cognito-idp:AdminGetUser"], [anyUserPool(fn)]);
+  allowOnPool(fn, ["cognito-idp:AdminGetUser"]);
 }
 
 /* ------------------------------------------------------------------------ *
@@ -339,7 +353,7 @@ allow(backend.edgeMaterials.resources.lambda, ["dynamodb:Scan"], [graphTable.tab
 allow(backend.materials.resources.lambda,
   ["dynamodb:GetItem", "dynamodb:BatchGetItem", "dynamodb:Query", "dynamodb:PutItem", "dynamodb:UpdateItem", "dynamodb:ConditionCheckItem"],
   Object.values(stockTables).flatMap(withIndexes));
-allow(backend.materials.resources.lambda, ["cognito-idp:AdminGetUser"], [anyUserPool(backend.materials.resources.lambda)]);
+allowOnPool(backend.materials.resources.lambda, ["cognito-idp:AdminGetUser"]);
 // An empty box is deleted (an admin's step); nothing else in the stock is.
 allow(backend.materials.resources.lambda, ["dynamodb:DeleteItem"], [boxesTable.tableArn]);
 // A proposed article an admin turns down (ADR-0014): it never had stock. An
@@ -528,13 +542,16 @@ backend.mcp.addEnvironment("APPSYNC_URL", backend.data.graphqlUrl);
 backend.mcp.addEnvironment("SITE_URL", SITE_URLS[process.env.AWS_BRANCH ?? ""] ?? "http://localhost:8000/");
 // The client's NAME, to tell claude.ai's tokens from others, and the person's
 // name, to greet them. Cognito has no narrower resource than a pool.
-allow(mcpLambda, ["cognito-idp:DescribeUserPoolClient", "cognito-idp:ListUserPoolClients", "cognito-idp:AdminGetUser"], [anyUserPool(mcpLambda)]);
+// the mcp stack already points at the pool, so it names it: this pool and no other (audit 2026-11-30, M-2)
+allow(mcpLambda, ["cognito-idp:DescribeUserPoolClient", "cognito-idp:ListUserPoolClients", "cognito-idp:AdminGetUser"], [cfnUserPool.attrArn]);
+// at most 10 at once: an unauthenticated flood on the public URL is cheap to refuse (audit 2026-11-30, L-2)
+backend.mcp.resources.cfnResources.cfnFunction.reservedConcurrentExecutions = 10;
 
 // The second line (shared/clientName.ts): materials allows a chat only its
 // CHAT_OPS, and the functions no tool uses refuse claude.ai's token outright.
 // Each looks the token's client up by id.
-for (const fn of [backend.materials, backend.tenants, backend.edgeDeviceApproval, backend.graphs, backend.objectProxy]) {
-  allow(fn.resources.lambda, ["cognito-idp:DescribeUserPoolClient"], [anyUserPool(fn.resources.lambda)]);
+for (const fn of [backend.materials, backend.tenants, backend.edgeDeviceApproval, backend.graphs, backend.objectProxy, backend.edgeRelease]) {
+  allowOnPool(fn.resources.lambda, ["cognito-idp:DescribeUserPoolClient"]);
 }
 
 backend.addOutput({

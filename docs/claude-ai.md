@@ -30,6 +30,16 @@ Whatever it adds waits for a person on the site:
 - lines on the Intake tab;
 - proposed articles on Materials.
 
+## Ending a person's claude.ai access
+
+claude.ai keeps the person's sign-in for up to 30 days (the refresh token). To end it sooner, in this order:
+
+1. **The person disconnects maker5** in claude.ai: Settings → Connectors → maker5 → Disconnect. claude.ai drops its tokens, and the next use asks for a sign-in again.
+2. **If they can't** (a lost laptop, a shared account): an operator signs the person out everywhere. `aws cognito-idp admin-user-global-sign-out --user-pool-id <pool> --username <user>`. This revokes every refresh token of theirs: on the site and in claude.ai. The access token still in claude.ai's hands stays valid for its last hour at most, and only for what the person may do.
+3. **If the account itself is at risk:** an operator turns the person off on Settings → Operator · people (Cognito `AdminDisableUser`). Turn them on again once their password and two-step sign-in are new.
+
+What a chat can do in that hour is what ADR-0025 allows: read, add expected lines, and propose articles and datasheets. Never receive, check in or delete.
+
 ## Checking a deployment
 
 ```bash
