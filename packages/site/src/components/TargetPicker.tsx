@@ -55,7 +55,7 @@ export function TargetPicker({ tenantId, kinds, skip, onPick, auto = true }: {
         await pick({ kind: r.status, id: r.id, name });
         return;
       }
-      throw new Error(kinds.includes("box") ? t("ne.notPlace") : t("lk.notUnit"));
+      throw new Error(kinds.includes("box") ? t("ne.notPlace") : t("tp.notDevice"));
     } catch (e) { setError(e instanceof Error ? e.message : String(e)); }
   };
 

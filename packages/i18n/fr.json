@@ -751,9 +751,9 @@
   "tp.pick": "Choisir",
   "tp.none": "Rien trouvé. Scannez plutôt son étiquette.",
   "tp.hintMove": "Où va-t-il ? Scannez l'étiquette de la boîte, de l'étagère ou de l'appareil, ou cherchez-le ci-dessous.",
-  "tp.hintInstall": "Dans quel appareil va-t-il ? Scannez son étiquette, ou cherchez-le ci-dessous.",
   "un.movedTo": "Déplacé vers {name}.",
   "un.delete": "Supprimer cet exemplaire",
   "un.delete.ask": "Supprimer {name} ? Pour un exemplaire saisi par erreur, p. ex. sous le mauvais article. Son étiquette est libérée et peut aller sur le bon. Impossible d'annuler.",
-  "un.deleted": "Supprimé."
+  "un.deleted": "Supprimé.",
+  "tp.notDevice": "C'est une boîte ou un lieu : choisissez un appareil avec sa propre étiquette."
 }
