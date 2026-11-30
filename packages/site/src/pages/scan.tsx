@@ -4,6 +4,7 @@ import { Shell } from "../components/Shell";
 import { CameraScanner, NfcReader } from "../components/Scanner";
 import { Intake } from "../components/Intake";
 import { Nest } from "../components/Nest";
+import { Ask } from "../components/Ask";
 import { PhoneHandoff, useComputer } from "../components/PhoneHandoff";
 import { cardHref } from "../lib/materials";
 import { useT } from "../lib/i18n";
@@ -20,17 +21,21 @@ import { useT } from "../lib/i18n";
  * label into it, each with a photo and a note if wanted, for the edge's agent
  * to describe and a person to check in.
  *
+ * What is this? (?mode=ask, ADR-0028): photos of a thing nobody has named,
+ * for claude.ai or the edge to identify and an admin to check in. On a
+ * computer it works here at once: the photos are files.
+ *
  * On a computer the page leads with a QR for the phone (PhoneHandoff), and
  * this computer's camera waits behind a button.
  */
 const ScanPage: React.FC = () => {
   const { t } = useT();
   const [typed, setTyped] = React.useState("");
-  type Mode = "look" | "nest" | "intake";
+  type Mode = "look" | "nest" | "intake" | "ask";
   const [mode, setMode] = React.useState<Mode>("look");
   React.useEffect(() => {
     const v = new URLSearchParams(window.location.search).get("mode");
-    if (v === "intake" || v === "nest") setMode(v);
+    if (v === "intake" || v === "nest" || v === "ask") setMode(v);
   }, []);
   const choose = (x: Mode) => {
     setMode(x);
@@ -45,11 +50,12 @@ const ScanPage: React.FC = () => {
         <div className="mk-seg" role="tablist">
           <button type="button" role="tab" aria-selected={mode === "look"} className={`mk-seg__option${mode === "look" ? " mk-seg__option--on" : ""}`} onClick={() => choose("look")}>{t("sc.look")}</button>
           <button type="button" role="tab" aria-selected={mode === "nest"} className={`mk-seg__option${mode === "nest" ? " mk-seg__option--on" : ""}`} onClick={() => choose("nest")}>{t("sc.nest")}</button>
+          <button type="button" role="tab" aria-selected={mode === "ask"} className={`mk-seg__option${mode === "ask" ? " mk-seg__option--on" : ""}`} onClick={() => choose("ask")}>{t("ask.tab")}</button>
           <button type="button" role="tab" aria-selected={mode === "intake"} className={`mk-seg__option${mode === "intake" ? " mk-seg__option--on" : ""}`} onClick={() => choose("intake")}>{t("sc.intake")}</button>
         </div>
       </div>
-      {computer && <PhoneHandoff key={mode} path={mode === "look" ? "/scan/" : `/scan/?mode=${mode}`} />}
-      {computer && !here ? (
+      {computer && mode !== "ask" && <PhoneHandoff key={mode} path={mode === "look" ? "/scan/" : `/scan/?mode=${mode}`} />}
+      {mode === "ask" ? <Ask /> : computer && !here ? (
         <button type="button" className="mk-button mk-button--ghost" onClick={() => setHere(true)}>{t("ph.here")}</button>
       ) : mode === "intake" ? <Intake /> : mode === "nest" ? <Nest /> : <div className="mk-card">
         <p className="mk-panel__hint">{t("sc.hint")}</p>

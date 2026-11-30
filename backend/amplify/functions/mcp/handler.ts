@@ -129,7 +129,28 @@ function portFor(token: string, claims: AccessClaims): Port {
       const a = await attributes();
       return { email: a.email || undefined, name: firstNameOf(a) };
     },
+    async image(url) {
+      return fetchPhoto(url);
+    },
   };
+}
+
+/**
+ * An intake photo by the signed link the materials function handed out
+ * (ADR-0028): https, the organisation's storage only, at most 2 MB. The link
+ * was signed for the person by the function; this server holds no rights.
+ */
+async function fetchPhoto(url: string): Promise<{ data: string; mimeType: string } | null> {
+  let u: URL;
+  try { u = new URL(url); } catch { return null; }
+  if (u.protocol !== "https:" || !u.hostname.endsWith(".amazonaws.com")) return null;
+  const r = await fetch(u, { redirect: "error" }).catch(() => null);
+  if (!r?.ok) return null;
+  const mimeType = (r.headers.get("content-type") ?? "").split(";")[0];
+  if (!["image/jpeg", "image/png", "image/webp"].includes(mimeType)) return null;
+  const bytes = Buffer.from(await r.arrayBuffer());
+  if (bytes.length > 2 * 1024 * 1024) return null;
+  return { data: bytes.toString("base64"), mimeType };
 }
 
 async function rpc(message: Rpc, port: Port) {

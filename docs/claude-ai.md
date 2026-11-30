@@ -20,15 +20,16 @@ The server answers claude.ai's dynamic client registration with its one public c
 
 | It can | It can't |
 |---|---|
-| read the organisation's articles, boxes, codes and expected orders | receive or adjust stock |
+| read the organisation's articles, boxes, codes, expected orders and the intake, with its photos | receive or adjust stock |
 | check an order mail's lines against the stock | accept an article, check in a part |
 | add an order's lines as expected | delete anything, mint codes |
-| propose new articles and datasheets | edit the catalogue, accept a datasheet |
+| propose new articles and datasheets, and say what an intake item is | edit the catalogue, accept a datasheet |
 | put a shop's number on an article | manage organisations or edges |
 
 Whatever it adds waits for a person on the site:
 - lines on the Intake tab;
-- proposed articles and datasheets on Materials.
+- proposed articles and datasheets on Materials;
+- what an intake item is, on the Intake tab, until an admin checks it in.
 
 ## Ending a person's claude.ai access
 
@@ -38,7 +39,7 @@ claude.ai keeps the person's sign-in for up to 30 days (the refresh token). To e
 2. **If they can't** (a lost laptop, a shared account): an operator signs the person out everywhere. `aws cognito-idp admin-user-global-sign-out --user-pool-id <pool> --username <user>`. This revokes every refresh token of theirs: on the site and in claude.ai. The access token still in claude.ai's hands stays valid for its last hour at most, and only for what the person may do.
 3. **If the account itself is at risk:** an operator turns the person off on Settings → Operator · people (Cognito `AdminDisableUser`). Turn them on again once their password and two-step sign-in are new.
 
-What a chat can do in that hour is what ADR-0025 allows: read, add expected lines, and propose articles and datasheets. Never receive, check in or delete.
+What a chat can do in that hour is what ADR-0025 allows: read, add expected lines, propose articles and datasheets, and say what an intake item is. Never receive, check in or delete.
 
 ## Checking a deployment
 

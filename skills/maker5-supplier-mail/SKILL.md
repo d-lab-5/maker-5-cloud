@@ -103,6 +103,17 @@ When the person asks for an article's datasheet, or a part is new and its produc
 
 `article` returns a datasheet already there (`sheet`), or one waiting (`sheetProposed`). Don't propose a second one while one waits; say so instead.
 
+## What is this?
+
+People photograph things nobody has named yet ("What is this?" on the phone or the PC). They wait in the intake. When the person asks what is in the intake, or to identify something:
+
+1. `whats_this` lists them, the unnamed ones first (`ask: true`).
+2. `look_at_item` shows an item's photos. Read what they show: the maker's name or logo, the model or part number, the rating plate (volts, amps, watts), the markings on a chip. Never guess a maker, a model or a serial you can't read.
+3. Look in the stock (`stock`, `article`): if the article is there, it's that one.
+4. Say what you see and how sure you are, then, only after a yes, call `identify_item`. Use `what: device` for one thing with its own serial, `box` for a box or bag of parts, `bulk` for loose parts.
+
+An admin then checks it in on Materials → Intake, says where it goes, and prints its label. You don't check anything in.
+
 ## Privacy
 
 Mails carry names, addresses, phone numbers, customer and payment details. None of them go to maker5: not in a title, a note or any field. Only shop, order number, date, lines and prices go in. Don't quote a mail's personal parts back in the chat either.

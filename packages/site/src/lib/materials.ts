@@ -174,7 +174,10 @@ export const unbindCode = (tenantId: string, code: string) => change("unbindCode
 
 export type IntakeStatus = "new" | "described" | "checked-in" | "dropped";
 export interface IntakeItem {
-  tenantId: string; id: string; code: { kind: string; value: string }; family: Family;
+  tenantId: string; id: string; family: Family;
+  /** The label scanned; none on a "What is this?" item (ADR-0028). */
+  code?: { kind: string; value: string };
+  ask?: boolean;
   placeId?: string; placeName?: string; note?: string; qty?: number;
   photos: Array<{ id: string; type: string; size: number }>;
   status: IntakeStatus; at: string; by: string;
@@ -186,13 +189,16 @@ export const intake = (tenantId: string, status = "") => read<IntakeItem[]>("int
 export const intakeAdd = (tenantId: string, r: { code: string; placeId: string; note?: string; qty?: number }) =>
   change<IntakeItem>("intakeAdd", { tenantId, ...r });
 export const intakeDrop = (tenantId: string, id: string) => change("intakeDrop", { tenantId, id });
+/** "What is this?" (ADR-0028): a thing nobody has named, with a note and maybe where it lies; the photos follow (intakePhoto). */
+export const intakeAsk = (tenantId: string, r: { note?: string; qty?: number; placeId?: string }) => change<IntakeItem>("intakeAsk", { tenantId, ...r });
+export const MAX_ASK_PHOTOS = 6;
 export type IntakeSuggestion = NonNullable<IntakeItem["suggestion"]> & { note?: string };
 export const intakeGet = (tenantId: string, id: string) =>
   read<{ item: IntakeItem; photos: Array<{ id: string; url: string }>; article: Article | null }>("intakeGet", { tenantId, id });
 export const intakeDescribe = (tenantId: string, id: string, suggestion: IntakeSuggestion) => change("intakeDescribe", { tenantId, id, suggestion });
 /** An admin's, with two-step sign-in: makes the article, receives the stock, puts it in the place. */
-export const intakeCheckIn = (tenantId: string, id: string, suggestion?: IntakeSuggestion) =>
-  change<{ item: string; kind: "unit" | "box" | "article"; id: string; articleId?: string }>("intakeCheckIn", { tenantId, id, suggestion });
+export const intakeCheckIn = (tenantId: string, id: string, suggestion?: IntakeSuggestion, placeId?: string) =>
+  change<{ item: string; kind: "unit" | "box" | "article"; id: string; articleId?: string }>("intakeCheckIn", { tenantId, id, suggestion, ...(placeId ? { placeId } : {}) });
 
 /* -- orders (ADR-0023): read from an order e-mail at the edge, expected until checked in -- */
 

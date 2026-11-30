@@ -19,7 +19,7 @@ import * as st from "../materials-shared/store";
 
 type Body = { q?: string; category?: string; id?: string; code?: string; spaceId?: string; articleId?: string;
   qty?: number; unitId?: string; note?: string; articles?: unknown; status?: string; suggestion?: Record<string, unknown>; ref?: string;
-  ownerId?: string; pictureId?: string; type?: string; size?: number };
+  ownerId?: string; pictureId?: string; type?: string; size?: number; placeId?: string };
 
 export const handler = async (event: APIGatewayProxyEventV2): Promise<APIGatewayProxyResultV2> => {
   const tooOld = versionGate(event);
@@ -71,7 +71,7 @@ export const handler = async (event: APIGatewayProxyEventV2): Promise<APIGateway
         if (!(await linkedAdmin(verified.row.linked_by_cognito_sub, tenant))) {
           throw new st.Refused("Only the organisation's admins check in, with two-step sign-in: the person who linked this edge is not one.");
         }
-        return json(200, await st.intakeCheckIn({ ...actor, admin: (t) => t === tenant }, tenant, String(b.id ?? ""), b.suggestion));
+        return json(200, await st.intakeCheckIn({ ...actor, admin: (t) => t === tenant }, tenant, String(b.id ?? ""), b.suggestion, b.placeId));
       }
       case "intake/drop": return json(200, await st.intakeDrop(actor, tenant, String(b.id ?? "")));
       case "reserve": case "release": case "return":

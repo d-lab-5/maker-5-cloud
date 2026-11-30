@@ -22,6 +22,9 @@ export const WHAT = ["device", "box", "bulk"] as const;
 export type What = (typeof WHAT)[number];
 export const BOXES_OF_PARTS = ["box", "bag", "folder", "drawer"] as const;
 export const MAX_PHOTOS = 3;
+/** "What is this?" (ADR-0028): photos first, from all sides and of the rating plate. */
+export const MAX_ASK_PHOTOS = 6;
+export const maxPhotos = (item: Pick<IntakeItem, "ask">) => (item.ask ? MAX_ASK_PHOTOS : MAX_PHOTOS);
 export const MAX_PHOTO_BYTES = 8 * 1024 * 1024;
 export const PHOTO_TYPES = ["image/jpeg", "image/png", "image/webp"] as const;
 export const SURE = ["high", "medium", "low"] as const;
@@ -44,7 +47,10 @@ export interface Suggestion {
 }
 export interface IntakeItem {
   tenantId: string; id: string;
-  code: { kind: string; value: string };
+  /** The label scanned; none on a "What is this?" item (ADR-0028), which gets one once it is in the stock. */
+  code?: { kind: string; value: string };
+  /** "What is this?" (ADR-0028): photos of a thing nobody has named yet, for an agent to identify. */
+  ask?: boolean;
   family: Family;
   placeId?: string; placeName?: string;
   note?: string; qty?: number;
@@ -122,7 +128,7 @@ export const articleOf = (item: Pick<IntakeItem, "known">, s?: Pick<Suggestion, 
 export function plan(item: IntakeItem, s: Suggestion | undefined, article?: Pick<Article, "tracking" | "name" | "proposed">): Plan {
   if (item.status === "checked-in") throw new Refused("This item is checked in already.");
   if (item.status === "dropped") throw new Refused("This item was dropped.");
-  if (!item.placeId) throw new Refused("Scan the shelf or box it goes into first.");
+  if (!item.placeId) throw new Refused(item.ask ? "Say where it goes: a box, a shelf or a cabinet." : "Scan the shelf or box it goes into first.");
   const k = item.known;
   if (k && (k.kind === "unit" || k.kind === "box")) {
     if (k.id === item.placeId) throw new Refused("A box does not go into itself.");
@@ -132,7 +138,19 @@ export function plan(item: IntakeItem, s: Suggestion | undefined, article?: Pick
   const tracking = article ? article.tracking : s.article?.tracking;
   if (!tracking) throw new Refused("Say which article it is, or describe a new one.");
   if (article?.proposed) throw new Refused("That article is only proposed; an admin accepts it first.");
-  const ours = item.code.kind === "m5";
+  const ours = item.code?.kind === "m5";
+  // no label (a "What is this?" item): nothing is bound; the site prints a label afterwards
+  if (!item.code) {
+    if (s.what === "device") {
+      if (tracking !== "serial") throw new Refused("A device is an article tracked unit by unit.");
+      return { what: "device", qty: 1, serial: s.serial, bind: "none", ...(k?.kind === "article" ? { articleId: k.id } : {}) };
+    }
+    if (tracking !== "bulk") throw new Refused("Parts in a box, or loose, are an article counted in bulk.");
+    const n = s.qty ?? item.qty ?? 1;
+    return s.what === "box"
+      ? { what: "box", qty: n, bind: "none", boxName: s.boxName ?? article?.name ?? s.article?.name, boxKind: s.boxKind ?? "box" }
+      : { what: "bulk", qty: n, bind: "none" };
+  }
   const known = k?.kind === "article" ? { articleId: k.id } : {};
   if (s.what === "device") {
     if (tracking !== "serial") throw new Refused("A device is an article tracked unit by unit.");

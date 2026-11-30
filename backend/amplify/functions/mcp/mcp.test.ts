@@ -129,8 +129,14 @@ function fakePort(orgs = [{ id: T1, name: "Example workshop", admin: true }]) {
         ordersAdd: { added: [{ id: "o-1", title: "Example switch", qty: 1, tenantId: T1, by: "x" }], skipped: 0 },
         articleRef: { id: "a-aaaaaaaaaa", supplierRefs: ["elv.de:100001"] },
         propose: [{ id: "a-bbbbbbbbbb", name: "Example board", status: "proposed" }],
+        intake: [{ id: "i-2222222222", status: "new", photos: [], at: "2026-11-30" }, { id: "i-3333333333", ask: true, status: "new", note: "Example black box", photos: [{ id: "p" }], at: "2026-11-30" }],
+        intakeGet: { item: { id: "i-3333333333", ask: true, tenantId: T1 }, photos: [{ id: "aaaaaaaaaaaa", url: "https://bucket.s3.example.amazonaws.com/x" }], article: null },
+        intakeDescribe: { id: "i-3333333333", suggestion: { what: "device" } },
       };
       return { [field]: JSON.stringify(answer[op] ?? null) } as never;
+    },
+    async image() {
+      return { data: "AAAA", mimeType: "image/jpeg" };
     },
   };
   return port;
@@ -144,7 +150,7 @@ const call = async (name: string, args: Record<string, unknown>, port = fakePort
 
 test("the tools write expected lines, proposals (articles, datasheets) and shop numbers only; none receives, accepts, checks in or deletes", () => {
   const writers = TOOLS.filter((t) => !t.annotations.readOnlyHint).map((t) => t.name);
-  assert.deepEqual(writers.sort(), ["add_order", "link_shop_number", "propose_articles", "propose_datasheet"]);
+  assert.deepEqual(writers.sort(), ["add_order", "identify_item", "link_shop_number", "propose_articles", "propose_datasheet"]);
   for (const t of toolList()) {
     assert.doesNotMatch(t.name, /receive|accept|check_in|checkin|delete|adjust|mint|retire/);
     assert.equal((t.inputSchema as { additionalProperties: boolean }).additionalProperties, false, t.name);
@@ -158,6 +164,7 @@ test("every operation a tool calls is one the materials function allows a chat, 
     ["orders", {}], ["check_order", order], ["add_order", order], ["link_shop_number", { articleId: "a-aaaaaaaaaa", ref: "elv.de:100001" }],
     ["propose_articles", { articles: [{ name: "Example board" }] }],
     ["propose_datasheet", { articleId: "a-aaaaaaaaaa", turtle: "[] a <https://maker-5.cloud/ontology#Datasheet> ." }],
+    ["whats_this", {}], ["look_at_item", { id: "i-3333333333" }], ["identify_item", { id: "i-3333333333", what: "device", article: { name: "Example adapter" } }],
   ] as [string, Record<string, unknown>][]) {
     const { port, out } = await call(name, args);
     assert.ok(!out.isError, `${name}: ${out.content[0].text}`);
@@ -236,4 +243,20 @@ test("maker5 setup hands over the skill's file and its download link", async () 
   const s = value.steps[0].skills[0];
   assert.equal(s.download, "https://stage.example.org/skills/maker5-supplier-mail.zip");
   assert.match(s.file.content, /^---\nname: maker5-supplier-mail/);
+});
+
+test("What is this? (ADR-0028): the asks come first, the photos come as pictures, identifying is a suggestion", async () => {
+  const list = await call("whats_this", {});
+  assert.deepEqual(list.value.map((x: { id: string }) => x.id), ["i-3333333333", "i-2222222222"]);
+  const look = await call("look_at_item", { id: "i-3333333333" });
+  assert.equal(look.out.content.length, 2);
+  assert.deepEqual(look.out.content[1], { type: "image", data: "AAAA", mimeType: "image/jpeg" });
+  assert.equal(look.value.item.tenantId, undefined, "no tenant id handed back");
+  const id = await call("identify_item", { id: "i-3333333333", what: "device", article: { name: "Example adapter", mpn: "000-0000000-0000003" } });
+  assert.ok(id.out.isError, "an order number is no part number");
+  const ok = await call("identify_item", { id: "i-3333333333", what: "device", articleId: "a-aaaaaaaaaa", sure: { articleId: "medium" } });
+  const c = ok.port.calls.find((x) => x.op === "intakeDescribe")!;
+  assert.deepEqual(c.args.suggestion, { what: "device", articleId: "a-aaaaaaaaaa", sure: { articleId: "medium" } });
+  assert.match(c.query, /^mutation /);
+  assert.ok((await call("look_at_item", { id: "nope" })).out.isError);
 });

@@ -16,7 +16,29 @@ import { useT } from "../lib/i18n";
 const message = (e: unknown) => (e instanceof Error ? e.message : String(e));
 const WHAT = ["device", "box", "bulk"] as const;
 type What = (typeof WHAT)[number];
-const mark = (x: m.IntakeItem) => (x.code.kind === "m5" ? `${m.markOf(x.family)} ${x.code.value}` : x.code.value);
+const mark = (x: m.IntakeItem) => (!x.code ? "?" : x.code.kind === "m5" ? `${m.markOf(x.family)} ${x.code.value}` : x.code.value);
+
+/** A place picked from the organisation's boxes, filtered as typed (a check-in without a scan). */
+function PlacePick({ tenantId, value, onChange, label }: { tenantId: string; value: string; onChange: (id: string, name: string) => void; label: string }) {
+  const { t } = useT();
+  const [places, setPlaces] = React.useState<m.Box[]>([]);
+  const [find, setFind] = React.useState("");
+  React.useEffect(() => { m.boxes(tenantId).then(setPlaces).catch(() => setPlaces([])); }, [tenantId]);
+  const shown = places.filter((b) => b.id === value || !find.trim()
+    || `${b.name} ${b.parentName ?? ""} ${t(`bx.kind.${b.kind}`)}`.toLowerCase().includes(find.trim().toLowerCase())).slice(0, 40);
+  return (
+    <>
+      <label className="mk-field">{label}
+        <input className="mk-input" type="search" value={find} placeholder={t("bx.search")} autoComplete="off" onChange={(e) => setFind(e.target.value)} />
+      </label>
+      <select className="mk-select" value={value} aria-label={label}
+        onChange={(e) => onChange(e.target.value, places.find((b) => b.id === e.target.value)?.name ?? "")}>
+        <option value="">{t("or.checkin.pick")}</option>
+        {shown.map((b) => <option key={b.id} value={b.id}>{b.name} · {t(`bx.kind.${b.kind}`)}{b.parentName ? ` · ${b.parentName}` : ""}</option>)}
+      </select>
+    </>
+  );
+}
 
 export function IntakeInbox({ tenantId, admin, onLabels }: { tenantId: string; admin: boolean; onLabels?: (items: LabelItem[], layout: Layout) => void }) {
   const { t } = useT();
@@ -36,7 +58,7 @@ export function IntakeInbox({ tenantId, admin, onLabels }: { tenantId: string; a
   return (
     <div className="mk-intakebox">
       <p className="mk-panel__hint">{t("ib.lead", { n: items.length })}{" "}
-        <a href="/scan/?mode=intake">{t("ib.scan")}</a></p>
+        <a href="/scan/?mode=intake">{t("ib.scan")}</a> · <a href="/scan/?mode=ask">{t("ask.title")}</a></p>
       {!admin && items.length > 0 && <p className="mk-muted">{t("ib.adminonly")}</p>}
       {error && <p className="mk-error" role="alert">{error}</p>}
       <ul className="mk-list mk-intakebox__list">
@@ -44,12 +66,13 @@ export function IntakeInbox({ tenantId, admin, onLabels }: { tenantId: string; a
           <li key={x.id} className={x.id === open ? "is-open" : ""}>
             <button type="button" className="mk-intakebox__row" onClick={() => setOpen(x.id === open ? "" : x.id)} aria-expanded={x.id === open}>
               <code className="mk-id">{mark(x)}</code>{" "}
+              {x.ask && <span className="mk-pill">{t("ask.pill")}</span>}{" "}
               <b>{x.known ? t("ib.known", { name: x.known.name ?? x.known.id })
-                : x.suggestion ? `${t(`ib.what.${x.suggestion.what}`)}: ${x.suggestion.article?.name ?? ""}` : t("ib.notYet")}</b>
-              <span className="mk-muted"> · {x.placeName}{x.note ? ` · ${x.note}` : ""}{x.qty ? ` · ${x.qty}` : ""}
+                : x.suggestion ? `${t(`ib.what.${x.suggestion.what}`)}: ${x.suggestion.article?.name ?? ""}` : t(x.ask ? "ask.notYet" : "ib.notYet")}</b>
+              <span className="mk-muted">{x.placeName ? ` · ${x.placeName}` : ""}{x.note ? ` · ${x.note}` : ""}{x.qty ? ` · ${x.qty}` : ""}
                 {x.photos.length ? ` · ${t("in.photos", { n: x.photos.length })}` : ""}</span>
             </button>
-            {x.id === open && <Item tenantId={tenantId} id={x.id} admin={admin} lines={lines} onDone={() => { setOpen(""); load(); }} />}
+            {x.id === open && <Item tenantId={tenantId} id={x.id} admin={admin} lines={lines} onLabels={onLabels} onDone={() => { setOpen(""); load(); }} />}
           </li>
         ))}
       </ul>
@@ -77,7 +100,9 @@ export function IntakeInbox({ tenantId, admin, onLabels }: { tenantId: string; a
   );
 }
 
-function Item({ tenantId, id, admin, lines, onDone }: { tenantId: string; id: string; admin: boolean; lines: m.OrderLine[]; onDone: () => void }) {
+function Item({ tenantId, id, admin, lines, onLabels, onDone }: {
+  tenantId: string; id: string; admin: boolean; lines: m.OrderLine[]; onLabels?: (items: LabelItem[], layout: Layout) => void; onDone: () => void;
+}) {
   const { t, lang } = useT();
   const [got, setGot] = React.useState<Awaited<ReturnType<typeof m.intakeGet>> | null>(null);
   const [what, setWhat] = React.useState<What | "">("");
@@ -89,6 +114,9 @@ function Item({ tenantId, id, admin, lines, onDone }: { tenantId: string; id: st
   const [busy, setBusy] = React.useState(false);
   const [error, setError] = React.useState("");
   const [done, setDone] = React.useState("");
+  // a "What is this?" item (ADR-0028): where it goes is said here, and a label follows
+  const [place, setPlace] = React.useState({ id: "", name: "" });
+  const [made, setMade] = React.useState<{ kind: "unit" | "box" | "article"; id: string; articleId?: string; title: string } | null>(null);
 
   React.useEffect(() => {
     m.intakeGet(tenantId, id).then((g) => {
@@ -134,15 +162,31 @@ function Item({ tenantId, id, admin, lines, onDone }: { tenantId: string; id: st
   const checkIn = () => {
     const s = suggestion();
     if (!x.known && !s) { setError(t("ib.sayWhat")); return; }
+    if (!x.placeId && !place.id) { setError(t("ask.wherePlace")); return; }
     void run(async () => {
-      const r = await m.intakeCheckIn(tenantId, id, s);
-      setDone(x.known ? t("ib.done.moved", { place: x.placeName ?? "" }) : t(`ib.done.${r.kind}`, { place: x.placeName ?? "" }));
+      const r = await m.intakeCheckIn(tenantId, id, s, x.placeId ? undefined : place.id);
+      const where = x.placeName ?? place.name;
+      setDone(x.known ? t("ib.done.moved", { place: where }) : t(`ib.done.${r.kind}`, { place: where }));
+      if (!x.code) setMade({ kind: r.kind, id: r.id, articleId: r.articleId, title: s?.article?.name ?? find });
     }, undefined);
   };
 
+  const labels = async () => {
+    if (!made || !onLabels) return;
+    setError("");
+    try {
+      const unit = made.kind === "unit";
+      const target = { kind: unit ? "unit" as const : "article" as const, id: unit ? made.id : made.articleId ?? made.id, title: made.title };
+      onLabels(await labelItems(tenantId, [target]), unit ? "smallbox" : "article");
+    } catch (e) { setError(message(e)); }
+  };
   if (done) return (
     <div className="mk-intakebox__item"><p role="status">{done}</p>
-      <button type="button" className="mk-button" onClick={onDone}>{t("ib.next")}</button></div>
+      <div className="mk-toolbar">
+        {made && onLabels && <button type="button" className="mk-button" onClick={() => void labels()}>{t("mt.labels")}</button>}
+        <button type="button" className={made ? "mk-button mk-button--ghost" : "mk-button"} onClick={onDone}>{t("ib.next")}</button>
+      </div>
+      {error && <p className="mk-error" role="alert">{error}</p>}</div>
   );
   return (
     <form className="mk-form mk-intakebox__item" onSubmit={(e) => { e.preventDefault(); checkIn(); }}>
@@ -151,6 +195,7 @@ function Item({ tenantId, id, admin, lines, onDone }: { tenantId: string; id: st
           {got.photos.map((p) => <a key={p.id} href={p.url} target="_blank" rel="noopener noreferrer"><img src={p.url} alt={t("ib.photo")} /></a>)}
         </div>
       )}
+      {x.ask && <p>{x.note ? <q>{x.note}</q> : null} <span className="mk-muted">{t("ask.askedBy", { by: x.by, at: x.at.slice(0, 10) })}</span></p>}
       {x.known ? <p>{t("ib.knownMove", { name: x.known.name ?? x.known.id, place: x.placeName ?? "" })}</p> : (
         <>
           {lines.length > 0 && (
@@ -204,6 +249,9 @@ function Item({ tenantId, id, admin, lines, onDone }: { tenantId: string; id: st
           {what === "box" && <label className="mk-field">{t("ib.boxName")}<input className="mk-input" maxLength={120} value={f.boxName} onChange={set("boxName")} /></label>}
           <label className="mk-field">{t("ib.note")}<input className="mk-input" maxLength={500} value={f.note} onChange={set("note")} /></label>
         </>
+      )}
+      {admin && !x.placeId && !x.known && (
+        <PlacePick tenantId={tenantId} value={place.id} label={t("ask.where")} onChange={(pid, name) => setPlace({ id: pid, name })} />
       )}
       {error && <p className="mk-error" role="alert">{error}</p>}
       <div className="mk-actions">

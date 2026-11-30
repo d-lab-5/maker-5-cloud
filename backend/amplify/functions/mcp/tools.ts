@@ -1,5 +1,5 @@
 import { CATEGORY_LIST } from "../materials-shared/categories.generated";
-import { WHAT } from "../materials-shared/intake";
+import { INTAKE as INTAKE_ID, WHAT } from "../materials-shared/intake";
 import { CURRENCIES, MAX_LINES } from "../materials-shared/orders";
 import { ARTICLE, MAX_PROPOSE, ORDER_NUMBER } from "../materials-shared/stock";
 import { SKILL_FILES } from "./skills.generated";
@@ -25,6 +25,13 @@ export interface Port {
   person(): Promise<{ email?: string; name?: string }>;
   /** The site, for links back: `https://maker5.cloud/`. */
   site: string;
+  /** An intake photo by its signed link, as base64 (ADR-0028); null when it can't be read. */
+  image?(url: string): Promise<{ data: string; mimeType: string } | null>;
+}
+
+/** A tool's answer that carries pictures for the model to look at, besides the JSON. */
+export class WithImages {
+  constructor(readonly value: unknown, readonly images: { data: string; mimeType: string }[]) {}
 }
 
 export class ToolRefused extends Error {}
@@ -406,6 +413,94 @@ export const TOOLS: Tool[] = [
     },
   },
   {
+    name: "whats_this",
+    title: "What is this? (the intake)",
+    description:
+      "What waits in the intake to be identified: things a person photographed with \"What is this?\" on the phone or " +
+      "the PC (ask: true), and labels scanned at the shelf. Each with its note, where it lies, how many photos, and a " +
+      "suggestion if someone said what it is already. Look at one with look_at_item.",
+    inputSchema: obj({ ...organisationArg }),
+    annotations: READ,
+    run: async (args, port) => {
+      const t = await organisationOf(args, port);
+      const rows = (await readOp<Record<string, unknown>[]>(port, "intake", { tenantId: t })) ?? [];
+      return rows
+        .sort((a, b) => Number(Boolean(b.ask)) - Number(Boolean(a.ask)))
+        .slice(0, 100)
+        .map((x) => ({
+          id: x.id, ask: Boolean(x.ask), status: x.status, note: x.note, qty: x.qty, place: x.placeName,
+          photos: Array.isArray(x.photos) ? x.photos.length : 0, at: x.at,
+          ...(x.known ? { known: x.known } : {}), ...(x.suggestion ? { suggestion: x.suggestion } : {}),
+        }));
+    },
+  },
+  {
+    name: "look_at_item",
+    title: "Look at an intake item",
+    description:
+      "One intake item with its photos, to identify it: what it is, its maker and part number, read off the rating " +
+      "plate or the markings. Also the article it may be already. Then compare with the stock (stock, article) and " +
+      "say what you see before identify_item.",
+    inputSchema: obj({ ...organisationArg, id: { type: "string", description: "The item, i-…" } }, ["id"]),
+    annotations: READ,
+    run: async (args, port) => {
+      const id = String(args.id ?? "");
+      if (!INTAKE_ID.test(id)) throw new ToolRefused("An intake item is named by its id, i-….");
+      const t = await organisationOf(args, port);
+      const got = await readOp<{ item: Record<string, unknown>; photos: { id: string; url: string }[]; article: unknown }>(port, "intakeGet", { tenantId: t, id });
+      const images: { data: string; mimeType: string }[] = [];
+      for (const p of (got.photos ?? []).slice(0, 6)) {
+        const img = port.image ? await port.image(p.url) : null;
+        if (img) images.push(img);
+      }
+      const { tenantId: _t, ...item } = got.item ?? {};
+      return new WithImages({ item, article: got.article, photos: images.length, link: `${port.site}materials/?w=${t}&tab=intake` }, images);
+    },
+  },
+  {
+    name: "identify_item",
+    title: "Say what an intake item is",
+    description:
+      "Only after the person saw what you found and said yes. Says what an intake item is, as a suggestion an admin " +
+      "checks and checks in on the site: nothing goes into the stock before. what: device (one unit, tracked by serial), " +
+      "box (a box or bag of parts) or bulk (loose parts). articleId when the stock has the article already (look it up " +
+      "first); else article {name, category, manufacturer, mpn, unit, note}. serial, qty, boxName as seen. sure: how sure " +
+      "you are, per field (high, medium, low). Never guess a maker or a part number you can't read.",
+    inputSchema: obj({
+      ...organisationArg,
+      id: { type: "string", description: "The item, i-…" },
+      what: { type: "string", enum: ["device", "box", "bulk"] },
+      articleId: { type: "string", description: "An article the stock has, a-…" },
+      article: obj({
+        name: { type: "string", maxLength: 200 }, category: { type: "string", maxLength: 60 },
+        manufacturer: { type: "string", maxLength: 120 }, mpn: { type: "string", maxLength: 80 },
+        unit: { type: "string", maxLength: 10 }, note: { type: "string", maxLength: 500 },
+      }),
+      serial: { type: "string", maxLength: 80 },
+      qty: { type: "integer", minimum: 1, maximum: 100000 },
+      boxName: { type: "string", maxLength: 120 },
+      sure: { type: "object", additionalProperties: { type: "string", enum: ["high", "medium", "low"] } },
+      note: { type: "string", maxLength: 500 },
+    }, ["id", "what"]),
+    annotations: { ...WRITE, idempotentHint: true },
+    run: async (args, port) => {
+      const id = String(args.id ?? "");
+      if (!INTAKE_ID.test(id)) throw new ToolRefused("An intake item is named by its id, i-….");
+      const articleId = args.articleId ? String(args.articleId) : undefined;
+      if (articleId && !ARTICLE.test(articleId)) throw new ToolRefused("An article is named by its id, a-….");
+      const raw = (args.article ?? {}) as Record<string, unknown>;
+      const mpn = text(raw.mpn, 80);
+      if (mpn && ORDER_NUMBER.test(mpn)) throw new ToolRefused(`${mpn} is an order number, not a part number.`);
+      const t = await organisationOf(args, port);
+      const suggestion = {
+        what: args.what, ...(articleId ? { articleId } : { article: raw }), serial: text(args.serial, 80),
+        qty: args.qty, boxName: text(args.boxName, 120), sure: args.sure, note: text(args.note, 500),
+      };
+      const got = await writeOp(port, "intakeDescribe", { tenantId: t, id, suggestion: JSON.parse(JSON.stringify(suggestion)) });
+      return { ...(got as object), next: "An admin checks it in on Materials → Intake, and says where it goes.", link: `${port.site}materials/?w=${t}&tab=intake` };
+    },
+  },
+  {
     name: "propose_datasheet",
     title: "Propose an article's datasheet",
     description:
@@ -480,12 +575,18 @@ export const toolList = () =>
   TOOLS.map(({ name, title, description, inputSchema, annotations }) => ({ name, title, description, inputSchema, annotations }));
 
 /** One `tools/call`, as MCP content: the answer as JSON text, or the refusal as an error result. */
-export async function callTool(name: string, args: Record<string, unknown>, port: Port) {
+/** MCP content: the answer as text, and pictures (look_at_item). */
+export type Content = { type: "text"; text: string } | { type: "image"; data: string; mimeType: string };
+
+export async function callTool(name: string, args: Record<string, unknown>, port: Port):
+  Promise<{ content: [{ type: "text"; text: string }, ...Content[]]; structuredContent?: unknown; isError?: boolean }> {
   const tool = TOOLS.find((t) => t.name === name);
   if (!tool) return { content: [{ type: "text", text: `No tool called ${name}.` }], isError: true };
   try {
-    const value = await tool.run(args ?? {}, port);
-    return { content: [{ type: "text", text: JSON.stringify(value, null, 1) }], structuredContent: { result: value } };
+    const got = await tool.run(args ?? {}, port);
+    const value = got instanceof WithImages ? got.value : got;
+    const images = got instanceof WithImages ? got.images.map((i): Content => ({ type: "image", data: i.data, mimeType: i.mimeType })) : [];
+    return { content: [{ type: "text", text: JSON.stringify(value, null, 1) }, ...images], structuredContent: { result: value } };
   } catch (err) {
     const message = err instanceof ToolRefused || err instanceof Error ? err.message : "That could not be done.";
     return { content: [{ type: "text", text: message }], isError: true };

@@ -35,7 +35,9 @@ const ADMIN_OPS = new Set(["saveArticle", "acceptArticle", "dropProposed", "dele
  * maker5-claude token asking for it is refused here, whatever the tools do.
  */
 export const CHAT_OPS = new Set(["workspaces", "articles", "article", "unit", "resolve", "boxes", "box", "orders",
-  "checkOrder", "ordersAdd", "propose", "articleRef", "proposeDatasheet"]);
+  "checkOrder", "ordersAdd", "propose", "articleRef", "proposeDatasheet",
+  // "What is this?" (ADR-0028): claude.ai looks at the intake and says what a thing is; a person checks it in
+  "intake", "intakeGet", "intakeDescribe"]);
 
 export const handler = async (event: AppSyncResolverEvent<Args>) => {
   const { groups, userPoolId, username } = claimsOf(event.identity);
@@ -121,7 +123,8 @@ export const handler = async (event: AppSyncResolverEvent<Args>) => {
       case "intakePhotoDone": return await st.intakePhotoDone(actor, t, String(a.id), String(a.photoId), String(a.type));
       case "intakeDescribe": return await st.intakeDescribe(actor, t, String(a.id), a.suggestion ?? {});
       case "intakeDrop": return await st.intakeDrop(actor, t, String(a.id));
-      case "intakeCheckIn": return await st.intakeCheckIn(actor, t, String(a.id), a.suggestion);
+      case "intakeCheckIn": return await st.intakeCheckIn(actor, t, String(a.id), a.suggestion, a.placeId);
+      case "intakeAsk": return await st.intakeAsk(actor, t, a);
       case "moveStock": return await st.moveStock(actor, t, String(a.articleId ?? ""), a);
       case "checkOut": return await st.checkOut(actor, t, String(a.boxId), a);
       case "addLink": return await st.addLink(actor, t, String(a.boxId), a.link ?? {});

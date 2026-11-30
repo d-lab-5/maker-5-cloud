@@ -1331,3 +1331,8 @@ a {
 /* An article's datasheet (ADR-0026): the Turtle editor */
 .mk-ttl { width: 100%; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.85rem; white-space: pre; }
 .mk-sheetdata .mk-table { margin-bottom: 0.75rem; }
+
+/* What is this? (ADR-0028): the photos taken, before they are sent */
+.mk-ask__photos { display: grid; grid-template-columns: repeat(auto-fill, minmax(6rem, 1fr)); gap: 0.5rem; }
+.mk-ask__photos figure { margin: 0; display: grid; gap: 0.25rem; justify-items: center; }
+.mk-ask__photos img { width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: var(--mk-radius, 6px); }

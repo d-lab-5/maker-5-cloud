@@ -32,7 +32,7 @@ import { checkOrder as checkLines, type CheckLine } from "./match";
 import { datasheetFields, readSheet } from "./datasheet";
 import { BadCode, codeKey, family as familyOf, labelUrl, mintOwn, normalise, type Code, type Family } from "./codes";
 import {
-  MAX_PHOTOS, articleOf, captureFields, photoFields, plan, suggestionFields, type IntakeItem, type Status, type Suggestion,
+  maxPhotos, articleOf, captureFields, photoFields, plan, suggestionFields, type IntakeItem, type Status, type Suggestion,
 } from "./intake";
 import {
   ARTICLE, BOX, MAX_FILE_BYTES, MAX_FILES, MAX_LINKS, LINK_KINDS, UNIT, Refused, UNIT_STEP, articleFields, boxFields, boxFits, boxable,
@@ -1338,7 +1338,7 @@ export async function intakeAdd(actor: Actor, tenantId: string, r: Record<string
     if (known.kind === "box" && known.id === place.id) throw new Refused("That is the place itself: scan what goes into it.");
   }
   // the same label scanned again while its item is open: the one item, at the new place
-  const open = (await intakeOf(tenantId)).find((x) => OPEN.includes(x.status) && x.code.kind === code.kind && x.code.value === code.value);
+  const open = (await intakeOf(tenantId)).find((x) => OPEN.includes(x.status) && x.code?.kind === code.kind && x.code?.value === code.value);
   const at = now();
   if (open) {
     const item = { ...open, placeId: place.id, placeName: place.name, note: f.note ?? open.note, qty: f.qty ?? open.qty, known, at };
@@ -1351,6 +1351,24 @@ export async function intakeAdd(actor: Actor, tenantId: string, r: Record<string
     ...(known ? { known } : {}),
   };
   await doc.send(new PutCommand({ TableName: T.intake(), Item: item, ConditionExpression: "attribute_not_exists(id)" }));
+  return item;
+}
+
+/**
+ * "What is this?" (ADR-0028): a thing nobody has named, on the phone or the
+ * PC: a note, maybe where it lies, then photos (intakePhoto). An agent, the
+ * edge's or claude.ai, identifies it (intakeDescribe); an admin checks it in
+ * and says where it goes. Anyone in the organisation asks.
+ */
+export async function intakeAsk(actor: Actor, tenantId: string, r: Record<string, unknown>) {
+  reads(actor, tenantId);
+  const place = r.placeId ? await mustBox(tenantId, String(r.placeId)) : undefined;
+  const f = captureFields(r);
+  const item: IntakeItem = {
+    tenantId, id: mintId("i"), ask: true, family: familyOf(r.family === "dhc" ? "dhc" : undefined),
+    ...(place ? { placeId: place.id, placeName: place.name } : {}), ...f, photos: [], status: "new", at: now(), by: actor.by,
+  };
+  await doc.send(new PutCommand({ TableName: T.intake(), Item: JSON.parse(JSON.stringify(item)), ConditionExpression: "attribute_not_exists(id)" }));
   return item;
 }
 
@@ -1378,7 +1396,7 @@ export async function intakePhoto(actor: Actor, tenantId: string, id: string, f:
   reads(actor, tenantId);
   const item = await mustIntake(tenantId, id);
   if (!OPEN.includes(item.status)) throw new Refused("This item is closed.");
-  if ((item.photos ?? []).length >= MAX_PHOTOS) throw new Refused(`An item keeps at most ${MAX_PHOTOS} photos.`);
+  if ((item.photos ?? []).length >= maxPhotos(item)) throw new Refused(`An item keeps at most ${maxPhotos(item)} photos.`);
   const { type, size } = photoFields(f);
   const photoId = randomBytes(6).toString("hex");
   const url = await getSignedUrl(s3, new PutObjectCommand({
@@ -1389,7 +1407,8 @@ export async function intakePhoto(actor: Actor, tenantId: string, id: string, f:
 
 export async function intakePhotoDone(actor: Actor, tenantId: string, id: string, photoId: string, type: string) {
   reads(actor, tenantId);
-  await mustIntake(tenantId, id);
+  const item = await mustIntake(tenantId, id);
+  const max = maxPhotos(item);
   if (!/^[0-9a-f]{12}$/.test(photoId)) throw new Refused("No such upload.");
   let size = 0;
   try {
@@ -1402,10 +1421,10 @@ export async function intakePhotoDone(actor: Actor, tenantId: string, id: string
       UpdateExpression: "SET photos = list_append(if_not_exists(photos, :none), :one)",
       ConditionExpression: "(attribute_not_exists(photos) OR size(photos) < :max) AND #s IN (:n, :d)",
       ExpressionAttributeNames: { "#s": "status" },
-      ExpressionAttributeValues: { ":none": [], ":one": [photo], ":max": MAX_PHOTOS, ":n": "new", ":d": "described" },
+      ExpressionAttributeValues: { ":none": [], ":one": [photo], ":max": max, ":n": "new", ":d": "described" },
     }));
   } catch (e) {
-    if ((e as { name?: string }).name === "ConditionalCheckFailedException") throw new Refused(`An item keeps at most ${MAX_PHOTOS} photos.`);
+    if ((e as { name?: string }).name === "ConditionalCheckFailedException") throw new Refused(`An item keeps at most ${max} photos.`);
     throw e;
   }
   return photo;
@@ -1454,9 +1473,12 @@ export async function intakeDrop(actor: Actor, tenantId: string, id: string) {
   * Only the organisation's admins check in (with two-step sign-in, asked by the
  * caller): anyone captures, describes and drops.
  */
-export async function intakeCheckIn(actor: Actor, tenantId: string, id: string, edits?: Record<string, unknown>) {
+export async function intakeCheckIn(actor: Actor, tenantId: string, id: string, edits?: Record<string, unknown>, placeId?: unknown) {
   administers(actor, tenantId);        // it makes articles and receives stock: an admin's, as on the site
-  const item = await mustIntake(tenantId, id);
+  const row = await mustIntake(tenantId, id);
+  // where it goes, said at check-in: a "What is this?" item (ADR-0028) may have no place yet
+  const there = placeId ? await mustBox(tenantId, String(placeId)) : undefined;
+  const item: IntakeItem = there ? { ...row, placeId: there.id, placeName: there.name } : row;
   const s: Suggestion | undefined = edits ? suggestionFields(await withLine(tenantId, edits), item) : item.suggestion;
   const line = s?.orderLineId && !item.known ? await mustOrderLine(tenantId, s.orderLineId) : undefined;
   const articleId = articleOf(item, s);
@@ -1466,9 +1488,10 @@ export async function intakeCheckIn(actor: Actor, tenantId: string, id: string, 
   const at = now();
   const close = (done: IntakeItem["done"]) => ({ Update: {
     TableName: T.intake(), Key: { tenantId, id },
-    UpdateExpression: "SET #s = :c, done = :done" + (s ? ", suggestion = :sg" : ""),
+    UpdateExpression: "SET #s = :c, done = :done" + (s ? ", suggestion = :sg" : "") + (there ? ", placeId = :pl, placeName = :pn" : ""),
     ConditionExpression: "#s IN (:n, :d)", ExpressionAttributeNames: { "#s": "status" },
-    ExpressionAttributeValues: { ":c": "checked-in", ":done": done, ":n": "new", ":d": "described", ...(s ? { ":sg": JSON.parse(JSON.stringify(s)) } : {}) },
+    ExpressionAttributeValues: { ":c": "checked-in", ":done": done, ":n": "new", ":d": "described", ...(s ? { ":sg": JSON.parse(JSON.stringify(s)) } : {}),
+      ...(there ? { ":pl": there.id, ":pn": there.name } : {}) },
   } });
 
   if (p.what === "move" && p.move) {
@@ -1491,7 +1514,7 @@ export async function intakeCheckIn(actor: Actor, tenantId: string, id: string, 
   if (p.what === "device") {
     const uid = mintId("u");
     tx.push({ Put: { TableName: T.units(), ConditionExpression: "attribute_not_exists(id)", Item: JSON.parse(JSON.stringify({
-      tenantId, id: uid, articleId: aid, state: "in-stock", serial: p.serial ?? (item.code as { serial?: string }).serial,
+      tenantId, id: uid, articleId: aid, state: "in-stock", serial: p.serial ?? (item.code as { serial?: string } | undefined)?.serial,
       boxId: place.id, createdAt: at })) } });
     tx.push(log({ kind: "receive", unitId: uid, qty: 1 }), log({ kind: "boxin", unitId: uid, boxId: place.id, qty: 1 }));
     done = { kind: "unit", id: uid, articleId: aid, at, by: actor.by };
@@ -1516,7 +1539,7 @@ export async function intakeCheckIn(actor: Actor, tenantId: string, id: string, 
     tx.push(log({ kind: "receive", qty: q }), log({ kind: "boxin", boxId: place.id, qty: q }));
     done = { kind: "article", id: aid, articleId: aid, at, by: actor.by };
   }
-  if (p.bind !== "none") {
+  if (p.bind !== "none" && item.code) {
     const target = p.bind === "article" ? aid : done.id;
     const code = item.code as Code;
     const pk = codeKey(code, tenantId);
