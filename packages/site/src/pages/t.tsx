@@ -180,6 +180,14 @@ function UnitCard({ tenantId, id }: { tenantId: string; id: string }) {
           {admin && <button type="button" className="mk-button mk-button--ghost" onClick={() => {
             setV1(u.serial ?? ""); setV2(u.name ?? ""); setForm(form === "edit" ? "" : "edit");
           }}>{t("mt.edit")}</button>}
+          {admin && <button type="button" className="mk-button mk-button--ghost mk-button--danger" onClick={() => {
+            const what = [u.name || d.article?.name, u.serial].filter(Boolean).join(" · ");
+            if (!window.confirm(t("un.delete.ask", { name: what || u.id }))) return;
+            void run(async () => {
+              await m.deleteUnit(tenantId, id);
+              window.location.assign(`/materials/?w=${encodeURIComponent(tenantId)}&a=${u.articleId}`);
+            }, t("un.deleted"));
+          }}>{t("un.delete")}</button>}
           {own && hasNfc() && (
             <button type="button" className="mk-button mk-button--ghost" onClick={() => {
               const lock = window.confirm(t("un.nfc.lock"));

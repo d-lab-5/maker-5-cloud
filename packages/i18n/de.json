@@ -752,5 +752,8 @@
   "tp.none": "Nichts gefunden. Scanne stattdessen sein Etikett.",
   "tp.hintMove": "Wohin kommt es? Scanne das Etikett der Kiste, des Regals oder Geräts, oder suche es unten.",
   "tp.hintInstall": "In welches Gerät kommt es? Scanne sein Etikett, oder suche es unten.",
-  "un.movedTo": "Nach {name} gebracht."
+  "un.movedTo": "Nach {name} gebracht.",
+  "un.delete": "Dieses Gerät löschen",
+  "un.delete.ask": "{name} löschen? Für ein Gerät, das versehentlich erfasst wurde, z. B. unter dem falschen Artikel. Sein Etikett wird frei und kann dem richtigen zugeordnet werden. Das lässt sich nicht rückgängig machen.",
+  "un.deleted": "Gelöscht."
 }
