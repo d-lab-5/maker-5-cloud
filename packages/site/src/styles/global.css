@@ -1369,3 +1369,10 @@ button.mk-conn__card { cursor: pointer; }
 .mk-target { display: grid; gap: var(--space-2, 0.5rem); }
 .mk-boxlist__row--wrap { flex-wrap: wrap; }
 .mk-boxlist__row--wrap > .mk-boxlist { flex-basis: 100%; margin-left: 1rem; }
+
+/* The unit card: compact facts first, then one row of actions. */
+.mk-dots > * + *::before { content: " · "; color: var(--mk-text-muted); }
+.mk-unitcard .mk-facts { gap: 0.15rem 0.75rem; margin: 0.5rem 0; }
+.mk-unitcard h1 { margin-bottom: 0.2rem; }
+.mk-unitcard .mk-actions { gap: 0.35rem; margin-top: 0.75rem; }
+.mk-unitcard .mk-actions .mk-button { padding: 0.3rem 0.65rem; }

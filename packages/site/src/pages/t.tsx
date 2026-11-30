@@ -11,6 +11,7 @@ import { Back } from "../components/Back";
 import { Pictures } from "../components/Pictures";
 import { LabelSheet, type LabelItem, type Layout } from "../components/Labels";
 import * as m from "../lib/materials";
+import { takeOut } from "../lib/things";
 import { listSpaces, type Space } from "../lib/data";
 import { useT } from "../lib/i18n";
 import { categoryName } from "@dlab5/maker-5-core";
@@ -18,8 +19,9 @@ import { categoryName } from "@dlab5/maker-5-core";
 /**
  * The card a code opens (ADR-0009 in maker-5-shared): a label's QR, an NFC
  * tag, or a code typed on /scan/. Phone first. It shows what the code points
- * at, and the steps one does on the bench: move it, put it into another unit,
- * note the firmware written to it, take it for a product or give it back.
+ * at, first what it is and where (its article's numbers, its links, its
+ * codes), then the steps one does on the bench: put it in, take it out, link
+ * it, label it, note its firmware, take it for a product or give it back.
  *
  *   /t/K7Q2M9  /T/K7Q2M9  /t/?c=<any code>     resolve a code
  *   /t/?w=<workspace>&u=<unit>                 a unit, from the stock page
@@ -108,7 +110,7 @@ function UnitCard({ tenantId, id }: { tenantId: string; id: string }) {
   const [d, setD] = React.useState<Awaited<ReturnType<typeof m.unit>> | null>(null);
   const [error, setError] = React.useState<string | null>(null);
   const [ok, setOk] = React.useState<string | null>(null);
-  const [form, setForm] = React.useState<"" | "move" | "install" | "link" | "flash" | "alias" | "edit">("");
+  const [form, setForm] = React.useState<"" | "move" | "link" | "label" | "flash" | "alias" | "edit">("");
   const [rel, setRel] = React.useState<m.LinkRel>("powers");
   const [admin, setAdmin] = React.useState(false);
   const [labels, setLabels] = React.useState<{ items: LabelItem[]; layout: Layout } | null>(null);
@@ -141,63 +143,86 @@ function UnitCard({ tenantId, id }: { tenantId: string; id: string }) {
 
   /** Move: into a box (checked in there) or into a unit (installed), scanned or picked. */
   const moveTo = (x: Target) => (x.kind === "box" ? m.checkIn(tenantId, x.id, { unitId: id }) : m.changeUnit(tenantId, id, { parentId: x.id }));
+  const name = u.name || d.article?.name || u.articleId;
+  const a = d.article;
+  // the article's numbers: the maker's part number, the shops' numbers, the datasheet
+  const numbers = a ? [
+    a.manufacturer || a.mpn ? <span key="mpn">{[a.manufacturer, a.mpn].filter(Boolean).join(" ")}</span> : null,
+    ...(a.supplierRefs ?? []).map((r) => { const l = m.shopLink(r); return l.href
+      ? <a key={r} href={l.href} target="_blank" rel="noreferrer">{l.label}</a> : <span key={r}>{l.label}</span>; }),
+    a.datasheet ? <a key="ds" href={a.datasheet} target="_blank" rel="noreferrer">{t("un.datasheet")}</a> : null,
+  ].filter(Boolean) : [];
+  const live = u.state !== "retired";
+  const toggle = (f: typeof form) => () => { setError(null); setOk(null); setForm(form === f ? "" : f); };
 
   return (
-    <div className="mk-card">
-      <Back parent={`/materials/?w=${encodeURIComponent(tenantId)}&a=${u.articleId}`} label={d.article?.name ?? t("nav.back")} />
+    <div className="mk-card mk-unitcard">
+      <Back parent={`/materials/?w=${encodeURIComponent(tenantId)}&a=${u.articleId}`} label={a?.name ?? t("nav.back")} />
       {labels && <LabelSheet tenantId={tenantId} items={labels.items} layout={labels.layout} onClose={() => setLabels(null)} />}
-      <p className="mk-muted">{d.article ? `${categoryName(d.article.category, lang, true)} · ` : ""}{own ? <code className="mk-id">{own}</code> : null}</p>
-      <h1>{u.name || d.article?.name || u.articleId}</h1>
-      {u.name && d.article && <p className="mk-muted">{d.article.name}</p>}
-      {u.serial && <p>{t("un.serial")}: <strong>{u.serial}</strong></p>}
+      <p className="mk-muted">{a ? categoryName(a.category, lang, true) : ""}{a && own ? " · " : ""}{own ? <code className="mk-id">{own}</code> : null}</p>
+      <h1>{name}</h1>
+
+      {/* first what it is and where, then what can be done */}
       <dl className="mk-facts">
+        {u.name && a && <><dt>{t("mt.article")}</dt><dd><a href={`/materials/?w=${encodeURIComponent(tenantId)}&a=${a.id}`}>{a.name}</a></dd></>}
+        {numbers.length > 0 && <><dt>{t("un.numbers")}</dt><dd className="mk-dots">{numbers}</dd></>}
+        {u.serial && <><dt>{t("un.serial")}</dt><dd><strong>{u.serial}</strong></dd></>}
         <dt>{t("un.state")}</dt><dd>{t(`state.${u.state}`)}{d.space ? <> · <a href={`/w/${d.space.id}/materials/`}>{d.space.name}</a></> : null}</dd>
         <dt>{t("mt.f.location")}</dt><dd>{d.path?.length ? (
           // where it is through what it sits in (ADR-0027): the PC, its box, the drawer, the cabinet
           d.path.map((x, i) => <React.Fragment key={x.id}>{i > 0 && " · "}
             <a href={x.kind === "unit" ? m.unitHref(tenantId, x.id) : m.boxHref(tenantId, x.id)}>{x.name}</a></React.Fragment>)
-        ) : d.box ? <>{t("bx.inbox")} <a href={m.boxHref(tenantId, d.box.id)}>{d.box.name}</a></>
-          : u.holder ? t("bx.with", { name: u.holder.by }) : u.location ?? "—"}</dd>
-        <dt>{t("un.inside")}</dt><dd>{d.parent ? <a href={m.unitHref(tenantId, d.parent.id)}>{d.parent.articleName ?? d.parent.id}{d.parent.serial ? ` · ${d.parent.serial}` : ""}</a> : "—"}</dd>
-        <dt>{t("un.holds")}</dt><dd>{d.children.length ? d.children.map((c) => (
+        ) : d.parent ? <a href={m.unitHref(tenantId, d.parent.id)}>{d.parent.articleName ?? d.parent.id}</a>
+          : d.box ? <a href={m.boxHref(tenantId, d.box.id)}>{d.box.name}</a>
+            : u.holder ? t("bx.with", { name: u.holder.by }) : u.location ?? "—"}</dd>
+        {d.children.length > 0 && <><dt>{t("un.holds")}</dt><dd>{d.children.map((c) => (
           <a key={c.id} href={m.unitHref(tenantId, c.id)} className="mk-chip">{c.articleName ?? c.id}{c.firmware ? ` · ${c.firmware.name} ${c.firmware.version}` : ""}</a>
-        )) : "—"}</dd>
+        ))}</dd></>}
         {(d.links?.length || d.linkedBy?.length) ? <>
           <dt>{t("lk.links")}</dt><dd>
             {(d.links ?? []).map((l) => <a key={`t${l.rel}${l.to.id}`} href={m.unitHref(tenantId, l.to.id)} className="mk-chip">{t(`lk.rel.${l.rel}`)} {l.to.name ?? l.to.id}</a>)}
             {(d.linkedBy ?? []).map((l) => <a key={`f${l.rel}${l.from.id}`} href={m.unitHref(tenantId, l.from.id)} className="mk-chip">{t(`lk.by.${l.rel}`)} {l.from.name ?? l.from.id}</a>)}
           </dd></> : null}
-        <dt>{t("un.firmware")}</dt><dd>{u.firmware ? <>{u.firmware.name} <strong>{u.firmware.version}</strong> <span className="mk-muted">· {date(u.firmware.at, true)} · {u.firmware.by}</span></> : "—"}</dd>
+        {u.firmware && <><dt>{t("un.firmware")}</dt><dd>{u.firmware.name} <strong>{u.firmware.version}</strong> <span className="mk-muted">· {date(u.firmware.at, true)} · {u.firmware.by}</span></dd></>}
+        {d.codes.length > 0 && <><dt>{t("mt.codes")}</dt><dd>{d.codes.map((c) => <code key={c.pk} className="mk-id">{c.kind === "m5" ? c.value : `${c.kind}:${c.value}`}</code>)}</dd></>}
       </dl>
+      {d.pictures.length === 0 && d.articlePictures.length > 0 && (
+        <div className="mk-pics__grid">{d.articlePictures.map((p) => <img key={p.id} src={p.url} alt={t("pic.alt")} loading="lazy" />)}</div>
+      )}
+      <Pictures tenantId={tenantId} ownerId={u.id} pictures={d.pictures} onChanged={load} title={t("pic.unit")} />
 
-      {u.state !== "retired" && (
+      {live && (
         <div className="mk-actions">
           {/* one way in: a cabinet, a shelf, a box or a device (installed) */}
-          <button type="button" className="mk-button mk-button--ghost" onClick={() => setForm(form === "move" ? "" : "move")}>{t("un.install")}</button>
-          {u.parentId && <button type="button" className="mk-button mk-button--ghost" onClick={() => setForm(form === "install" ? "" : "install")}>{t("un.takeout")}</button>}
-          <button type="button" className="mk-button mk-button--ghost" onClick={() => setForm(form === "link" ? "" : "link")}>{t("sc.link")}</button>
-          <button type="button" className="mk-button mk-button--ghost" onClick={() => setForm(form === "flash" ? "" : "flash")}>{t("un.flash")}</button>
-          <button type="button" className="mk-button mk-button--ghost" onClick={() => setForm(form === "alias" ? "" : "alias")}>{t("un.alias")}</button>
-          {admin && <button type="button" className="mk-button mk-button--ghost" onClick={() => {
-            setV1(u.serial ?? ""); setV2(u.name ?? ""); setForm(form === "edit" ? "" : "edit");
-          }}>{t("mt.edit")}</button>}
-          {admin && <button type="button" className="mk-button mk-button--ghost mk-button--danger" onClick={() => {
-            const what = [u.name || d.article?.name, u.serial].filter(Boolean).join(" · ");
-            if (!window.confirm(t("un.delete.ask", { name: what || u.id }))) return;
-            void run(async () => {
-              await m.deleteUnit(tenantId, id);
-              window.location.assign(`/materials/?w=${encodeURIComponent(tenantId)}&a=${u.articleId}`);
-            }, t("un.deleted"));
-          }}>{t("un.delete")}</button>}
+          <button type="button" className="mk-button mk-button--ghost" onClick={toggle("move")}>{t("un.install")}</button>
+          {(u.parentId || u.boxId) && <button type="button" className="mk-button mk-button--ghost" onClick={() => void run(
+            () => takeOut({ kind: "unit", tenantId, id, name, where: "", was: { boxId: u.boxId, parentId: u.parentId } }, t), t("un.takenout"))}>{t("un.takeout")}</button>}
+          <button type="button" className="mk-button mk-button--ghost" onClick={toggle("link")}>{t("sc.link")}</button>
+          <button type="button" className="mk-button mk-button--ghost" onClick={toggle("label")}>{t("un.label")}</button>
+          <button type="button" className="mk-button mk-button--ghost" onClick={toggle("flash")}>{t("un.flash")}</button>
+          <button type="button" className="mk-button mk-button--ghost" onClick={toggle("alias")}>{t("un.alias")}</button>
           {own && hasNfc() && (
             <button type="button" className="mk-button mk-button--ghost" onClick={() => {
               const lock = window.confirm(t("un.nfc.lock"));
               void run(() => writeTag(m.labelUrl(own).toLowerCase(), lock), t("un.nfc.done"));
             }}>{t("un.nfc")}</button>
           )}
+          {admin && <button type="button" className="mk-button mk-button--ghost" onClick={() => {
+            setV1(u.serial ?? ""); setV2(u.name ?? ""); toggle("edit")();
+          }}>{t("mt.edit")}</button>}
+          {admin && <button type="button" className="mk-button mk-button--ghost mk-button--danger" onClick={() => {
+            const what = [u.name || a?.name, u.serial].filter(Boolean).join(" · ");
+            if (!window.confirm(t("un.delete.ask", { name: what || u.id }))) return;
+            void run(async () => {
+              await m.deleteUnit(tenantId, id);
+              window.location.assign(`/materials/?w=${encodeURIComponent(tenantId)}&a=${u.articleId}`);
+            }, t("un.deleted"));
+          }}>{t("un.delete")}</button>}
         </div>
       )}
-      {u.state !== "retired" && (
+      {ok && <p className="mk-ok" role="status">{ok}</p>}
+      {error && <p className="mk-error" role="alert">{error}</p>}
+      {form === "label" && (
         <div className="mk-actions">
           <button type="button" className="mk-button mk-button--ghost" onClick={() => void label("smallbox")}>{t("mt.lb.small")}</button>
           <button type="button" className="mk-button mk-button--ghost" onClick={() => void label("article")}>{t("mt.lb.large")}</button>
@@ -207,7 +232,7 @@ function UnitCard({ tenantId, id }: { tenantId: string; id: string }) {
       {form === "edit" && (
         <form className="mk-form" onSubmit={(e) => { e.preventDefault(); void run(() => m.changeUnit(tenantId, id, { serial: v1, name: v2 }), t("un.edited")); }}>
           <label>{t("un.serial")}<input className="mk-input" autoFocus value={v1} onChange={(e) => setV1(e.target.value)} /></label>
-          <label>{t("un.name")}<input className="mk-input" placeholder={d.article?.name} value={v2} onChange={(e) => setV2(e.target.value)} /></label>
+          <label>{t("un.name")}<input className="mk-input" placeholder={a?.name} value={v2} onChange={(e) => setV2(e.target.value)} /></label>
           <span>
             <button type="submit" className="mk-button">{t("mt.save")}</button>{" "}
             <button type="button" className="mk-button mk-button--ghost" onClick={() => setForm("")}>{t("mt.cancel")}</button>
@@ -219,12 +244,6 @@ function UnitCard({ tenantId, id }: { tenantId: string; id: string }) {
         <p className="mk-panel__hint">{t("tp.hintMove")}</p>
         <TargetPicker tenantId={tenantId} kinds={["box", "unit"]} skip={id} onPick={(x) => run(() => moveTo(x), t("un.movedTo", { name: x.name }))} />
       </>)}
-      {form === "install" && (u.parentId ? (
-        <form className="mk-form" onSubmit={(e) => { e.preventDefault(); void run(() => m.changeUnit(tenantId, id, { parentId: null }), t("un.takenout")); }}>
-          <p>{t("un.takeout.hint", { name: d.parent?.articleName ?? "" })}</p>
-          <button type="submit" className="mk-button">{t("un.takeout")}</button>
-        </form>
-      ) : null)}
       {form === "link" && (<>
         <div className="mk-seg" role="radiogroup" aria-label={t("lk.how")}>
           {m.LINK_RELS.map((r) => (
@@ -255,14 +274,7 @@ function UnitCard({ tenantId, id }: { tenantId: string; id: string }) {
       {form && form !== "edit" && (
         <p><button type="button" className="mk-button mk-button--ghost" onClick={() => { setForm(""); setV1(""); setV2(""); }}>{t("mt.cancel")}</button></p>
       )}
-      {d.article && u.state !== "retired" && <TakeForProduct tenantId={tenantId} article={d.article} unit={u} onDone={load} />}
-      {ok && <p className="mk-ok" role="status">{ok}</p>}
-      {error && <p className="mk-error" role="alert">{error}</p>}
-      {d.codes.length > 0 && <p className="mk-muted">{t("mt.codes")}: {d.codes.map((c) => <code key={c.pk} className="mk-id">{c.kind === "m5" ? c.value : `${c.kind}:${c.value}`}</code>)}</p>}
-      <Pictures tenantId={tenantId} ownerId={u.id} pictures={d.pictures} onChanged={load} title={t("pic.unit")} />
-      {d.pictures.length === 0 && d.articlePictures.length > 0 && (
-        <div className="mk-pics__grid">{d.articlePictures.map((p) => <img key={p.id} src={p.url} alt={t("pic.alt")} loading="lazy" />)}</div>
-      )}
+      {a && live && <TakeForProduct tenantId={tenantId} article={a} unit={u} onDone={load} />}
       <History movements={d.movements} />
     </div>
   );

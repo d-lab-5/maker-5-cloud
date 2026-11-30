@@ -4,6 +4,7 @@ import { Shell } from "../components/Shell";
 import { CameraScanner, NfcReader } from "../components/Scanner";
 import { Intake } from "../components/Intake";
 import { Nest } from "../components/Nest";
+import { TakeOut } from "../components/TakeOut";
 import { LinkTo } from "../components/LinkTo";
 import { Ask } from "../components/Ask";
 import { PhoneHandoff, useComputer } from "../components/PhoneHandoff";
@@ -16,7 +17,8 @@ import { useT } from "../lib/i18n";
  * opens the card for it (/t/), which also offers to bind a code nobody
  * knows yet. A code can be typed, too: a scanner gun types and ends with Enter.
  *
- * Put in (?mode=nest, ADR-0027): a thing, then where it goes; moved at once.
+ * Put in (?mode=nest, ADR-0027): the place first, then thing after thing into
+ * it, until Stop. Take out (?mode=out): thing after thing out of what it is in.
  *
  * Intake (?mode=intake, ADR-0022): the shelf or box first, then label after
  * label into it, each with a photo and a note if wanted, for the edge's agent
@@ -32,11 +34,11 @@ import { useT } from "../lib/i18n";
 const ScanPage: React.FC = () => {
   const { t } = useT();
   const [typed, setTyped] = React.useState("");
-  type Mode = "look" | "nest" | "link" | "intake" | "ask";
+  type Mode = "look" | "nest" | "out" | "link" | "intake" | "ask";
   const [mode, setMode] = React.useState<Mode>("look");
   React.useEffect(() => {
     const v = new URLSearchParams(window.location.search).get("mode");
-    if (v === "intake" || v === "nest" || v === "link" || v === "ask") setMode(v);
+    if (v === "intake" || v === "nest" || v === "out" || v === "link" || v === "ask") setMode(v);
   }, []);
   const choose = (x: Mode) => {
     setMode(x);
@@ -51,6 +53,7 @@ const ScanPage: React.FC = () => {
         <div className="mk-seg" role="tablist">
           <button type="button" role="tab" aria-selected={mode === "look"} className={`mk-seg__option${mode === "look" ? " mk-seg__option--on" : ""}`} onClick={() => choose("look")}>{t("sc.look")}</button>
           <button type="button" role="tab" aria-selected={mode === "nest"} className={`mk-seg__option${mode === "nest" ? " mk-seg__option--on" : ""}`} onClick={() => choose("nest")}>{t("sc.nest")}</button>
+          <button type="button" role="tab" aria-selected={mode === "out"} className={`mk-seg__option${mode === "out" ? " mk-seg__option--on" : ""}`} onClick={() => choose("out")}>{t("un.takeout")}</button>
           <button type="button" role="tab" aria-selected={mode === "link"} className={`mk-seg__option${mode === "link" ? " mk-seg__option--on" : ""}`} onClick={() => choose("link")}>{t("sc.link")}</button>
           <button type="button" role="tab" aria-selected={mode === "ask"} className={`mk-seg__option${mode === "ask" ? " mk-seg__option--on" : ""}`} onClick={() => choose("ask")}>{t("ask.tab")}</button>
           <button type="button" role="tab" aria-selected={mode === "intake"} className={`mk-seg__option${mode === "intake" ? " mk-seg__option--on" : ""}`} onClick={() => choose("intake")}>{t("sc.intake")}</button>
@@ -59,7 +62,7 @@ const ScanPage: React.FC = () => {
       {computer && mode !== "ask" && <PhoneHandoff key={mode} path={mode === "look" ? "/scan/" : `/scan/?mode=${mode}`} />}
       {mode === "ask" ? <Ask /> : computer && !here ? (
         <button type="button" className="mk-button mk-button--ghost" onClick={() => setHere(true)}>{t("ph.here")}</button>
-      ) : mode === "intake" ? <Intake /> : mode === "nest" ? <Nest /> : mode === "link" ? <LinkTo /> : <div className="mk-card">
+      ) : mode === "intake" ? <Intake /> : mode === "nest" ? <Nest /> : mode === "out" ? <TakeOut /> : mode === "link" ? <LinkTo /> : <div className="mk-card">
         <p className="mk-panel__hint">{t("sc.hint")}</p>
         <CameraScanner onFound={(raw) => open(raw)} />
         <NfcReader onFound={(raw) => open(raw)} />
