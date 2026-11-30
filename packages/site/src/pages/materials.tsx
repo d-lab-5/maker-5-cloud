@@ -583,7 +583,7 @@ function ArticlePanel({ tenantId, id, admin, onChanged, onDeleted, onClose, onLa
                   <td>{d.unitPictures?.[u.id]?.[0] && <img className="mk-thumb" src={d.unitPictures[u.id][0].url} alt="" loading="lazy" />}
                     <a href={m.unitHref(tenantId, u.id)}>{u.serial || u.id}</a>{u.parentId && <span className="mk-muted"> · {t("un.inside")}</span>}</td>
                   <td>{t(`state.${u.state}`)}</td>
-                  <td>{u.location ?? "—"}</td>
+                  <td>{u.place ?? u.location ?? "—"}</td>
                   <td>{u.firmware ? `${u.firmware.name} ${u.firmware.version}` : "—"}</td>
                 </tr>
               ))}

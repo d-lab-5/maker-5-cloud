@@ -115,6 +115,7 @@ export const handler = async (event: AppSyncResolverEvent<Args>) => {
       case "intakeDescribe": return await st.intakeDescribe(actor, t, String(a.id), a.suggestion ?? {});
       case "intakeDrop": return await st.intakeDrop(actor, t, String(a.id));
       case "intakeCheckIn": return await st.intakeCheckIn(actor, t, String(a.id), a.suggestion);
+      case "moveStock": return await st.moveStock(actor, t, String(a.articleId ?? ""), a);
       case "checkOut": return await st.checkOut(actor, t, String(a.boxId), a);
       case "addLink": return await st.addLink(actor, t, String(a.boxId), a.link ?? {});
       case "removeLink": return await st.removeLink(actor, t, String(a.boxId), String(a.linkId));

@@ -35,7 +35,7 @@ import {
 } from "./intake";
 import {
   ARTICLE, BOX, MAX_FILE_BYTES, MAX_FILES, MAX_LINKS, LINK_KINDS, UNIT, Refused, UNIT_STEP, articleFields, boxFields, boxFits, boxable,
-  batchNames, supplierRefs, SUPPLIER_REF, counts, fileName, linkFields, mintId, qty, wouldLoop, accepted, deletable, proposalFields, MAX_PROPOSED, MAX_BOX_DEPTH,
+  batchNames, supplierRefs, SUPPLIER_REF, counts, fileName, linkFields, mintId, qty, wouldLoop, accepted, deletable, proposalFields, MAX_PROPOSED, MAX_BOX_DEPTH, kindFits, placeText, type PlaceStep,
   category as stockCategory, inCategory, catalogue,
   type Article, type Box, type BoxFile, type BoxLink, type Step, type Unit
 } from "./stock";
@@ -187,7 +187,11 @@ export async function article(actor: Actor, tenantId: string, id: string) {
   const boxRows = await Promise.all(boxIds.map((b) => getBoxRow(tenantId, b)));
   const boxNames = Object.fromEntries(boxRows.filter(Boolean).map((b) => [b!.id, b!.name]));
   return {
-    article: a, units: units.map((u) => ({ ...u, boxName: u.boxId ? boxNames[u.boxId] : undefined })), allocations, movements, codes,
+    article: a, allocations, movements, codes,
+    units: await (async () => {
+      const where = placeResolver(tenantId);
+      return Promise.all(units.map(async (u) => ({ ...u, boxName: u.boxId ? boxNames[u.boxId] : undefined, place: placeText(await where(u)) || undefined })));
+    })(),
     pictures: await pictureLinks(tenantId, a.id, a.photos),
     // each unit's own pictures (from its check-in, or taken on its card), for the article's view
     unitPictures: Object.fromEntries(await Promise.all(units.filter((u) => u.photos?.length && u.state !== "retired")
@@ -211,6 +215,7 @@ export async function unit(actor: Actor, tenantId: string, id: string) {
   const boxRow = u.boxId ? await getBoxRow(tenantId, u.boxId) : null;
   return {
     unit: u, article: a, codes, movements,
+    path: await placeResolver(tenantId)(u),
     parent: parent ? { ...parent, articleName: names[parent.articleId] } : null,
     children: children.map((c) => ({ ...c, articleName: names[c.articleId] })),
     space: space ? { id: space.id, name: space.name } : null,
@@ -616,8 +621,12 @@ export async function changeUnit(actor: Actor, tenantId: string, unitId: string,
         at = p?.parentId;
       }
       if (wouldLoop(unitId, parent.id, parentOf)) throw new Refused("A unit cannot go inside itself.");
+      if (parent.state === "retired") throw new Refused("That unit is retired.");
       sets.push("parentId = :p"); values[":p"] = parent.id;
-      log.push({ kind: "install", note: `in ${parent.id}${note ? `: ${note}` : ""}` });
+      // one place (ADR-0027): inside another unit it is wherever that one is
+      removes.push("boxId", "holder");
+      if (ch.location === undefined) removes.push("#l");
+      log.push({ kind: "install", note: `in ${parent.id}${u.boxId ? ` (out of box ${u.boxId})` : ""}${note ? `: ${note}` : ""}` });
     } else {
       removes.push("parentId");
       log.push({ kind: "remove", note: u.parentId ? `from ${u.parentId}` : note });
@@ -771,6 +780,39 @@ async function mustBox(tenantId: string, id: string) {
 }
 
 /** The boxes a box sits in, outermost first. */
+/**
+ * Where units are (ADR-0027), innermost first: the units each sits in (the
+ * power supply in the PC), then the box of the outermost one and the boxes
+ * around that, up to the cabinet. One place per thing, so a thing inside
+ * another is wherever that one is. Rows are read once per call of the
+ * resolver, so a list of units shares the walk.
+ */
+function placeResolver(tenantId: string) {
+  const units = new Map<string, Promise<Unit | null>>();
+  const boxes = new Map<string, Promise<Box | null>>();
+  const arts = new Map<string, Promise<Article | null>>();
+  const unitRow = (id: string) => { if (!units.has(id)) units.set(id, getUnitRow(tenantId, id)); return units.get(id)!; };
+  const boxRow = (id: string) => { if (!boxes.has(id)) boxes.set(id, getBoxRow(tenantId, id)); return boxes.get(id)!; };
+  const artRow = (id: string) => { if (!arts.has(id)) arts.set(id, getArticleRow(tenantId, id)); return arts.get(id)!; };
+  return async (u: Pick<Unit, "parentId" | "boxId">): Promise<PlaceStep[]> => {
+    const out: PlaceStep[] = [];
+    let at: Pick<Unit, "parentId" | "boxId"> = u;
+    for (let i = 0; at.parentId && i < 32; i++) {
+      const p = await unitRow(at.parentId);
+      if (!p) break;
+      out.push({ kind: "unit", id: p.id, name: p.name || (await artRow(p.articleId))?.name || p.serial || p.id });
+      at = p;
+    }
+    for (let id = at.boxId, i = 0; id && i < 12; i++) {
+      const b = await boxRow(id);
+      if (!b) break;
+      out.push({ kind: "box", id: b.id, name: b.name, boxKind: b.kind });
+      id = b.parentId;
+    }
+    return out;
+  };
+}
+
 async function boxPath(tenantId: string, b: Box): Promise<Array<{ id: string; name: string }>> {
   const path: Array<{ id: string; name: string }> = [];
   for (let at = b.parentId, i = 0; at && i < 12; i++) {
@@ -898,7 +940,7 @@ export async function moveBox(actor: Actor, tenantId: string, id: string, to: { 
       chain.set(at, p?.parentId);
       at = p?.parentId;
     }
-    const why = boxFits(id, parent.id, (x) => chain.get(x));
+    const why = boxFits(id, parent.id, (x) => chain.get(x)) ?? kindFits(b.kind, parent.kind);
     if (why) throw new Refused(why);
     sets.push("parentId = :p"); values[":p"] = parent.id;
     removes.push("#l");
@@ -989,6 +1031,39 @@ export async function checkIn(actor: Actor, tenantId: string, boxId: string, r: 
     movement({ tenantId, kind: "boxin", boxId, articleId: a.id, spaceId: b.spaceId, qty: q, by: actor.by, note }),
   ], `Only ${a.onHand - (a.boxed ?? 0)} ${a.unit} of ${a.name} are not in a box yet.`);
   return { in: a.id, qty: q };
+}
+
+/**
+ * Counted parts moved into a box (ADR-0027): from another box, or from what
+ * is not in a box yet. One transaction, so a box never holds what another
+ * still counts; the source must hold the quantity.
+ */
+export async function moveStock(actor: Actor, tenantId: string, articleId: string,
+  r: { fromBoxId?: string | null; toBoxId?: string; qty?: number; note?: string }) {
+  reads(actor, tenantId);
+  const a = await mustArticle(tenantId, articleId);
+  if (a.tracking !== "bulk") throw new Refused("This article is tracked unit by unit: move the unit itself.");
+  const to = await mustBox(tenantId, String(r.toBoxId ?? ""));
+  const q = qty(r.qty);
+  const note = String(r.note ?? "").slice(0, 300) || undefined;
+  if (!r.fromBoxId) return checkIn(actor, tenantId, to.id, { articleId, qty: q, note });
+  if (r.fromBoxId === to.id) throw new Refused("It is in this box already.");
+  const from = await mustBox(tenantId, String(r.fromBoxId));
+  const at = now();
+  await transact([
+    { Update: {
+      TableName: T.boxStock(), Key: { boxId: from.id, articleId },
+      UpdateExpression: "SET updatedAt = :at ADD qty :minus",
+      ConditionExpression: "qty >= :q", ExpressionAttributeValues: { ":at": at, ":minus": -q, ":q": q },
+    } },
+    { Update: {
+      TableName: T.boxStock(), Key: { boxId: to.id, articleId },
+      UpdateExpression: "SET tenantId = :t, updatedAt = :at ADD qty :q", ExpressionAttributeValues: { ":t": tenantId, ":at": at, ":q": q },
+    } },
+    movement({ tenantId, kind: "boxout", boxId: from.id, articleId, spaceId: from.spaceId, qty: q, by: actor.by, note: `to ${to.name}${note ? `: ${note}` : ""}` }),
+    movement({ tenantId, kind: "boxin", boxId: to.id, articleId, spaceId: to.spaceId, qty: q, by: actor.by, note: `from ${from.name}${note ? `: ${note}` : ""}` }),
+  ], `${from.name} holds fewer than ${q} ${a.unit} of ${a.name}.`);
+  return { in: articleId, qty: q, from: from.id, to: to.id };
 }
 
 /**

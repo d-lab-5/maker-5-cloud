@@ -105,3 +105,17 @@ test("A pin is drawn left, right or at the bottom", async () => {
   assert.ok((await validate(`${B} m5:pinSide "left" ; m5:pinPlace 3 .`)).conforms);
   assert.equal((await validate(`${B} m5:pinPlace 0 .`)).conforms, false);
 });
+
+test("a thing has one place: stored in a box, or installed in a unit, not both", async () => {
+  const places = P + `@prefix ex: <https://example.org/#> .
+    ex:cab a m5:Box ; m5:boxKind m5:BoxKindCabinet .
+    ex:box3 a m5:Box ; m5:boxKind m5:BoxKindBox ; m5:storedIn ex:cab .
+    ex:pc a m5:Unit ; m5:storedIn ex:box3 .
+    ex:psu a m5:Unit ; m5:installedIn ex:pc .`;
+  const ok = await validate(places);
+  assert.ok(ok.conforms, ok.results.map((x) => x.message?.[0]?.value).join("; "));
+  const both = await validate(places + "\nex:psu m5:storedIn ex:cab .");
+  assert.equal(both.conforms, false);
+  const twice = await validate(places + "\nex:pc m5:storedIn ex:cab .");
+  assert.equal(twice.conforms, false);
+});

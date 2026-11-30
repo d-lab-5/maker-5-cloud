@@ -25,6 +25,8 @@ export interface Unit {
   tenantId: string; id: string; articleId: string; serial?: string; state: "in-stock" | "reserved" | "in-use" | "retired";
   spaceId?: string; parentId?: string; location?: string; articleName?: string;
   boxId?: string; boxName?: string; holder?: { by: string; at: string }; name?: string;
+  /** Where it is, through what it sits in: "PC · Box 3 · Cabinet 02" (ADR-0027). */
+  place?: string;
   firmware?: { name: string; version: string; at: string; by: string };
 }
 export interface Movement { sk: string; at: string; kind: string; articleId?: string; unitId?: string; spaceId?: string; boxId?: string; qty?: number; by: string; note?: string }
@@ -85,7 +87,10 @@ export const article = (tenantId: string, id: string) =>
 export const unit = (tenantId: string, id: string) =>
   read<{ unit: Unit; article: Article | null; parent: Unit | null; children: Unit[]; movements: Movement[]; codes: CodeRow[];
     space: { id: string; name: string } | null; box: { id: string; name: string } | null;
+    /** innermost first: the units it sits in, then the boxes (absent from older backends) */
+    path?: PlaceStep[];
     pictures: PictureLink[]; articlePictures: PictureLink[] }>("unit", { tenantId, id });
+export interface PlaceStep { kind: "unit" | "box"; id: string; name: string; boxKind?: string }
 export const resolveCode = (code: string) => read<Resolved>("resolve", { code });
 export const spaceMaterials = (spaceId: string) =>
   read<{ space: { id: string; name: string; tenantId: string; tenantName?: string };
@@ -124,6 +129,9 @@ export const moveBox = (tenantId: string, id: string, to: { parentId?: string | 
 export const deleteBox = (tenantId: string, id: string) => change("deleteBox", { tenantId, id });
 export const checkIn = (tenantId: string, boxId: string, r: { unitId?: string; articleId?: string; qty?: number; note?: string }) =>
   change<{ in: string; qty?: number }>("checkIn", { tenantId, boxId, ...r });
+/** Counted parts into a box (ADR-0027): from another box, or from what is not in a box yet (fromBoxId null). */
+export const moveStock = (tenantId: string, articleId: string, r: { fromBoxId: string | null; toBoxId: string; qty: number; note?: string }) =>
+  change<{ in: string; qty: number }>("moveStock", { tenantId, articleId, ...r });
 export const checkOut = (tenantId: string, boxId: string, r: { unitId?: string; articleId?: string; qty?: number; spaceId?: string; note?: string }) =>
   change<{ out: string; qty?: number; reserved: boolean }>("checkOut", { tenantId, boxId, ...r });
 export const addLink = (tenantId: string, boxId: string, link: { url: string; kind: LinkKind; title?: string }) => change<BoxLink>("addLink", { tenantId, boxId, link });

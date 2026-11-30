@@ -150,7 +150,11 @@ function UnitCard({ tenantId, id }: { tenantId: string; id: string }) {
       {u.serial && <p>{t("un.serial")}: <strong>{u.serial}</strong></p>}
       <dl className="mk-facts">
         <dt>{t("un.state")}</dt><dd>{t(`state.${u.state}`)}{d.space ? <> · <a href={`/w/${d.space.id}/materials/`}>{d.space.name}</a></> : null}</dd>
-        <dt>{t("mt.f.location")}</dt><dd>{d.box ? <>{t("bx.inbox")} <a href={m.boxHref(tenantId, d.box.id)}>{d.box.name}</a></>
+        <dt>{t("mt.f.location")}</dt><dd>{d.path?.length ? (
+          // where it is through what it sits in (ADR-0027): the PC, its box, the drawer, the cabinet
+          d.path.map((x, i) => <React.Fragment key={x.id}>{i > 0 && " · "}
+            <a href={x.kind === "unit" ? m.unitHref(tenantId, x.id) : m.boxHref(tenantId, x.id)}>{x.name}</a></React.Fragment>)
+        ) : d.box ? <>{t("bx.inbox")} <a href={m.boxHref(tenantId, d.box.id)}>{d.box.name}</a></>
           : u.holder ? t("bx.with", { name: u.holder.by }) : u.location ?? "—"}</dd>
         <dt>{t("un.inside")}</dt><dd>{d.parent ? <a href={m.unitHref(tenantId, d.parent.id)}>{d.parent.articleName ?? d.parent.id}{d.parent.serial ? ` · ${d.parent.serial}` : ""}</a> : "—"}</dd>
         <dt>{t("un.holds")}</dt><dd>{d.children.length ? d.children.map((c) => (
