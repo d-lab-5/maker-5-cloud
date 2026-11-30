@@ -445,7 +445,7 @@
   "or.drop": "Not coming",
   "or.expected": "Expected from orders",
   "or.from": "From order",
-  "or.lead": "Lines read from an order e-mail on the edge. Scan the parcel at the shelf, pick its line under From order, and check it in: the stock goes up and the line counts as arrived.",
+  "or.lead": "Lines read from an order e-mail, by the edge or claude.ai. When the parcel is here, Check in a line: say where it goes, and the stock goes up and the line counts as arrived. Or scan the parcel at the shelf and pick its line under From order.",
   "or.new": "new article",
   "or.none": "— none —",
   "ph.email": "Your e-mail is filled in there: {email}",
@@ -622,5 +622,14 @@
   "cl.team": "On a Team or Enterprise plan, an owner can add the connector once for everyone; each person still signs in as themselves.",
   "cl.tools": "What it can do",
   "cl.tools.hide": "Hide",
-  "cl.waits": "waits for you on the site"
+  "cl.waits": "waits for you on the site",
+  "or.checkin": "Check in",
+  "or.checkin.place": "Where it goes",
+  "or.checkin.pick": "— pick a box, shelf or cabinet —",
+  "or.checkin.qty": "How many came ({rest} expected)",
+  "or.checkin.serials": "Serial numbers, one per line (optional)",
+  "or.checkin.new": "The new article",
+  "or.checkin.go": "Check in",
+  "or.checkin.done": "Checked in: {n} × {name} in {place}.",
+  "or.checkin.open": "Open the article"
 }

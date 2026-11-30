@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { Refused, articleFields, supplierRefs } from "./stock";
-import { arrive, fromLine, lineFields, lineKey, orderFields, supplierRef } from "./orders";
+import { MAX_CHECKIN_UNITS, arrive, fromLine, lineCheckIn, lineFields, lineKey, orderFields, supplierRef } from "./orders";
 import { suggestionFields } from "./intake";
 
 // Orders (ADR-0023 in maker-5-shared). Every name and number here is invented.
@@ -80,4 +80,21 @@ test("an order number is never taken for a part or shop number", () => {
   const had = { ...articleFields({ name: "Example switch" }), mpn: "000-0000000-0000002" } as never;
   assert.equal(articleFields({ name: "Example switch, 6x6" }, had).mpn, "000-0000000-0000002");
   assert.equal(articleFields({ name: "Example switch", mpn: "" }, had).mpn, undefined);
+});
+
+test("an expected line is checked in on the site: the rest by default, never more, serials for units", () => {
+  const open = { status: "open" as const, qty: 5, arrived: 2, what: "bulk" as const };
+  assert.deepEqual(lineCheckIn(open, {}, "bulk"), { qty: 3, serials: [] });
+  assert.deepEqual(lineCheckIn(open, { qty: 1 }, "bulk"), { qty: 1, serials: [] });
+  assert.throws(() => lineCheckIn(open, { qty: 4 }, "bulk"), /Only 3/);
+  assert.throws(() => lineCheckIn(open, { serials: ["S1"] }, "bulk"), Refused);
+  const device = { status: "open" as const, qty: 3, arrived: 0, what: "device" as const };
+  assert.deepEqual(lineCheckIn(device, { serials: [" S1 ", "S2", ""] }, "serial"), { qty: 2, serials: ["S1", "S2"] });
+  assert.deepEqual(lineCheckIn(device, {}, "serial"), { qty: 3, serials: [] });
+  assert.throws(() => lineCheckIn(device, { serials: ["S1", "S1"] }, "serial"), /twice/);
+  assert.throws(() => lineCheckIn(device, { qty: 1, serials: ["S1", "S2"] }, "serial"), Refused);
+  assert.throws(() => lineCheckIn(device, {}, "bulk"), /unit by unit/);
+  assert.throws(() => lineCheckIn({ ...open, status: "arrived" }, {}, "bulk"), /arrived already/);
+  assert.throws(() => lineCheckIn({ ...open, status: "dropped" }, {}, "bulk"), /dropped/);
+  assert.throws(() => lineCheckIn({ ...device, qty: 99 }, {}, "serial"), new RegExp(`At most ${MAX_CHECKIN_UNITS}`));
 });

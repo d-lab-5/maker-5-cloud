@@ -445,7 +445,7 @@
   "or.drop": "N'arrive pas",
   "or.expected": "Attendu des commandes",
   "or.from": "Depuis une commande",
-  "or.lead": "Lignes lues dans un e-mail de commande sur l'edge. Scannez le colis à l'étagère, choisissez sa ligne sous Depuis une commande et enregistrez-le : le stock augmente et la ligne compte comme arrivée.",
+  "or.lead": "Lignes lues dans un e-mail de commande, par l'edge ou claude.ai. Quand le colis est là, entrez une ligne en stock : dites où il va, le stock augmente et la ligne compte comme arrivée. Ou scannez le colis à l'étagère et choisissez sa ligne sous Depuis la commande.",
   "or.new": "nouvel article",
   "or.none": "— aucune —",
   "ph.email": "Votre e-mail y est déjà saisi : {email}",
@@ -622,5 +622,14 @@
   "cl.team": "Avec un forfait Team ou Enterprise, un owner peut ajouter le connecteur une fois pour tous ; chacun se connecte quand même en son nom.",
   "cl.tools": "Ce qu’il peut faire",
   "cl.tools.hide": "Masquer",
-  "cl.waits": "attend votre validation sur le site"
+  "cl.waits": "attend votre validation sur le site",
+  "or.checkin": "Entrer en stock",
+  "or.checkin.place": "Où il va",
+  "or.checkin.pick": "— choisir une boîte, une étagère ou une armoire —",
+  "or.checkin.qty": "Combien sont arrivés ({rest} attendus)",
+  "or.checkin.serials": "Numéros de série, un par ligne (facultatif)",
+  "or.checkin.new": "Le nouvel article",
+  "or.checkin.go": "Entrer en stock",
+  "or.checkin.done": "Entré en stock : {n} × {name} dans {place}.",
+  "or.checkin.open": "Ouvrir l'article"
 }

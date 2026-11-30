@@ -26,7 +26,7 @@ import { CHAT_CLIENT_NAME, clientNameOf } from "../shared/clientName";
 
 type Args = { op?: string; args?: string | Record<string, unknown> };
 
-const ADMIN_OPS = new Set(["saveArticle", "acceptArticle", "dropProposed", "deleteArticle", "receive", "adjust", "retire", "mintCodes", "makeBoxes", "unbindCode", "deleteBox", "intakeCheckIn"]);
+const ADMIN_OPS = new Set(["saveArticle", "acceptArticle", "dropProposed", "deleteArticle", "receive", "adjust", "retire", "mintCodes", "makeBoxes", "unbindCode", "deleteBox", "intakeCheckIn", "orderCheckIn"]);
 
 /**
  * What claude.ai may do through the MCP server (ADR-0025 in maker-5-shared):
@@ -94,6 +94,7 @@ export const handler = async (event: AppSyncResolverEvent<Args>) => {
       // from a chat (ADR-0025): articles proposed for an admin to accept, a shop's number on an article
       case "propose": return await st.proposeArticles(actor, t, a.articles);
       case "articleRef": return await st.articleRef(actor, t, String(a.articleId ?? ""), String(a.ref ?? ""));
+      case "orderCheckIn": return await st.orderCheckIn(actor, t, a);
       case "orderDrop": return await st.orderDrop(actor, t, String(a.id));
       // a part's documents (ADR-0024): anyone in the organisation
       case "articleFileUrl": return await st.articleFileUrl(actor, t, String(a.articleId), String(a.fileId));

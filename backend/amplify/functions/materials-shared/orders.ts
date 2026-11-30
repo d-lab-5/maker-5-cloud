@@ -9,7 +9,7 @@
 //
 // The rules are here, without the tables, so they are tested on their own.
 
-import { ORDER_NUMBER, Refused, articleFields, qty } from "./stock";
+import { ORDER_NUMBER, Refused, articleFields, qty, type Tracking } from "./stock";
 import { WHAT, type What } from "./intake";
 
 export const ORDER_LINE = /^o-[23456789abcdefghjkmnpqrstuvwxyz]{10}$/;
@@ -91,6 +91,36 @@ export function arrive(l: Pick<OrderLine, "status" | "qty" | "arrived">, n: numb
   if (l.status === "arrived") throw new Refused("Everything of that order line has arrived already.");
   const arrived = (l.arrived ?? 0) + n;
   return { arrived, status: (arrived >= l.qty ? "arrived" : "open") as LineStatus };
+}
+
+/** At most this many units in one check-in: three writes each, in one transaction of at most 100. */
+export const MAX_CHECKIN_UNITS = 30;
+
+/**
+ * Checking an expected line in on the site, without a scan (amends
+ * ADR-0023): how many, and which serials. The quantity is what is still
+ * missing unless the admin says less; serials are for an article tracked
+ * unit by unit, at most one per unit, never twice.
+ */
+export function lineCheckIn(l: Pick<OrderLine, "status" | "qty" | "arrived" | "what">,
+  input: { qty?: unknown; serials?: unknown }, tracking: Tracking) {
+  if (l.status === "dropped") throw new Refused("That order line was dropped.");
+  if (l.status === "arrived") throw new Refused("Everything of that order line has arrived already.");
+  const rest = l.qty - (l.arrived ?? 0);
+  const serials = (Array.isArray(input.serials) ? input.serials : []).map((x) => String(x ?? "").trim()).filter(Boolean);
+  if (serials.some((x) => x.length > 80)) throw new Refused("A serial number is at most 80 characters.");
+  if (new Set(serials).size !== serials.length) throw new Refused("A serial number is given twice.");
+  const none = input.qty === undefined || input.qty === null || input.qty === "";
+  const n = none ? (serials.length || rest) : qty(input.qty, "A quantity");
+  if (n > rest) throw new Refused(`Only ${rest} of this line are still expected.`);
+  if (l.what === "device" && tracking !== "serial") throw new Refused("A device is an article tracked unit by unit.");
+  if (tracking === "serial") {
+    if (n > MAX_CHECKIN_UNITS) throw new Refused(`At most ${MAX_CHECKIN_UNITS} units at a time.`);
+    if (serials.length > n) throw new Refused(`${serials.length} serial numbers for ${n} units.`);
+  } else if (serials.length) {
+    throw new Refused("Parts counted in bulk have no serial numbers.");
+  }
+  return { qty: n, serials };
 }
 
 /**

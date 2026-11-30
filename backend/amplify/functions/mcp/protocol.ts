@@ -141,7 +141,7 @@ export const INSTRUCTIONS =
   "person a table of each line with what check_order found (already ours, maybe the same as, new, " +
   "already read) and what you propose, and only after their yes call add_order, link_shop_number or " +
   "propose_articles. Lines arrive as expected and articles as proposed: a person accepts articles on " +
-  "Materials and checks parts in on the Intake tab when they are on the shelf. Nothing here receives " +
+  "Materials and checks parts in on the Intake tab when they arrive. Nothing here receives " +
   "stock, accepts, checks in or deletes.\n\n" +
   "An order number (Amazon's 000-0000000-0000000, ELV's) is the order's, in orderRef: never a part " +
   "number. A shop's article number (an ASIN, ELV's item number) is the line's sku. Never invent a " +

@@ -445,7 +445,7 @@
   "or.drop": "Kommt nicht",
   "or.expected": "Erwartet aus Bestellungen",
   "or.from": "Aus Bestellung",
-  "or.lead": "Positionen aus einer Bestell-E-Mail, gelesen am Edge. Scanne das Paket am Regal, wähle seine Position unter Aus Bestellung und checke es ein: der Bestand steigt, die Position gilt als angekommen.",
+  "or.lead": "Zeilen aus einer Bestell-E-Mail, gelesen vom Edge oder von claude.ai. Ist das Paket da, eine Zeile einbuchen: sagen, wohin es kommt – der Bestand steigt und die Zeile gilt als angekommen. Oder das Paket am Regal scannen und unter Aus Bestellung seine Zeile wählen.",
   "or.new": "neuer Artikel",
   "or.none": "— keine —",
   "ph.email": "Deine E-Mail ist dort schon eingetragen: {email}",
@@ -622,5 +622,14 @@
   "cl.team": "Bei Team- oder Enterprise-Plänen kann ein Owner den Connector einmal für alle hinzufügen; jede Person meldet sich trotzdem selbst an.",
   "cl.tools": "Was es kann",
   "cl.tools.hide": "Ausblenden",
-  "cl.waits": "wartet auf dich auf der Website"
+  "cl.waits": "wartet auf dich auf der Website",
+  "or.checkin": "Einbuchen",
+  "or.checkin.place": "Wohin es kommt",
+  "or.checkin.pick": "— Kiste, Regal oder Schrank wählen —",
+  "or.checkin.qty": "Wie viele kamen ({rest} erwartet)",
+  "or.checkin.serials": "Seriennummern, eine pro Zeile (optional)",
+  "or.checkin.new": "Der neue Artikel",
+  "or.checkin.go": "Einbuchen",
+  "or.checkin.done": "Eingebucht: {n} × {name} in {place}.",
+  "or.checkin.open": "Artikel öffnen"
 }

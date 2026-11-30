@@ -27,7 +27,7 @@ import { doc, getSpace, spacesOfTenant, type Space } from "../shared/spaces";
 import { activeAt, edgeSeen } from "../graph-shared/activity";
 import { MAX_PICTURES, PICTURE_ID, ownerKind, pictureFields, pictureKey, roomFor, type Picture } from "./pictures";
 import { DOC_ID, MAX_DOCS as MAX_DOCS_ON, docFields, sameDoc, withDocs, type DocFile } from "./docs";
-import { MAX_LINES, MAX_OPEN, arrive, fromLine, lineFields, lineKey, orderFields, supplierRef, type OrderLine } from "./orders";
+import { MAX_LINES, MAX_OPEN, arrive, fromLine, lineCheckIn, lineFields, lineKey, orderFields, supplierRef, type OrderLine } from "./orders";
 import { checkOrder as checkLines, type CheckLine } from "./match";
 import { BadCode, codeKey, family as familyOf, labelUrl, mintOwn, normalise, type Code, type Family } from "./codes";
 import {
@@ -1345,31 +1345,9 @@ export async function intakeCheckIn(actor: Actor, tenantId: string, id: string, 
   const q = p.qty;
   const bulk = p.what !== "device";
   const tx: unknown[] = [];
-  let aid: string;
-  // where it was bought, from its order line (ADR-0023)
-  const bought = line ? supplierRef(line) : undefined;
-  const refs = bought ? supplierRefs(existing?.supplierRefs, bought) : undefined;
-  // and the documents that came with it (ADR-0024)
-  const docs = line?.files?.length ? withDocs(existing?.files, line.files) : undefined;
-  const files = docs?.added.length ? docs.list : undefined;
-  if (existing) {
-    aid = existing.id;
-    tx.push({ Update: {
-      TableName: T.articles(), Key: { tenantId, id: aid },
-      UpdateExpression: "SET updatedAt = :at" + (refs ? ", supplierRefs = :sr" : "") + (files ? ", files = :fl" : "")
-        + " ADD onHand :q, #f :q" + (bulk ? ", boxed :q" : ""),
-      ConditionExpression: "attribute_exists(id) AND attribute_not_exists(proposed)",
-      ExpressionAttributeNames: { "#f": "free" },
-      ExpressionAttributeValues: { ":at": at, ":q": q, ...(refs ? { ":sr": refs } : {}), ...(files ? { ":fl": files } : {}) },
-    } });
-  } else {
-    aid = mintId("a");
-    tx.push({ Put: {
-      TableName: T.articles(), ConditionExpression: "attribute_not_exists(id)",
-      Item: JSON.parse(JSON.stringify({ ...s!.article, ...(refs ? { supplierRefs: refs } : {}), ...(files ? { files } : {}), tenantId, id: aid, onHand: q, free: q, reserved: 0, ...(bulk ? { boxed: q } : {}),
-        intake: { by: actor.by, at }, createdAt: at, updatedAt: at, createdBy: actor.by })),
-    } });
-  }
+  const got = arrivalArticle(tenantId, existing, s?.article, line, q, bulk, at, actor.by);
+  const aid = got.aid;
+  tx.push(got.op);
   const log = (m: Record<string, unknown>) => movement({ tenantId, articleId: aid, spaceId: place.spaceId, by: actor.by, note: item.note, ...m });
   let done: NonNullable<IntakeItem["done"]>;
   if (p.what === "device") {
@@ -1435,6 +1413,93 @@ export async function intakeCheckIn(actor: Actor, tenantId: string, id: string, 
   await transact(tx, "Someone changed this meanwhile, or the label was bound already; look again.");
   await carryPhotos(actor, tenantId, item, done.kind === "unit" ? done.id : aid);
   return { item: id, ...done, place: place.id, ...(line ? { orderLine: line.id } : {}) };
+}
+
+/**
+ * The article an arrival books into, as one write of a transaction: the one
+ * the stock has, its counts up; or a new one, made from its description. With
+ * the shop's number and the documents of its order line (ADR-0023, ADR-0024).
+ * Both check-ins use it: the intake's, after a scan, and the order line's on
+ * the site.
+ */
+function arrivalArticle(tenantId: string, existing: Article | undefined, draft: Record<string, unknown> | undefined,
+  line: OrderLine | undefined, q: number, bulk: boolean, at: string, by: string) {
+  const bought = line ? supplierRef(line) : undefined;
+  const refs = bought ? supplierRefs(existing?.supplierRefs, bought) : undefined;
+  const docs = line?.files?.length ? withDocs(existing?.files, line.files) : undefined;
+  const files = docs?.added.length ? docs.list : undefined;
+  if (existing) {
+    return { aid: existing.id, op: { Update: {
+      TableName: T.articles(), Key: { tenantId, id: existing.id },
+      UpdateExpression: "SET updatedAt = :at" + (refs ? ", supplierRefs = :sr" : "") + (files ? ", files = :fl" : "")
+        + " ADD onHand :q, #f :q" + (bulk ? ", boxed :q" : ""),
+      ConditionExpression: "attribute_exists(id) AND attribute_not_exists(proposed)",
+      ExpressionAttributeNames: { "#f": "free" },
+      ExpressionAttributeValues: { ":at": at, ":q": q, ...(refs ? { ":sr": refs } : {}), ...(files ? { ":fl": files } : {}) },
+    } } };
+  }
+  if (!draft) throw new Refused("Say which article it is, or describe a new one.");
+  const aid = mintId("a");
+  return { aid, op: { Put: {
+    TableName: T.articles(), ConditionExpression: "attribute_not_exists(id)",
+    Item: JSON.parse(JSON.stringify({ ...draft, ...(refs ? { supplierRefs: refs } : {}), ...(files ? { files } : {}), tenantId, id: aid,
+      onHand: q, free: q, reserved: 0, ...(bulk ? { boxed: q } : {}),
+      intake: { by, at }, createdAt: at, updatedAt: at, createdBy: by })),
+  } } };
+}
+
+/**
+ * An expected order line checked in on the site, without a scan (amends
+ * ADR-0023): an admin says where it goes, how many came and, for devices,
+ * their serials. In one transaction the article is found or made, the stock
+ * received into the place, the units made there, and the line counted as
+ * arrived. Labels follow on the site: no code is bound here.
+ */
+export async function orderCheckIn(actor: Actor, tenantId: string, o: Record<string, unknown>) {
+  administers(actor, tenantId);
+  const line = await mustOrderLine(tenantId, String(o.lineId ?? ""));
+  if (!o.placeId) throw new Refused("Say where it goes: a box, a shelf or a cabinet.");
+  const place = await mustBox(tenantId, String(o.placeId));
+  const existing = line.articleId ? await mustArticle(tenantId, line.articleId) : undefined;
+  if (existing?.proposed) throw new Refused("That article is only proposed; an admin accepts it first.");
+  const edits = (o.article && typeof o.article === "object" ? o.article : {}) as Record<string, unknown>;
+  const draft = existing ? undefined : articleFields({ name: line.title.slice(0, 120), ...(line.article ?? {}), ...edits,
+    tracking: line.article?.tracking ?? (line.what === "device" ? "serial" : "bulk") });
+  const tracking = existing?.tracking ?? draft!.tracking;
+  const p = lineCheckIn(line, o, tracking);
+  const bulk = tracking === "bulk";
+  const at = now();
+  const got = arrivalArticle(tenantId, existing, draft, line, p.qty, bulk, at, actor.by);
+  const aid = got.aid;
+  const log = (m: Record<string, unknown>) => movement({ tenantId, articleId: aid, spaceId: place.spaceId, by: actor.by,
+    note: `${line.supplier} ${line.orderRef}`, ...m });
+  const tx: unknown[] = [got.op];
+  const units: string[] = [];
+  if (bulk) {
+    tx.push({ Update: {
+      TableName: T.boxStock(), Key: { boxId: place.id, articleId: aid },
+      UpdateExpression: "SET tenantId = :t, updatedAt = :at ADD qty :q", ExpressionAttributeValues: { ":t": tenantId, ":at": at, ":q": p.qty },
+    } });
+    tx.push(log({ kind: "receive", qty: p.qty }), log({ kind: "boxin", boxId: place.id, qty: p.qty }));
+  } else {
+    for (let i = 0; i < p.qty; i++) {
+      const uid = mintId("u");
+      units.push(uid);
+      tx.push({ Put: { TableName: T.units(), ConditionExpression: "attribute_not_exists(id)", Item: JSON.parse(JSON.stringify({
+        tenantId, id: uid, articleId: aid, state: "in-stock", serial: p.serials[i], boxId: place.id, createdAt: at })) } });
+      tx.push(log({ kind: "receive", unitId: uid, qty: 1 }), log({ kind: "boxin", unitId: uid, boxId: place.id, qty: 1 }));
+    }
+  }
+  const next = arrive(line, p.qty);
+  tx.push({ Update: {
+    TableName: T.orders(), Key: { tenantId, id: line.id },
+    UpdateExpression: "SET arrived = :a, #s = :st, arrivals = list_append(if_not_exists(arrivals, :none), :one), articleId = :aid",
+    ConditionExpression: "#s = :open AND arrived = :was", ExpressionAttributeNames: { "#s": "status" },
+    ExpressionAttributeValues: { ":a": next.arrived, ":st": next.status, ":open": "open", ":was": line.arrived ?? 0, ":aid": aid,
+      ":none": [], ":one": [{ via: "site", qty: p.qty, at, by: actor.by }] },
+  } });
+  await transact(tx, "Someone checked this line in meanwhile; look again.");
+  return { articleId: aid, units, qty: p.qty, line: line.id, status: next.status, place: { id: place.id, name: place.name } };
 }
 
 /* -------------------------------------------------------------- orders ---- *

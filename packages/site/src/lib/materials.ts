@@ -182,6 +182,11 @@ export interface OrderLine {
   status: "open" | "arrived" | "dropped"; at: string; by: string;
 }
 export const orders = (tenantId: string, status = "open") => read<OrderLine[]>("orders", { tenantId, status });
+/** An expected line checked in on the site, without a scan: into a place, how many, the serials of devices. */
+export const orderCheckIn = (tenantId: string, lineId: string, r: { placeId: string; qty?: number; serials?: string[];
+  article?: { name?: string; category?: string; manufacturer?: string; mpn?: string } }) =>
+  change<{ articleId: string; units: string[]; qty: number; line: string; status: string; place: { id: string; name: string } }>(
+    "orderCheckIn", { tenantId, lineId, ...r });
 export const orderDrop = (tenantId: string, id: string) => change("orderDrop", { tenantId, id });
 /** A shop's page for an article it sells, when we know how to link it (Amazon's /dp/ pages). */
 export function shopLink(ref: string): { label: string; href?: string } {

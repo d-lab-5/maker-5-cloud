@@ -1315,3 +1315,6 @@ a {
 .mk-pics__strip img { height: 96px; width: auto; border-radius: 6px; display: block; }
 .mk-thumb { height: 32px; width: 32px; object-fit: cover; border-radius: 4px; vertical-align: middle; margin-right: 0.4rem; }
 .mk-labelpick { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; }
+.mk-fieldset { border: 1px solid var(--mk-border, #ccc); border-radius: 6px; padding: 0.5rem 0.75rem; margin: 0; display: grid; gap: 0.5rem; }
+.mk-fieldset legend { padding: 0 0.25rem; font-weight: 600; }
+.mk-intakebox__expected li.is-open { padding-bottom: 0.5rem; }

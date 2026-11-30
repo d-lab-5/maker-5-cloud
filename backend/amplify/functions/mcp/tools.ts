@@ -377,7 +377,7 @@ export const TOOLS: Tool[] = [
       return {
         added: (got.added ?? []).map(({ id, title, qty, articleId }) => ({ id, title, qty, articleId })),
         skipped: got.skipped ?? 0,
-        next: "Check the parts in on the Intake tab when they are on the shelf.", link: intakeLink(port, t) };
+        next: "Check the parts in on the Intake tab when they arrive: Check in on the line, or scan them at the shelf.", link: intakeLink(port, t) };
     },
   },
   {

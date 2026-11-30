@@ -2,6 +2,8 @@ import * as React from "react";
 import { CATEGORY_CODES, categoryName } from "@dlab5/maker-5-core";
 import * as m from "../lib/materials";
 import type { Article } from "../lib/materials";
+import type { LabelItem, Layout } from "./Labels";
+import { labelItems } from "../lib/labels";
 import { useT } from "../lib/i18n";
 
 /**
@@ -16,11 +18,12 @@ const WHAT = ["device", "box", "bulk"] as const;
 type What = (typeof WHAT)[number];
 const mark = (x: m.IntakeItem) => (x.code.kind === "m5" ? `${m.markOf(x.family)} ${x.code.value}` : x.code.value);
 
-export function IntakeInbox({ tenantId, admin }: { tenantId: string; admin: boolean }) {
+export function IntakeInbox({ tenantId, admin, onLabels }: { tenantId: string; admin: boolean; onLabels?: (items: LabelItem[], layout: Layout) => void }) {
   const { t } = useT();
   const [items, setItems] = React.useState<m.IntakeItem[] | null>(null);
   const [lines, setLines] = React.useState<m.OrderLine[]>([]);
   const [open, setOpen] = React.useState("");
+  const [line, setLine] = React.useState("");          // the expected line being checked in
   const [error, setError] = React.useState("");
   const load = React.useCallback(() => {
     m.intake(tenantId).then(setItems).catch((e) => setError(message(e)));
@@ -56,11 +59,15 @@ export function IntakeInbox({ tenantId, admin }: { tenantId: string; admin: bool
           <p className="mk-panel__hint">{t("or.lead")}</p>
           <ul className="mk-list">
             {lines.map((l) => (
-              <li key={l.id}>
+              <li key={l.id} className={l.id === line ? "is-open" : ""}>
                 <b>{l.title}</b>{" "}
                 <span className="mk-muted">· {l.arrived ? `${l.arrived}/${l.qty}` : `× ${l.qty}`} · {l.orderedAt ?? l.at.slice(0, 10)} · {l.supplier}
                   {" "}· {l.articleName ?? t("or.new")}</span>{" "}
+                {admin && <><button type="button" className="mk-linkbutton" aria-expanded={l.id === line}
+                  onClick={() => setLine(l.id === line ? "" : l.id)}>{t("or.checkin")}</button>{" · "}</>}
                 <button type="button" className="mk-linkbutton" onClick={() => drop(l)}>{t("or.drop")}</button>
+                {l.id === line && <LineCheckIn tenantId={tenantId} line={l} onLabels={onLabels}
+                  onClose={() => setLine("")} onDone={load} />}
               </li>
             ))}
           </ul>
@@ -205,6 +212,101 @@ function Item({ tenantId, id, admin, lines, onDone }: { tenantId: string; id: st
           onClick={() => { const s = suggestion(); if (s) void run(() => m.intakeDescribe(tenantId, id, s), t("ib.kept")); }}>{t("ib.keep")}</button>}
         <button type="button" className="mk-button mk-button--ghost" disabled={busy} onClick={() => void run(() => m.intakeDrop(tenantId, id))}>{t("in.drop")}</button>
       </div>
+    </form>
+  );
+}
+
+/**
+ * An expected line checked in here, without a scan (amends ADR-0023): where
+ * it goes, how many came, the serials of devices, and for a new article its
+ * name and kind. Then its labels, or the article.
+ */
+function LineCheckIn({ tenantId, line, onLabels, onClose, onDone }: {
+  tenantId: string; line: m.OrderLine; onLabels?: (items: LabelItem[], layout: Layout) => void; onClose: () => void; onDone: () => void;
+}) {
+  const { t, lang } = useT();
+  const rest = line.qty - (line.arrived ?? 0);
+  const device = line.what === "device";
+  const [places, setPlaces] = React.useState<m.Box[]>([]);
+  const [find, setFind] = React.useState("");
+  const [placeId, setPlaceId] = React.useState("");
+  const [qty, setQty] = React.useState(String(rest));
+  const [serials, setSerials] = React.useState("");
+  const a = line.article ?? {};
+  const [f, setF] = React.useState({ name: a.name ?? line.title.slice(0, 120), category: a.category ?? "other", manufacturer: a.manufacturer ?? "", mpn: a.mpn ?? "" });
+  const [busy, setBusy] = React.useState(false);
+  const [error, setError] = React.useState("");
+  const [done, setDone] = React.useState<Awaited<ReturnType<typeof m.orderCheckIn>> | null>(null);
+  React.useEffect(() => { m.boxes(tenantId).then(setPlaces).catch(() => setPlaces([])); }, [tenantId]);
+  const shown = places.filter((b) => b.id === placeId || !find.trim()
+    || `${b.name} ${b.parentName ?? ""} ${t(`bx.kind.${b.kind}`)}`.toLowerCase().includes(find.trim().toLowerCase())).slice(0, 40);
+  const list = serials.split("\n").map((x) => x.trim()).filter(Boolean);
+  const name = line.articleName ?? f.name;
+
+  const submit = async () => {
+    setError(""); setBusy(true);
+    try {
+      const r = await m.orderCheckIn(tenantId, line.id, {
+        placeId, qty: Number(qty) || undefined, serials: device && list.length ? list : undefined,
+        article: line.articleId ? undefined : { name: f.name.trim(), category: f.category.trim() || "other",
+          manufacturer: f.manufacturer.trim() || undefined, mpn: f.mpn.trim() || undefined },
+      });
+      setDone(r); onDone();
+    } catch (e) { setError(message(e)); } finally { setBusy(false); }
+  };
+  const labels = async () => {
+    if (!done || !onLabels) return;
+    setError("");
+    try {
+      const targets = done.units.length
+        ? done.units.map((id, i) => ({ kind: "unit" as const, id, title: name, sub: list[i] }))
+        : [{ kind: "article" as const, id: done.articleId, title: name, sub: [f.manufacturer, f.mpn].filter(Boolean).join(" ") || undefined }];
+      onLabels(await labelItems(tenantId, targets), done.units.length ? "smallbox" : "article");
+    } catch (e) { setError(message(e)); }
+  };
+
+  if (done) return (
+    <div className="mk-take" role="status">
+      <p>{t("or.checkin.done", { n: done.qty, name, place: done.place.name })}</p>
+      <div className="mk-toolbar">
+        {onLabels && <button type="button" className="mk-button" onClick={() => void labels()}>{t("mt.labels")}</button>}
+        <a className="mk-button mk-button--ghost" href={`/materials/?w=${tenantId}&a=${done.articleId}`}>{t("or.checkin.open")}</a>
+        <button type="button" className="mk-button mk-button--ghost" onClick={onClose}>{t("nav.close")}</button>
+      </div>
+      {error && <p className="mk-error" role="alert">{error}</p>}
+    </div>
+  );
+  return (
+    <form className="mk-form mk-take" onSubmit={(e) => { e.preventDefault(); void submit(); }}>
+      <label className="mk-field">{t("or.checkin.place")}
+        <input className="mk-input" type="search" value={find} placeholder={t("bx.search")} autoComplete="off" onChange={(e) => setFind(e.target.value)} />
+      </label>
+      <select className="mk-select" value={placeId} onChange={(e) => setPlaceId(e.target.value)} aria-label={t("or.checkin.place")} required>
+        <option value="">{t("or.checkin.pick")}</option>
+        {shown.map((b) => <option key={b.id} value={b.id}>{b.name} · {t(`bx.kind.${b.kind}`)}{b.parentName ? ` · ${b.parentName}` : ""}</option>)}
+      </select>
+      <label className="mk-field">{t("or.checkin.qty", { rest })}
+        <input className="mk-input mk-input--num" type="number" min={1} max={rest} value={qty} onChange={(e) => setQty(e.target.value)} /></label>
+      {device && (
+        <label className="mk-field">{t("or.checkin.serials")}
+          <textarea className="mk-input" rows={Math.min(6, Math.max(2, rest))} value={serials} onChange={(e) => setSerials(e.target.value)} /></label>
+      )}
+      {!line.articleId && (
+        <fieldset className="mk-fieldset">
+          <legend>{t("or.checkin.new")}</legend>
+          <label className="mk-field">{t("ib.name")}<input className="mk-input" maxLength={120} value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} /></label>
+          <label className="mk-field">{t("ib.category")}
+            <input className="mk-input" list="mk-line-cats" value={f.category} onChange={(e) => setF({ ...f, category: e.target.value })} />
+            <datalist id="mk-line-cats">{CATEGORY_CODES.map((c) => <option key={c} value={c}>{categoryName(c, lang, true)}</option>)}</datalist></label>
+          <label className="mk-field">{t("ib.maker")}<input className="mk-input" maxLength={80} value={f.manufacturer} onChange={(e) => setF({ ...f, manufacturer: e.target.value })} /></label>
+          <label className="mk-field">{t("ib.mpn")}<input className="mk-input" maxLength={80} value={f.mpn} onChange={(e) => setF({ ...f, mpn: e.target.value })} /></label>
+        </fieldset>
+      )}
+      <div className="mk-toolbar">
+        <button type="submit" className="mk-button" disabled={busy || !placeId}>{busy ? "…" : t("or.checkin.go")}</button>
+        <button type="button" className="mk-button mk-button--ghost" onClick={onClose}>{t("mt.cancel")}</button>
+      </div>
+      {error && <p className="mk-error" role="alert">{error}</p>}
     </form>
   );
 }

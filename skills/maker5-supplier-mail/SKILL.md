@@ -31,7 +31,7 @@ You work with two connectors: **Gmail** to read the mails, and **maker5** to rea
    - `add_order` with the lines to expect. Each line names its `articleId` when it is a part we have, or carries an `article` draft when it is new;
    - `link_shop_number` for each sure match, as `shop:NUMBER`.
    - Use `propose_articles` only for a part the person wants in the catalogue without an order.
-8. **Say what happened** in one or two lines, and give the Intake link: "Check the parts in on the Intake tab when they are on the shelf."
+8. **Say what happened** in one or two lines, and give the Intake link: "Check the parts in on the Intake tab when they arrive: Check in on the line, or scan them at the shelf."
 
 Never call `add_order`, `link_shop_number` or `propose_articles` before step 6. If the person says "just do it" for a batch, still show the table once, then go ahead.
 
@@ -109,4 +109,4 @@ The person writes: "Bring my last ELV order into maker5."
 3. Line 1 is a sure match by name. Line 2 has a candidate at 0.5. Line 3 is new.
 4. The table goes to the person, who answers: "1 link, 2 is new, 3 skip."
 5. `link_shop_number` on line 1 with `elv.de:100001`, then `add_order` with line 2 and its article draft.
-6. "Done: one shop number on the devolo starter, the breadboard is expected. Check it in on the Intake tab when it's on the shelf."
+6. "Done: one shop number on the devolo starter, the breadboard is expected. Check it in on the Intake tab when it arrives."
