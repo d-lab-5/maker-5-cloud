@@ -2,7 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { Refused } from "./stock";
 import { normalise, markOf, family } from "./codes";
-import { captureFields, photoFields, plan, suggestionFields, articleOf, type IntakeItem } from "./intake";
+import { captureFields, photoFields, plan, suggestionFields, articleOf, maxPhotos, type IntakeItem, type Suggestion } from "./intake";
 
 // The intake (ADR-0022 in maker-5-shared).
 
@@ -61,4 +61,15 @@ test("what cannot be checked in is refused before anything is written", () => {
   assert.throws(() => plan(item(), dev, { tracking: "bulk", name: "PSU" }), /unit by unit/);
   assert.throws(() => plan(item(), suggestionFields({ what: "bulk", articleId: "a-2222222222" }, item()), { tracking: "bulk", name: "x", proposed: { by: "e", at: "t" } }), /proposed/);
   assert.throws(() => suggestionFields({ what: "thing" }, item()), Refused);
+});
+
+test("a \"What is this?\" item has no label: it needs a place at check-in, binds nothing, keeps six photos", () => {
+  const ask = item({ code: undefined, ask: true, placeId: undefined });
+  const dev = { what: "device" as const, article: { name: "Example adapter", tracking: "serial" } } as Suggestion;
+  assert.throws(() => plan(ask, dev), /Say where it goes/);
+  assert.deepEqual(plan({ ...ask, placeId: "x-23456789ab" }, dev, { tracking: "serial", name: "Example adapter" }), { what: "device", qty: 1, serial: undefined, bind: "none" });
+  const parts = { what: "bulk" as const, qty: 12 } as Suggestion;
+  assert.deepEqual(plan({ ...ask, placeId: "x-23456789ab" }, parts, { tracking: "bulk", name: "Example screw" }), { what: "bulk", qty: 12, bind: "none" });
+  assert.equal(maxPhotos(ask), 6);
+  assert.equal(maxPhotos(item()), 3);
 });

@@ -15,6 +15,8 @@ export interface Article {
   onHand: number; reserved: number; free: number; low?: boolean; boxed?: number;
   /** Proposed by an edge's BOM import, not accepted yet (ADR-0014). */
   proposed?: { by: string; at: string };
+  /** What it plugs in with (ADR-0029). */
+  connectors?: import("./articleFilter").PickedConnector[];
   /** Its documents (ADR-0024): invoices, delivery notes, service reports. */
   files?: ArticleFile[];
   /** dhc: a smart-home device (ADR-0022); m5 when not said. */
@@ -25,6 +27,8 @@ export interface Unit {
   tenantId: string; id: string; articleId: string; serial?: string; state: "in-stock" | "reserved" | "in-use" | "retired";
   spaceId?: string; parentId?: string; location?: string; articleName?: string;
   boxId?: string; boxName?: string; holder?: { by: string; at: string }; name?: string;
+  /** Where it is, through what it sits in: "PC · Box 3 · Cabinet 02" (ADR-0027). */
+  place?: string;
   firmware?: { name: string; version: string; at: string; by: string };
 }
 export interface Movement { sk: string; at: string; kind: string; articleId?: string; unitId?: string; spaceId?: string; boxId?: string; qty?: number; by: string; note?: string }
@@ -81,11 +85,27 @@ export const article = (tenantId: string, id: string) =>
   read<{ article: Article; units: Unit[]; allocations: Array<{ spaceId: string; reserved: number; consumed: number }>; movements: Movement[]; codes: CodeRow[];
     boxes: Array<{ boxId: string; qty: number; name?: string }>; pictures: PictureLink[];
     /** each unit's own pictures, by unit id (absent from older backends) */
-    unitPictures?: Record<string, PictureLink[]> }>("article", { tenantId, id });
+    unitPictures?: Record<string, PictureLink[]>;
+    /** its datasheet, and one proposed (ADR-0026; absent from older backends) */
+    sheet?: SheetRow | null; sheetProposed?: SheetRow | null }>("article", { tenantId, id });
+
+/** An article's datasheet (ADR-0026): the Turtle, and the same as a table. */
+export interface SheetView {
+  url?: string; description?: string; interfaces: string[];
+  values: Array<{ name: string; value?: string; min?: string; max?: string; unit?: string; unitCode?: string }>;
+  pins: Array<{ number?: number; name: string; role?: string }>;
+}
+export interface SheetRow { ttl: string; at: string; by: string; acceptedBy?: string; view: SheetView }
+export const saveDatasheet = (tenantId: string, articleId: string, ttl: string) => change<{ sheet?: SheetView }>("saveDatasheet", { tenantId, articleId, ttl });
+export const acceptDatasheet = (tenantId: string, articleId: string) => change("acceptDatasheet", { tenantId, articleId });
+export const dropDatasheet = (tenantId: string, articleId: string) => change("dropDatasheet", { tenantId, articleId });
 export const unit = (tenantId: string, id: string) =>
   read<{ unit: Unit; article: Article | null; parent: Unit | null; children: Unit[]; movements: Movement[]; codes: CodeRow[];
     space: { id: string; name: string } | null; box: { id: string; name: string } | null;
+    /** innermost first: the units it sits in, then the boxes (absent from older backends) */
+    path?: PlaceStep[];
     pictures: PictureLink[]; articlePictures: PictureLink[] }>("unit", { tenantId, id });
+export interface PlaceStep { kind: "unit" | "box"; id: string; name: string; boxKind?: string }
 export const resolveCode = (code: string) => read<Resolved>("resolve", { code });
 export const spaceMaterials = (spaceId: string) =>
   read<{ space: { id: string; name: string; tenantId: string; tenantName?: string };
@@ -124,6 +144,9 @@ export const moveBox = (tenantId: string, id: string, to: { parentId?: string | 
 export const deleteBox = (tenantId: string, id: string) => change("deleteBox", { tenantId, id });
 export const checkIn = (tenantId: string, boxId: string, r: { unitId?: string; articleId?: string; qty?: number; note?: string }) =>
   change<{ in: string; qty?: number }>("checkIn", { tenantId, boxId, ...r });
+/** Counted parts into a box (ADR-0027): from another box, or from what is not in a box yet (fromBoxId null). */
+export const moveStock = (tenantId: string, articleId: string, r: { fromBoxId: string | null; toBoxId: string; qty: number; note?: string }) =>
+  change<{ in: string; qty: number }>("moveStock", { tenantId, articleId, ...r });
 export const checkOut = (tenantId: string, boxId: string, r: { unitId?: string; articleId?: string; qty?: number; spaceId?: string; note?: string }) =>
   change<{ out: string; qty?: number; reserved: boolean }>("checkOut", { tenantId, boxId, ...r });
 export const addLink = (tenantId: string, boxId: string, link: { url: string; kind: LinkKind; title?: string }) => change<BoxLink>("addLink", { tenantId, boxId, link });
@@ -153,7 +176,10 @@ export const unbindCode = (tenantId: string, code: string) => change("unbindCode
 
 export type IntakeStatus = "new" | "described" | "checked-in" | "dropped";
 export interface IntakeItem {
-  tenantId: string; id: string; code: { kind: string; value: string }; family: Family;
+  tenantId: string; id: string; family: Family;
+  /** The label scanned; none on a "What is this?" item (ADR-0028). */
+  code?: { kind: string; value: string };
+  ask?: boolean;
   placeId?: string; placeName?: string; note?: string; qty?: number;
   photos: Array<{ id: string; type: string; size: number }>;
   status: IntakeStatus; at: string; by: string;
@@ -165,13 +191,18 @@ export const intake = (tenantId: string, status = "") => read<IntakeItem[]>("int
 export const intakeAdd = (tenantId: string, r: { code: string; placeId: string; note?: string; qty?: number }) =>
   change<IntakeItem>("intakeAdd", { tenantId, ...r });
 export const intakeDrop = (tenantId: string, id: string) => change("intakeDrop", { tenantId, id });
+/** "What is this?" (ADR-0028): a thing nobody has named, with a note and maybe where it lies; the photos follow (intakePhoto). */
+export const intakeAsk = (tenantId: string, r: { note?: string; qty?: number; placeId?: string }) => change<IntakeItem>("intakeAsk", { tenantId, ...r });
+export const MAX_ASK_PHOTOS = 6;
+/** "What is this?" photos stay sharper than the shelf's: a rating plate is read off them. */
+export const ASK_PHOTO_PX = 2560;
 export type IntakeSuggestion = NonNullable<IntakeItem["suggestion"]> & { note?: string };
 export const intakeGet = (tenantId: string, id: string) =>
   read<{ item: IntakeItem; photos: Array<{ id: string; url: string }>; article: Article | null }>("intakeGet", { tenantId, id });
 export const intakeDescribe = (tenantId: string, id: string, suggestion: IntakeSuggestion) => change("intakeDescribe", { tenantId, id, suggestion });
 /** An admin's, with two-step sign-in: makes the article, receives the stock, puts it in the place. */
-export const intakeCheckIn = (tenantId: string, id: string, suggestion?: IntakeSuggestion) =>
-  change<{ item: string; kind: "unit" | "box" | "article"; id: string; articleId?: string }>("intakeCheckIn", { tenantId, id, suggestion });
+export const intakeCheckIn = (tenantId: string, id: string, suggestion?: IntakeSuggestion, placeId?: string) =>
+  change<{ item: string; kind: "unit" | "box" | "article"; id: string; articleId?: string }>("intakeCheckIn", { tenantId, id, suggestion, ...(placeId ? { placeId } : {}) });
 
 /* -- orders (ADR-0023): read from an order e-mail at the edge, expected until checked in -- */
 
@@ -182,6 +213,11 @@ export interface OrderLine {
   status: "open" | "arrived" | "dropped"; at: string; by: string;
 }
 export const orders = (tenantId: string, status = "open") => read<OrderLine[]>("orders", { tenantId, status });
+/** An expected line checked in on the site, without a scan: into a place, how many, the serials of devices. */
+export const orderCheckIn = (tenantId: string, lineId: string, r: { placeId: string; qty?: number; serials?: string[];
+  article?: { name?: string; category?: string; manufacturer?: string; mpn?: string } }) =>
+  change<{ articleId: string; units: string[]; qty: number; line: string; status: string; place: { id: string; name: string } }>(
+    "orderCheckIn", { tenantId, lineId, ...r });
 export const orderDrop = (tenantId: string, id: string) => change("orderDrop", { tenantId, id });
 /** A shop's page for an article it sells, when we know how to link it (Amazon's /dp/ pages). */
 export function shopLink(ref: string): { label: string; href?: string } {
@@ -190,8 +226,8 @@ export function shopLink(ref: string): { label: string; href?: string } {
 }
 
 /** A photo for an item, shrunk in the browser to 1600 px at most, as JPEG, then sent straight to storage. */
-export async function intakePhoto(tenantId: string, id: string, file: File) {
-  const blob = await shrink(file, 1600);
+export async function intakePhoto(tenantId: string, id: string, file: File, px = 1600) {
+  const blob = await shrink(file, px, px > 1600 ? 0.9 : 0.82);
   const got = await change<{ photoId: string; url: string }>("intakePhoto", { tenantId, id, type: "image/jpeg", size: blob.size });
   const put = await fetch(got.url, { method: "PUT", body: blob, headers: { "content-type": "image/jpeg" } });
   if (!put.ok) throw new Error(`The upload failed (${put.status}).`);
@@ -212,14 +248,14 @@ export async function addPicture(tenantId: string, ownerId: string, file: File) 
 export const removePicture = (tenantId: string, ownerId: string, pictureId: string) =>
   change<{ removed: string }>("pictureRemove", { tenantId, ownerId, pictureId });
 
-async function shrink(file: File, max: number): Promise<Blob> {
+async function shrink(file: File, max: number, quality = 0.82): Promise<Blob> {
   const img = await createImageBitmap(file);
   const k = Math.min(1, max / Math.max(img.width, img.height));
   const c = document.createElement("canvas");
   c.width = Math.round(img.width * k); c.height = Math.round(img.height * k);
   c.getContext("2d")!.drawImage(img, 0, 0, c.width, c.height);
   img.close();
-  return new Promise((ok, no) => c.toBlob((b) => (b ? ok(b) : no(new Error("The photo could not be read."))), "image/jpeg", 0.82));
+  return new Promise((ok, no) => c.toBlob((b) => (b ? ok(b) : no(new Error("The photo could not be read."))), "image/jpeg", quality));
 }
 
 /**
@@ -234,4 +270,8 @@ export const cardHref = (code: string) => `/t/?c=${encodeURIComponent(code)}`;
 export const unitHref = (tenantId: string, id: string) => `/t/?w=${tenantId}&u=${id}`;
 export const boxHref = (tenantId: string, id: string) => `/t/?w=${tenantId}&x=${id}`;
 
-export { matchesQuery } from "./articleFilter";
+export { matchesQuery, hasConnector, connectorText } from "./articleFilter";
+export type { PickedConnector } from "./articleFilter";
+/** An article's connectors, the whole list (ADR-0029; an admin's, with two-step sign-in). */
+export const articleConnectors = (tenantId: string, articleId: string, connectors: import("./articleFilter").PickedConnector[]) =>
+  change<{ id: string; connectors: import("./articleFilter").PickedConnector[] }>("articleConnectors", { tenantId, articleId, connectors });

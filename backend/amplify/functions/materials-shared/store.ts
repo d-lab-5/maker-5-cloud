@@ -27,15 +27,17 @@ import { doc, getSpace, spacesOfTenant, type Space } from "../shared/spaces";
 import { activeAt, edgeSeen } from "../graph-shared/activity";
 import { MAX_PICTURES, PICTURE_ID, ownerKind, pictureFields, pictureKey, roomFor, type Picture } from "./pictures";
 import { DOC_ID, MAX_DOCS as MAX_DOCS_ON, docFields, sameDoc, withDocs, type DocFile } from "./docs";
-import { MAX_LINES, MAX_OPEN, arrive, fromLine, lineFields, lineKey, orderFields, supplierRef, type OrderLine } from "./orders";
+import { MAX_LINES, MAX_OPEN, arrive, fromLine, lineCheckIn, lineFields, lineKey, orderFields, supplierRef, type OrderLine } from "./orders";
 import { checkOrder as checkLines, type CheckLine } from "./match";
+import { datasheetFields, readSheet } from "./datasheet";
+import { connectorFields, connectorWords, hasConnector } from "./connectors";
 import { BadCode, codeKey, family as familyOf, labelUrl, mintOwn, normalise, type Code, type Family } from "./codes";
 import {
-  MAX_PHOTOS, articleOf, captureFields, photoFields, plan, suggestionFields, type IntakeItem, type Status, type Suggestion,
+  maxPhotos, articleOf, captureFields, photoFields, plan, suggestionFields, type IntakeItem, type Status, type Suggestion,
 } from "./intake";
 import {
   ARTICLE, BOX, MAX_FILE_BYTES, MAX_FILES, MAX_LINKS, LINK_KINDS, UNIT, Refused, UNIT_STEP, articleFields, boxFields, boxFits, boxable,
-  batchNames, supplierRefs, SUPPLIER_REF, counts, fileName, linkFields, mintId, qty, wouldLoop, accepted, deletable, proposalFields, MAX_PROPOSED, MAX_BOX_DEPTH,
+  batchNames, supplierRefs, SUPPLIER_REF, counts, fileName, linkFields, mintId, qty, wouldLoop, accepted, deletable, proposalFields, MAX_PROPOSED, MAX_BOX_DEPTH, kindFits, placeText, type PlaceStep,
   category as stockCategory, inCategory, catalogue,
   type Article, type Box, type BoxFile, type BoxLink, type Step, type Unit
 } from "./stock";
@@ -126,7 +128,7 @@ const movementsBy = (index: "byArticle" | "byUnit" | "bySpace" | "byBox", key: s
 
 /* --------------------------------------------------------------- reads ---- */
 
-export async function listArticles(actor: Actor, tenantId: string, q = "", category = "") {
+export async function listArticles(actor: Actor, tenantId: string, q = "", category = "", connector = "") {
   reads(actor, tenantId);
   const all = await query<Article>({
     TableName: T.articles(), KeyConditionExpression: "tenantId = :t", ExpressionAttributeValues: { ":t": tenantId },
@@ -135,8 +137,10 @@ export async function listArticles(actor: Actor, tenantId: string, q = "", categ
   return all
     .map((a) => ({ ...a, category: stockCategory(a.category) }))
     .filter((a) => inCategory(a.category, category))
-    .filter((a) => words.every((w) => `${a.name} ${a.manufacturer ?? ""} ${a.mpn ?? ""} ${a.location ?? ""}`.toLowerCase().includes(w)))
-    .map((a) => ({ ...a, low: a.minStock !== undefined && a.free < a.minStock }))
+    .filter((a) => hasConnector(a.connectors, connector))
+    .filter((a) => words.every((w) => `${a.name} ${a.manufacturer ?? ""} ${a.mpn ?? ""} ${a.location ?? ""} ${connectorWords(a.connectors)}`.toLowerCase().includes(w)))
+    .map(({ sheet, sheetProposed, ...a }) => ({ ...a, low: a.minStock !== undefined && a.free < a.minStock,
+      ...(sheet ? { hasSheet: true } : {}), ...(sheetProposed ? { sheetWaits: true } : {}) }))
     .sort((x, y) => x.name.localeCompare(y.name));
 }
 
@@ -187,8 +191,15 @@ export async function article(actor: Actor, tenantId: string, id: string) {
   const boxRows = await Promise.all(boxIds.map((b) => getBoxRow(tenantId, b)));
   const boxNames = Object.fromEntries(boxRows.filter(Boolean).map((b) => [b!.id, b!.name]));
   return {
-    article: a, units: units.map((u) => ({ ...u, boxName: u.boxId ? boxNames[u.boxId] : undefined })), allocations, movements, codes,
+    article: a, allocations, movements, codes,
+    units: await (async () => {
+      const where = placeResolver(tenantId);
+      return Promise.all(units.map(async (u) => ({ ...u, boxName: u.boxId ? boxNames[u.boxId] : undefined, place: placeText(await where(u)) || undefined })));
+    })(),
     pictures: await pictureLinks(tenantId, a.id, a.photos),
+    // its datasheet (ADR-0026): the Turtle for agents, the table for people
+    sheet: a.sheet ? { ...a.sheet, view: readSheet(a.sheet.ttl, a.id) } : null,
+    sheetProposed: a.sheetProposed ? { ...a.sheetProposed, view: readSheet(a.sheetProposed.ttl, a.id) } : null,
     // each unit's own pictures (from its check-in, or taken on its card), for the article's view
     unitPictures: Object.fromEntries(await Promise.all(units.filter((u) => u.photos?.length && u.state !== "retired")
       .map(async (u) => [u.id, await pictureLinks(tenantId, u.id, u.photos)] as const))),
@@ -211,6 +222,7 @@ export async function unit(actor: Actor, tenantId: string, id: string) {
   const boxRow = u.boxId ? await getBoxRow(tenantId, u.boxId) : null;
   return {
     unit: u, article: a, codes, movements,
+    path: await placeResolver(tenantId)(u),
     parent: parent ? { ...parent, articleName: names[parent.articleId] } : null,
     children: children.map((c) => ({ ...c, articleName: names[c.articleId] })),
     space: space ? { id: space.id, name: space.name } : null,
@@ -379,6 +391,78 @@ export async function acceptArticle(actor: Actor, tenantId: string, id: string) 
   }));
   const { proposed: _p, ...rest } = a;
   return rest;
+}
+
+/** An article's connectors (ADR-0029), picked on the connectors page: the whole list, replaced. */
+export async function articleConnectors(actor: Actor, tenantId: string, articleId: string, raw: unknown) {
+  administers(actor, tenantId);
+  await mustArticle(tenantId, articleId);
+  const list = connectorFields(raw);
+  await doc.send(new UpdateCommand({
+    TableName: T.articles(), Key: { tenantId, id: articleId },
+    UpdateExpression: list.length ? "SET connectors = :c, updatedAt = :at" : "SET updatedAt = :at REMOVE connectors",
+    ConditionExpression: "attribute_exists(id)",
+    ExpressionAttributeValues: { ":at": now(), ...(list.length ? { ":c": list } : {}) },
+  }));
+  return { id: articleId, connectors: list };
+}
+
+/* ----------------------------------------------------------- datasheets ---- *
+ * An article's datasheet (ADR-0026): an admin writes it; anyone in the
+ * organisation, claude.ai among them, proposes one, which waits for an admin.
+ */
+
+export async function saveDatasheet(actor: Actor, tenantId: string, articleId: string, ttl: unknown) {
+  administers(actor, tenantId);
+  await mustArticle(tenantId, articleId);
+  if (!String(ttl ?? "").trim()) {
+    await doc.send(new UpdateCommand({
+      TableName: T.articles(), Key: { tenantId, id: articleId }, UpdateExpression: "SET updatedAt = :at REMOVE sheet",
+      ConditionExpression: "attribute_exists(id)", ExpressionAttributeValues: { ":at": now() },
+    }));
+    return { removed: articleId };
+  }
+  const f = await datasheetFields(ttl, articleId);
+  const at = now();
+  await doc.send(new UpdateCommand({
+    TableName: T.articles(), Key: { tenantId, id: articleId }, UpdateExpression: "SET sheet = :s, updatedAt = :at REMOVE sheetProposed",
+    ConditionExpression: "attribute_exists(id)", ExpressionAttributeValues: { ":s": { ttl: f.ttl, at, by: actor.by }, ":at": at },
+  }));
+  return { saved: articleId, sheet: f.sheet };
+}
+
+export async function proposeDatasheet(actor: Actor, tenantId: string, articleId: string, ttl: unknown) {
+  reads(actor, tenantId);
+  await mustArticle(tenantId, articleId);
+  const f = await datasheetFields(ttl, articleId);
+  const at = now();
+  await doc.send(new UpdateCommand({
+    TableName: T.articles(), Key: { tenantId, id: articleId }, UpdateExpression: "SET sheetProposed = :s, updatedAt = :at",
+    ConditionExpression: "attribute_exists(id)", ExpressionAttributeValues: { ":s": { ttl: f.ttl, at, by: actor.by }, ":at": at },
+  }));
+  return { proposed: articleId, sheet: f.sheet };
+}
+
+export async function acceptDatasheet(actor: Actor, tenantId: string, articleId: string) {
+  administers(actor, tenantId);
+  const a = await mustArticle(tenantId, articleId);
+  if (!a.sheetProposed) throw new Refused("No datasheet waits for this article.");
+  await doc.send(new UpdateCommand({
+    TableName: T.articles(), Key: { tenantId, id: articleId }, UpdateExpression: "SET sheet = :s, updatedAt = :at REMOVE sheetProposed",
+    ConditionExpression: "sheetProposed.#at = :was", ExpressionAttributeNames: { "#at": "at" },
+    ExpressionAttributeValues: { ":s": { ...a.sheetProposed, acceptedBy: actor.by }, ":at": now(), ":was": a.sheetProposed.at },
+  }));
+  return { accepted: articleId };
+}
+
+export async function dropDatasheet(actor: Actor, tenantId: string, articleId: string) {
+  administers(actor, tenantId);
+  await mustArticle(tenantId, articleId);
+  await doc.send(new UpdateCommand({
+    TableName: T.articles(), Key: { tenantId, id: articleId }, UpdateExpression: "SET updatedAt = :at REMOVE sheetProposed",
+    ConditionExpression: "attribute_exists(id)", ExpressionAttributeValues: { ":at": now() },
+  }));
+  return { dropped: articleId };
 }
 
 /** An admin turns a proposal down: only a proposed article, which has no stock. */
@@ -616,8 +700,12 @@ export async function changeUnit(actor: Actor, tenantId: string, unitId: string,
         at = p?.parentId;
       }
       if (wouldLoop(unitId, parent.id, parentOf)) throw new Refused("A unit cannot go inside itself.");
+      if (parent.state === "retired") throw new Refused("That unit is retired.");
       sets.push("parentId = :p"); values[":p"] = parent.id;
-      log.push({ kind: "install", note: `in ${parent.id}${note ? `: ${note}` : ""}` });
+      // one place (ADR-0027): inside another unit it is wherever that one is
+      removes.push("boxId", "holder");
+      if (ch.location === undefined) removes.push("#l");
+      log.push({ kind: "install", note: `in ${parent.id}${u.boxId ? ` (out of box ${u.boxId})` : ""}${note ? `: ${note}` : ""}` });
     } else {
       removes.push("parentId");
       log.push({ kind: "remove", note: u.parentId ? `from ${u.parentId}` : note });
@@ -771,6 +859,39 @@ async function mustBox(tenantId: string, id: string) {
 }
 
 /** The boxes a box sits in, outermost first. */
+/**
+ * Where units are (ADR-0027), innermost first: the units each sits in (the
+ * power supply in the PC), then the box of the outermost one and the boxes
+ * around that, up to the cabinet. One place per thing, so a thing inside
+ * another is wherever that one is. Rows are read once per call of the
+ * resolver, so a list of units shares the walk.
+ */
+function placeResolver(tenantId: string) {
+  const units = new Map<string, Promise<Unit | null>>();
+  const boxes = new Map<string, Promise<Box | null>>();
+  const arts = new Map<string, Promise<Article | null>>();
+  const unitRow = (id: string) => { if (!units.has(id)) units.set(id, getUnitRow(tenantId, id)); return units.get(id)!; };
+  const boxRow = (id: string) => { if (!boxes.has(id)) boxes.set(id, getBoxRow(tenantId, id)); return boxes.get(id)!; };
+  const artRow = (id: string) => { if (!arts.has(id)) arts.set(id, getArticleRow(tenantId, id)); return arts.get(id)!; };
+  return async (u: Pick<Unit, "parentId" | "boxId">): Promise<PlaceStep[]> => {
+    const out: PlaceStep[] = [];
+    let at: Pick<Unit, "parentId" | "boxId"> = u;
+    for (let i = 0; at.parentId && i < 32; i++) {
+      const p = await unitRow(at.parentId);
+      if (!p) break;
+      out.push({ kind: "unit", id: p.id, name: p.name || (await artRow(p.articleId))?.name || p.serial || p.id });
+      at = p;
+    }
+    for (let id = at.boxId, i = 0; id && i < 12; i++) {
+      const b = await boxRow(id);
+      if (!b) break;
+      out.push({ kind: "box", id: b.id, name: b.name, boxKind: b.kind });
+      id = b.parentId;
+    }
+    return out;
+  };
+}
+
 async function boxPath(tenantId: string, b: Box): Promise<Array<{ id: string; name: string }>> {
   const path: Array<{ id: string; name: string }> = [];
   for (let at = b.parentId, i = 0; at && i < 12; i++) {
@@ -898,7 +1019,7 @@ export async function moveBox(actor: Actor, tenantId: string, id: string, to: { 
       chain.set(at, p?.parentId);
       at = p?.parentId;
     }
-    const why = boxFits(id, parent.id, (x) => chain.get(x));
+    const why = boxFits(id, parent.id, (x) => chain.get(x)) ?? kindFits(b.kind, parent.kind);
     if (why) throw new Refused(why);
     sets.push("parentId = :p"); values[":p"] = parent.id;
     removes.push("#l");
@@ -989,6 +1110,39 @@ export async function checkIn(actor: Actor, tenantId: string, boxId: string, r: 
     movement({ tenantId, kind: "boxin", boxId, articleId: a.id, spaceId: b.spaceId, qty: q, by: actor.by, note }),
   ], `Only ${a.onHand - (a.boxed ?? 0)} ${a.unit} of ${a.name} are not in a box yet.`);
   return { in: a.id, qty: q };
+}
+
+/**
+ * Counted parts moved into a box (ADR-0027): from another box, or from what
+ * is not in a box yet. One transaction, so a box never holds what another
+ * still counts; the source must hold the quantity.
+ */
+export async function moveStock(actor: Actor, tenantId: string, articleId: string,
+  r: { fromBoxId?: string | null; toBoxId?: string; qty?: number; note?: string }) {
+  reads(actor, tenantId);
+  const a = await mustArticle(tenantId, articleId);
+  if (a.tracking !== "bulk") throw new Refused("This article is tracked unit by unit: move the unit itself.");
+  const to = await mustBox(tenantId, String(r.toBoxId ?? ""));
+  const q = qty(r.qty);
+  const note = String(r.note ?? "").slice(0, 300) || undefined;
+  if (!r.fromBoxId) return checkIn(actor, tenantId, to.id, { articleId, qty: q, note });
+  if (r.fromBoxId === to.id) throw new Refused("It is in this box already.");
+  const from = await mustBox(tenantId, String(r.fromBoxId));
+  const at = now();
+  await transact([
+    { Update: {
+      TableName: T.boxStock(), Key: { boxId: from.id, articleId },
+      UpdateExpression: "SET updatedAt = :at ADD qty :minus",
+      ConditionExpression: "qty >= :q", ExpressionAttributeValues: { ":at": at, ":minus": -q, ":q": q },
+    } },
+    { Update: {
+      TableName: T.boxStock(), Key: { boxId: to.id, articleId },
+      UpdateExpression: "SET tenantId = :t, updatedAt = :at ADD qty :q", ExpressionAttributeValues: { ":t": tenantId, ":at": at, ":q": q },
+    } },
+    movement({ tenantId, kind: "boxout", boxId: from.id, articleId, spaceId: from.spaceId, qty: q, by: actor.by, note: `to ${to.name}${note ? `: ${note}` : ""}` }),
+    movement({ tenantId, kind: "boxin", boxId: to.id, articleId, spaceId: to.spaceId, qty: q, by: actor.by, note: `from ${from.name}${note ? `: ${note}` : ""}` }),
+  ], `${from.name} holds fewer than ${q} ${a.unit} of ${a.name}.`);
+  return { in: articleId, qty: q, from: from.id, to: to.id };
 }
 
 /**
@@ -1200,7 +1354,7 @@ export async function intakeAdd(actor: Actor, tenantId: string, r: Record<string
     if (known.kind === "box" && known.id === place.id) throw new Refused("That is the place itself: scan what goes into it.");
   }
   // the same label scanned again while its item is open: the one item, at the new place
-  const open = (await intakeOf(tenantId)).find((x) => OPEN.includes(x.status) && x.code.kind === code.kind && x.code.value === code.value);
+  const open = (await intakeOf(tenantId)).find((x) => OPEN.includes(x.status) && x.code?.kind === code.kind && x.code?.value === code.value);
   const at = now();
   if (open) {
     const item = { ...open, placeId: place.id, placeName: place.name, note: f.note ?? open.note, qty: f.qty ?? open.qty, known, at };
@@ -1213,6 +1367,24 @@ export async function intakeAdd(actor: Actor, tenantId: string, r: Record<string
     ...(known ? { known } : {}),
   };
   await doc.send(new PutCommand({ TableName: T.intake(), Item: item, ConditionExpression: "attribute_not_exists(id)" }));
+  return item;
+}
+
+/**
+ * "What is this?" (ADR-0028): a thing nobody has named, on the phone or the
+ * PC: a note, maybe where it lies, then photos (intakePhoto). An agent, the
+ * edge's or claude.ai, identifies it (intakeDescribe); an admin checks it in
+ * and says where it goes. Anyone in the organisation asks.
+ */
+export async function intakeAsk(actor: Actor, tenantId: string, r: Record<string, unknown>) {
+  reads(actor, tenantId);
+  const place = r.placeId ? await mustBox(tenantId, String(r.placeId)) : undefined;
+  const f = captureFields(r);
+  const item: IntakeItem = {
+    tenantId, id: mintId("i"), ask: true, family: familyOf(r.family === "dhc" ? "dhc" : undefined),
+    ...(place ? { placeId: place.id, placeName: place.name } : {}), ...f, photos: [], status: "new", at: now(), by: actor.by,
+  };
+  await doc.send(new PutCommand({ TableName: T.intake(), Item: JSON.parse(JSON.stringify(item)), ConditionExpression: "attribute_not_exists(id)" }));
   return item;
 }
 
@@ -1240,7 +1412,7 @@ export async function intakePhoto(actor: Actor, tenantId: string, id: string, f:
   reads(actor, tenantId);
   const item = await mustIntake(tenantId, id);
   if (!OPEN.includes(item.status)) throw new Refused("This item is closed.");
-  if ((item.photos ?? []).length >= MAX_PHOTOS) throw new Refused(`An item keeps at most ${MAX_PHOTOS} photos.`);
+  if ((item.photos ?? []).length >= maxPhotos(item)) throw new Refused(`An item keeps at most ${maxPhotos(item)} photos.`);
   const { type, size } = photoFields(f);
   const photoId = randomBytes(6).toString("hex");
   const url = await getSignedUrl(s3, new PutObjectCommand({
@@ -1251,7 +1423,8 @@ export async function intakePhoto(actor: Actor, tenantId: string, id: string, f:
 
 export async function intakePhotoDone(actor: Actor, tenantId: string, id: string, photoId: string, type: string) {
   reads(actor, tenantId);
-  await mustIntake(tenantId, id);
+  const item = await mustIntake(tenantId, id);
+  const max = maxPhotos(item);
   if (!/^[0-9a-f]{12}$/.test(photoId)) throw new Refused("No such upload.");
   let size = 0;
   try {
@@ -1264,10 +1437,10 @@ export async function intakePhotoDone(actor: Actor, tenantId: string, id: string
       UpdateExpression: "SET photos = list_append(if_not_exists(photos, :none), :one)",
       ConditionExpression: "(attribute_not_exists(photos) OR size(photos) < :max) AND #s IN (:n, :d)",
       ExpressionAttributeNames: { "#s": "status" },
-      ExpressionAttributeValues: { ":none": [], ":one": [photo], ":max": MAX_PHOTOS, ":n": "new", ":d": "described" },
+      ExpressionAttributeValues: { ":none": [], ":one": [photo], ":max": max, ":n": "new", ":d": "described" },
     }));
   } catch (e) {
-    if ((e as { name?: string }).name === "ConditionalCheckFailedException") throw new Refused(`An item keeps at most ${MAX_PHOTOS} photos.`);
+    if ((e as { name?: string }).name === "ConditionalCheckFailedException") throw new Refused(`An item keeps at most ${max} photos.`);
     throw e;
   }
   return photo;
@@ -1316,9 +1489,12 @@ export async function intakeDrop(actor: Actor, tenantId: string, id: string) {
   * Only the organisation's admins check in (with two-step sign-in, asked by the
  * caller): anyone captures, describes and drops.
  */
-export async function intakeCheckIn(actor: Actor, tenantId: string, id: string, edits?: Record<string, unknown>) {
+export async function intakeCheckIn(actor: Actor, tenantId: string, id: string, edits?: Record<string, unknown>, placeId?: unknown) {
   administers(actor, tenantId);        // it makes articles and receives stock: an admin's, as on the site
-  const item = await mustIntake(tenantId, id);
+  const row = await mustIntake(tenantId, id);
+  // where it goes, said at check-in: a "What is this?" item (ADR-0028) may have no place yet
+  const there = placeId ? await mustBox(tenantId, String(placeId)) : undefined;
+  const item: IntakeItem = there ? { ...row, placeId: there.id, placeName: there.name } : row;
   const s: Suggestion | undefined = edits ? suggestionFields(await withLine(tenantId, edits), item) : item.suggestion;
   const line = s?.orderLineId && !item.known ? await mustOrderLine(tenantId, s.orderLineId) : undefined;
   const articleId = articleOf(item, s);
@@ -1328,9 +1504,10 @@ export async function intakeCheckIn(actor: Actor, tenantId: string, id: string, 
   const at = now();
   const close = (done: IntakeItem["done"]) => ({ Update: {
     TableName: T.intake(), Key: { tenantId, id },
-    UpdateExpression: "SET #s = :c, done = :done" + (s ? ", suggestion = :sg" : ""),
+    UpdateExpression: "SET #s = :c, done = :done" + (s ? ", suggestion = :sg" : "") + (there ? ", placeId = :pl, placeName = :pn" : ""),
     ConditionExpression: "#s IN (:n, :d)", ExpressionAttributeNames: { "#s": "status" },
-    ExpressionAttributeValues: { ":c": "checked-in", ":done": done, ":n": "new", ":d": "described", ...(s ? { ":sg": JSON.parse(JSON.stringify(s)) } : {}) },
+    ExpressionAttributeValues: { ":c": "checked-in", ":done": done, ":n": "new", ":d": "described", ...(s ? { ":sg": JSON.parse(JSON.stringify(s)) } : {}),
+      ...(there ? { ":pl": there.id, ":pn": there.name } : {}) },
   } });
 
   if (p.what === "move" && p.move) {
@@ -1345,37 +1522,15 @@ export async function intakeCheckIn(actor: Actor, tenantId: string, id: string, 
   const q = p.qty;
   const bulk = p.what !== "device";
   const tx: unknown[] = [];
-  let aid: string;
-  // where it was bought, from its order line (ADR-0023)
-  const bought = line ? supplierRef(line) : undefined;
-  const refs = bought ? supplierRefs(existing?.supplierRefs, bought) : undefined;
-  // and the documents that came with it (ADR-0024)
-  const docs = line?.files?.length ? withDocs(existing?.files, line.files) : undefined;
-  const files = docs?.added.length ? docs.list : undefined;
-  if (existing) {
-    aid = existing.id;
-    tx.push({ Update: {
-      TableName: T.articles(), Key: { tenantId, id: aid },
-      UpdateExpression: "SET updatedAt = :at" + (refs ? ", supplierRefs = :sr" : "") + (files ? ", files = :fl" : "")
-        + " ADD onHand :q, #f :q" + (bulk ? ", boxed :q" : ""),
-      ConditionExpression: "attribute_exists(id) AND attribute_not_exists(proposed)",
-      ExpressionAttributeNames: { "#f": "free" },
-      ExpressionAttributeValues: { ":at": at, ":q": q, ...(refs ? { ":sr": refs } : {}), ...(files ? { ":fl": files } : {}) },
-    } });
-  } else {
-    aid = mintId("a");
-    tx.push({ Put: {
-      TableName: T.articles(), ConditionExpression: "attribute_not_exists(id)",
-      Item: JSON.parse(JSON.stringify({ ...s!.article, ...(refs ? { supplierRefs: refs } : {}), ...(files ? { files } : {}), tenantId, id: aid, onHand: q, free: q, reserved: 0, ...(bulk ? { boxed: q } : {}),
-        intake: { by: actor.by, at }, createdAt: at, updatedAt: at, createdBy: actor.by })),
-    } });
-  }
+  const got = arrivalArticle(tenantId, existing, s?.article, line, q, bulk, at, actor.by);
+  const aid = got.aid;
+  tx.push(got.op);
   const log = (m: Record<string, unknown>) => movement({ tenantId, articleId: aid, spaceId: place.spaceId, by: actor.by, note: item.note, ...m });
   let done: NonNullable<IntakeItem["done"]>;
   if (p.what === "device") {
     const uid = mintId("u");
     tx.push({ Put: { TableName: T.units(), ConditionExpression: "attribute_not_exists(id)", Item: JSON.parse(JSON.stringify({
-      tenantId, id: uid, articleId: aid, state: "in-stock", serial: p.serial ?? (item.code as { serial?: string }).serial,
+      tenantId, id: uid, articleId: aid, state: "in-stock", serial: p.serial ?? (item.code as { serial?: string } | undefined)?.serial,
       boxId: place.id, createdAt: at })) } });
     tx.push(log({ kind: "receive", unitId: uid, qty: 1 }), log({ kind: "boxin", unitId: uid, boxId: place.id, qty: 1 }));
     done = { kind: "unit", id: uid, articleId: aid, at, by: actor.by };
@@ -1400,7 +1555,7 @@ export async function intakeCheckIn(actor: Actor, tenantId: string, id: string, 
     tx.push(log({ kind: "receive", qty: q }), log({ kind: "boxin", boxId: place.id, qty: q }));
     done = { kind: "article", id: aid, articleId: aid, at, by: actor.by };
   }
-  if (p.bind !== "none") {
+  if (p.bind !== "none" && item.code) {
     const target = p.bind === "article" ? aid : done.id;
     const code = item.code as Code;
     const pk = codeKey(code, tenantId);
@@ -1435,6 +1590,93 @@ export async function intakeCheckIn(actor: Actor, tenantId: string, id: string, 
   await transact(tx, "Someone changed this meanwhile, or the label was bound already; look again.");
   await carryPhotos(actor, tenantId, item, done.kind === "unit" ? done.id : aid);
   return { item: id, ...done, place: place.id, ...(line ? { orderLine: line.id } : {}) };
+}
+
+/**
+ * The article an arrival books into, as one write of a transaction: the one
+ * the stock has, its counts up; or a new one, made from its description. With
+ * the shop's number and the documents of its order line (ADR-0023, ADR-0024).
+ * Both check-ins use it: the intake's, after a scan, and the order line's on
+ * the site.
+ */
+function arrivalArticle(tenantId: string, existing: Article | undefined, draft: Record<string, unknown> | undefined,
+  line: OrderLine | undefined, q: number, bulk: boolean, at: string, by: string) {
+  const bought = line ? supplierRef(line) : undefined;
+  const refs = bought ? supplierRefs(existing?.supplierRefs, bought) : undefined;
+  const docs = line?.files?.length ? withDocs(existing?.files, line.files) : undefined;
+  const files = docs?.added.length ? docs.list : undefined;
+  if (existing) {
+    return { aid: existing.id, op: { Update: {
+      TableName: T.articles(), Key: { tenantId, id: existing.id },
+      UpdateExpression: "SET updatedAt = :at" + (refs ? ", supplierRefs = :sr" : "") + (files ? ", files = :fl" : "")
+        + " ADD onHand :q, #f :q" + (bulk ? ", boxed :q" : ""),
+      ConditionExpression: "attribute_exists(id) AND attribute_not_exists(proposed)",
+      ExpressionAttributeNames: { "#f": "free" },
+      ExpressionAttributeValues: { ":at": at, ":q": q, ...(refs ? { ":sr": refs } : {}), ...(files ? { ":fl": files } : {}) },
+    } } };
+  }
+  if (!draft) throw new Refused("Say which article it is, or describe a new one.");
+  const aid = mintId("a");
+  return { aid, op: { Put: {
+    TableName: T.articles(), ConditionExpression: "attribute_not_exists(id)",
+    Item: JSON.parse(JSON.stringify({ ...draft, ...(refs ? { supplierRefs: refs } : {}), ...(files ? { files } : {}), tenantId, id: aid,
+      onHand: q, free: q, reserved: 0, ...(bulk ? { boxed: q } : {}),
+      intake: { by, at }, createdAt: at, updatedAt: at, createdBy: by })),
+  } } };
+}
+
+/**
+ * An expected order line checked in on the site, without a scan (amends
+ * ADR-0023): an admin says where it goes, how many came and, for devices,
+ * their serials. In one transaction the article is found or made, the stock
+ * received into the place, the units made there, and the line counted as
+ * arrived. Labels follow on the site: no code is bound here.
+ */
+export async function orderCheckIn(actor: Actor, tenantId: string, o: Record<string, unknown>) {
+  administers(actor, tenantId);
+  const line = await mustOrderLine(tenantId, String(o.lineId ?? ""));
+  if (!o.placeId) throw new Refused("Say where it goes: a box, a shelf or a cabinet.");
+  const place = await mustBox(tenantId, String(o.placeId));
+  const existing = line.articleId ? await mustArticle(tenantId, line.articleId) : undefined;
+  if (existing?.proposed) throw new Refused("That article is only proposed; an admin accepts it first.");
+  const edits = (o.article && typeof o.article === "object" ? o.article : {}) as Record<string, unknown>;
+  const draft = existing ? undefined : articleFields({ name: line.title.slice(0, 120), ...(line.article ?? {}), ...edits,
+    tracking: line.article?.tracking ?? (line.what === "device" ? "serial" : "bulk") });
+  const tracking = existing?.tracking ?? draft!.tracking;
+  const p = lineCheckIn(line, o, tracking);
+  const bulk = tracking === "bulk";
+  const at = now();
+  const got = arrivalArticle(tenantId, existing, draft, line, p.qty, bulk, at, actor.by);
+  const aid = got.aid;
+  const log = (m: Record<string, unknown>) => movement({ tenantId, articleId: aid, spaceId: place.spaceId, by: actor.by,
+    note: `${line.supplier} ${line.orderRef}`, ...m });
+  const tx: unknown[] = [got.op];
+  const units: string[] = [];
+  if (bulk) {
+    tx.push({ Update: {
+      TableName: T.boxStock(), Key: { boxId: place.id, articleId: aid },
+      UpdateExpression: "SET tenantId = :t, updatedAt = :at ADD qty :q", ExpressionAttributeValues: { ":t": tenantId, ":at": at, ":q": p.qty },
+    } });
+    tx.push(log({ kind: "receive", qty: p.qty }), log({ kind: "boxin", boxId: place.id, qty: p.qty }));
+  } else {
+    for (let i = 0; i < p.qty; i++) {
+      const uid = mintId("u");
+      units.push(uid);
+      tx.push({ Put: { TableName: T.units(), ConditionExpression: "attribute_not_exists(id)", Item: JSON.parse(JSON.stringify({
+        tenantId, id: uid, articleId: aid, state: "in-stock", serial: p.serials[i], boxId: place.id, createdAt: at })) } });
+      tx.push(log({ kind: "receive", unitId: uid, qty: 1 }), log({ kind: "boxin", unitId: uid, boxId: place.id, qty: 1 }));
+    }
+  }
+  const next = arrive(line, p.qty);
+  tx.push({ Update: {
+    TableName: T.orders(), Key: { tenantId, id: line.id },
+    UpdateExpression: "SET arrived = :a, #s = :st, arrivals = list_append(if_not_exists(arrivals, :none), :one), articleId = :aid",
+    ConditionExpression: "#s = :open AND arrived = :was", ExpressionAttributeNames: { "#s": "status" },
+    ExpressionAttributeValues: { ":a": next.arrived, ":st": next.status, ":open": "open", ":was": line.arrived ?? 0, ":aid": aid,
+      ":none": [], ":one": [{ via: "site", qty: p.qty, at, by: actor.by }] },
+  } });
+  await transact(tx, "Someone checked this line in meanwhile; look again.");
+  return { articleId: aid, units, qty: p.qty, line: line.id, status: next.status, place: { id: place.id, name: place.name } };
 }
 
 /* -------------------------------------------------------------- orders ---- *

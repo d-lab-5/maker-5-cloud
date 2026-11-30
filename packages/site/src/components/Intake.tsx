@@ -98,7 +98,7 @@ export function Intake() {
           <ul className="mk-list">
             {done.map((x) => (
               <li key={x.id}>
-                <span><code className="mk-id">{x.code.kind === "m5" ? `${m.markOf(x.family)} ${x.code.value}` : x.code.value}</code>
+                <span><code className="mk-id">{!x.code ? "?" : x.code.kind === "m5" ? `${m.markOf(x.family)} ${x.code.value}` : x.code.value}</code>
                   {x.known?.name ? ` · ${x.known.name}` : ""}{x.note ? ` · ${x.note}` : ""}{x.qty ? ` · ${x.qty}` : ""}
                   <span className="mk-muted"> · {x.placeName}{x.photos.length ? ` · ${t("in.photos", { n: x.photos.length })}` : ""}</span></span>
                 <button type="button" className="mk-linkbutton" onClick={() => void run(async () => {
@@ -161,12 +161,12 @@ function Details({ item, onNext }: { item: m.IntakeItem; onNext: (x: m.IntakeIte
     try {
       const changed = note.trim() !== (item.note ?? "") || (qty ? Number(qty) : undefined) !== item.qty;
       const got = changed
-        ? await m.intakeAdd(item.tenantId, { code: item.code.value, placeId: item.placeId!, note: note.trim() || undefined, qty: qty ? Number(qty) : undefined })
+        ? await m.intakeAdd(item.tenantId, { code: item.code?.value ?? "", placeId: item.placeId!, note: note.trim() || undefined, qty: qty ? Number(qty) : undefined })
         : item;
       onNext({ ...got, photos: Array.from({ length: photos }, (_, i) => ({ id: String(i), type: "image/jpeg", size: 0 })) });
     } catch (e) { setError(message(e)); setBusy(false); }
   };
-  const mark = item.code.kind === "m5" ? `${m.markOf(item.family)} ${item.code.value}` : item.code.value;
+  const mark = !item.code ? "?" : item.code.kind === "m5" ? `${m.markOf(item.family)} ${item.code.value}` : item.code.value;
   const k = item.known;
   // a new article is described at the edge from its photos: at least one
   const isNew = !k;

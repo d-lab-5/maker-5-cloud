@@ -129,8 +129,16 @@ function fakePort(orgs = [{ id: T1, name: "Example workshop", admin: true }]) {
         ordersAdd: { added: [{ id: "o-1", title: "Example switch", qty: 1, tenantId: T1, by: "x" }], skipped: 0 },
         articleRef: { id: "a-aaaaaaaaaa", supplierRefs: ["elv.de:100001"] },
         propose: [{ id: "a-bbbbbbbbbb", name: "Example board", status: "proposed" }],
+        intake: [{ id: "i-2222222222", status: "new", photos: [], at: "2026-11-30" }, { id: "i-3333333333", ask: true, status: "new", note: "Example black box", photos: [{ id: "p" }], at: "2026-11-30" }],
+        intakeGet: { item: { id: "i-3333333333", ask: true, tenantId: T1 }, photos: [{ id: "aaaaaaaaaaaa", url: "https://bucket.s3.example.amazonaws.com/x" }], article: null },
+        intakeDescribe: { id: "i-3333333333", suggestion: { what: "device" } },
+        article: { article: { id: "a-aaaaaaaaaa", connectors: [{ c: "usb-a", side: "plug" }, { c: "usb-c", side: "plug" }] } },
+        articleConnectors: { id: "a-aaaaaaaaaa", connectors: [] },
       };
       return { [field]: JSON.stringify(answer[op] ?? null) } as never;
+    },
+    async image() {
+      return { data: "AAAA", mimeType: "image/jpeg" };
     },
   };
   return port;
@@ -142,9 +150,9 @@ const call = async (name: string, args: Record<string, unknown>, port = fakePort
   return { out, port, value: out.isError ? undefined : JSON.parse(out.content[0].text) };
 };
 
-test("the tools write expected lines, proposals and shop numbers only; none receives, accepts, checks in or deletes", () => {
+test("the tools write expected lines, proposals (articles, datasheets) and shop numbers only; none receives, accepts, checks in or deletes", () => {
   const writers = TOOLS.filter((t) => !t.annotations.readOnlyHint).map((t) => t.name);
-  assert.deepEqual(writers.sort(), ["add_order", "link_shop_number", "propose_articles"]);
+  assert.deepEqual(writers.sort(), ["add_order", "identify_item", "link_shop_number", "propose_articles", "propose_datasheet", "set_connectors"]);
   for (const t of toolList()) {
     assert.doesNotMatch(t.name, /receive|accept|check_in|checkin|delete|adjust|mint|retire/);
     assert.equal((t.inputSchema as { additionalProperties: boolean }).additionalProperties, false, t.name);
@@ -157,13 +165,16 @@ test("every operation a tool calls is one the materials function allows a chat, 
     ["organisations", {}], ["stock", { query: "switch" }], ["article", { id: "a-aaaaaaaaaa" }], ["boxes", {}], ["resolve_code", { code: "x" }],
     ["orders", {}], ["check_order", order], ["add_order", order], ["link_shop_number", { articleId: "a-aaaaaaaaaa", ref: "elv.de:100001" }],
     ["propose_articles", { articles: [{ name: "Example board" }] }],
+    ["propose_datasheet", { articleId: "a-aaaaaaaaaa", turtle: "[] a <https://maker-5.cloud/ontology#Datasheet> ." }],
+    ["whats_this", {}], ["look_at_item", { id: "i-3333333333" }], ["connectors", { query: "hohlstecker" }],
+    ["set_connectors", { articleId: "a-aaaaaaaaaa", connectors: [{ code: "usb-c", side: "plug" }] }], ["identify_item", { id: "i-3333333333", what: "device", article: { name: "Example adapter" } }],
   ] as [string, Record<string, unknown>][]) {
     const { port, out } = await call(name, args);
     assert.ok(!out.isError, `${name}: ${out.content[0].text}`);
     for (const c of port.calls) used.add(c.op);
   }
   for (const op of used) assert.ok(CHAT_OPS.has(op), op);
-  for (const op of ["receive", "adjust", "acceptArticle", "intakeCheckIn", "deleteArticle", "saveArticle", "mintCodes", "deleteBox"]) {
+  for (const op of ["receive", "adjust", "acceptArticle", "intakeCheckIn", "deleteArticle", "saveArticle", "mintCodes", "deleteBox", "saveDatasheet", "acceptDatasheet", "dropDatasheet", "orderCheckIn"]) {
     assert.ok(!CHAT_OPS.has(op), op);
   }
 });
@@ -235,4 +246,52 @@ test("maker5 setup hands over the skill's file and its download link", async () 
   const s = value.steps[0].skills[0];
   assert.equal(s.download, "https://stage.example.org/skills/maker5-supplier-mail.zip");
   assert.match(s.file.content, /^---\nname: maker5-supplier-mail/);
+});
+
+test("What is this? (ADR-0028): the asks come first, the photos come as pictures, identifying is a suggestion", async () => {
+  const list = await call("whats_this", {});
+  assert.deepEqual(list.value.map((x: { id: string }) => x.id), ["i-3333333333", "i-2222222222"]);
+  const look = await call("look_at_item", { id: "i-3333333333" });
+  assert.equal(look.out.content.length, 2);
+  assert.deepEqual(look.out.content[1], { type: "image", data: "AAAA", mimeType: "image/jpeg" });
+  assert.equal(look.value.item.tenantId, undefined, "no tenant id handed back");
+  const id = await call("identify_item", { id: "i-3333333333", what: "device", article: { name: "Example adapter", mpn: "000-0000000-0000003" } });
+  assert.ok(id.out.isError, "an order number is no part number");
+  const ok = await call("identify_item", { id: "i-3333333333", what: "device", articleId: "a-aaaaaaaaaa", sure: { articleId: "medium" } });
+  const c = ok.port.calls.find((x) => x.op === "intakeDescribe")!;
+  assert.deepEqual(c.args.suggestion, { what: "device", articleId: "a-aaaaaaaaaa", sure: { articleId: "medium" } });
+  assert.match(c.query, /^mutation /);
+  assert.ok((await call("look_at_item", { id: "nope" })).out.isError);
+});
+
+test("connectors (ADR-0029): looked up in any language, set by code, added to what the article has", async () => {
+  const found = await call("connectors", { query: "kaltgeräte" });
+  assert.ok(found.value.some((c: { code: string }) => c.code === "iec-c13"));
+  assert.ok((await call("connectors", { group: "usb" })).value.every((c: { group: string }) => c.group === "usb"));
+  const bad = await call("set_connectors", { articleId: "a-aaaaaaaaaa", connectors: [{ code: "warp-drive" }] });
+  assert.ok(bad.out.isError);
+  assert.equal(bad.port.calls.length, 0, "nothing sent for an unknown code");
+  const add = await call("set_connectors", { articleId: "a-aaaaaaaaaa", connectors: [{ code: "usb-c", side: "plug", count: 2 }, { code: "schuko", side: "socket", count: 3 }] });
+  const sent = add.port.calls.find((x) => x.op === "articleConnectors")!;
+  assert.deepEqual(sent.args.connectors, [{ c: "usb-a", side: "plug" }, { c: "usb-c", side: "plug", n: 2 }, { c: "schuko", side: "socket", n: 3 }]);
+  assert.match(sent.query, /^mutation /);
+  const rep = await call("set_connectors", { articleId: "a-aaaaaaaaaa", connectors: [{ code: "usb-c" }], mode: "replace" });
+  assert.deepEqual(rep.port.calls.find((x) => x.op === "articleConnectors")!.args.connectors, [{ c: "usb-c" }]);
+});
+
+test("look_at_item keeps an answer under the Function URL's limit and says which photos to ask for", async () => {
+  const port = fakePort();
+  const big = "A".repeat(3_000_000);
+  port.image = async () => ({ data: big, mimeType: "image/jpeg" });
+  const orig = port.gql.bind(port);
+  port.gql = (async (q: string, v?: Record<string, unknown>) => (String(v?.op) === "intakeGet"
+    ? { materials: JSON.stringify({ item: { id: "i-3333333333" }, photos: [1, 2, 3].map((n) => ({ id: `p${n}`, url: "https://x.s3.example.amazonaws.com/" + n })), article: null }) }
+    : orig(q, v))) as never;
+  const out = await callTool("look_at_item", { id: "i-3333333333" }, port);
+  assert.equal(out.content.length, 2, "one photo fits");
+  const v = JSON.parse(out.content[0].text);
+  assert.deepEqual(v.shown, [1]);
+  assert.match(v.more, /2, 3/);
+  const one = await callTool("look_at_item", { id: "i-3333333333", photo: 3 }, port);
+  assert.deepEqual(JSON.parse(one.content[0].text).shown, [3]);
 });

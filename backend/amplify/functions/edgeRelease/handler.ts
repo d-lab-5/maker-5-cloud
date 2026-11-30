@@ -10,6 +10,7 @@ import { GetObjectCommand, S3Client } from "@aws-sdk/client-s3";
 import { getSignedUrl } from "@aws-sdk/s3-request-presigner";
 import { ADMIN_GROUP, claimsOf, tenantsOf } from "../shared/claims";
 import { MIN_EDGE_VERSION } from "../edge-shared/http";
+import { refuseChat } from "../shared/clientName";
 
 const s3 = new S3Client({});
 const BUCKET = () => process.env.EDGE_RELEASE_BUCKET!;
@@ -18,6 +19,7 @@ const TTL_S = 15 * 60;
 interface Release { version: string; name?: string; module?: string; files: Array<{ name: string; sha256: string; size: number }> }
 
 export const handler = async (event: AppSyncResolverEvent<Record<string, never>>) => {
+  await refuseChat(event.identity, "Installing an edge");   // ADR-0025; audit 2026-11-30, L-4
   const { groups } = claimsOf(event.identity);
   if (!groups.includes(ADMIN_GROUP) && !tenantsOf(groups).length) {
     throw new Error("Only a tenant's admins (or an operator) install edges.");

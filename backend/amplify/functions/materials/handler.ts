@@ -22,11 +22,11 @@ import { MfaRequired, emailOf, requireMfa } from "../shared/mfa";
 import { canRead, isAdminOf, readableSpaces } from "../shared/spaces";
 import * as st from "../materials-shared/store";
 import type { Step } from "../materials-shared/stock";
-import { CHAT_CLIENT_NAME, clientNameOf } from "../shared/clientName";
+import { clientKindOf } from "../shared/clientName";
 
 type Args = { op?: string; args?: string | Record<string, unknown> };
 
-const ADMIN_OPS = new Set(["saveArticle", "acceptArticle", "dropProposed", "deleteArticle", "receive", "adjust", "retire", "mintCodes", "makeBoxes", "unbindCode", "deleteBox", "intakeCheckIn"]);
+const ADMIN_OPS = new Set(["saveArticle", "acceptArticle", "dropProposed", "deleteArticle", "receive", "adjust", "retire", "mintCodes", "makeBoxes", "unbindCode", "deleteBox", "intakeCheckIn", "orderCheckIn", "saveDatasheet", "acceptDatasheet", "dropDatasheet", "articleConnectors"]);
 
 /**
  * What claude.ai may do through the MCP server (ADR-0025 in maker-5-shared):
@@ -35,7 +35,11 @@ const ADMIN_OPS = new Set(["saveArticle", "acceptArticle", "dropProposed", "dele
  * maker5-claude token asking for it is refused here, whatever the tools do.
  */
 export const CHAT_OPS = new Set(["workspaces", "articles", "article", "unit", "resolve", "boxes", "box", "orders",
-  "checkOrder", "ordersAdd", "propose", "articleRef"]);
+  "checkOrder", "ordersAdd", "propose", "articleRef", "proposeDatasheet",
+  // "What is this?" (ADR-0028): claude.ai looks at the intake and says what a thing is; a person checks it in
+  "intake", "intakeGet", "intakeDescribe",
+  // connectors (ADR-0029): still an admin's, with two-step sign-in (ADMIN_OPS), from the site or a chat
+  "articleConnectors"]);
 
 export const handler = async (event: AppSyncResolverEvent<Args>) => {
   const { groups, userPoolId, username } = claimsOf(event.identity);
@@ -52,7 +56,10 @@ export const handler = async (event: AppSyncResolverEvent<Args>) => {
     usesSpace: (v) => canRead(groups, v),
   };
   const t = String(a.tenantId ?? "");
-  const chat = (await clientNameOf(event.identity)) === CHAT_CLIENT_NAME;
+  // fails closed (audit 2026-11-30, M-1): a client that cannot be told gets only what the chat may do
+  const client = await clientKindOf(event.identity);
+  const chat = client === "chat";
+  if (client === "unknown" && !CHAT_OPS.has(op)) throw new Error("Which app this comes from could not be told just now. Try again in a moment.");
   if (chat && !CHAT_OPS.has(op)) throw new Error("That is done on the site, not from a chat.");
   if (chat) actor.by = `claude.ai:${claims.email ?? (username && (await emailOf(userPoolId, username))) ?? actor.by}`;
   try {
@@ -62,7 +69,8 @@ export const handler = async (event: AppSyncResolverEvent<Args>) => {
       case "workspaces": return [...actor.tenants].map((id) => ({
         id, name: spaces.find((v) => v.tenantId === id)?.tenantName ?? id, admin: actor.admin(id),
       }));
-      case "articles": return await st.listArticles(actor, t, String(a.q ?? ""), String(a.category ?? ""));
+      case "articles": return await st.listArticles(actor, t, String(a.q ?? ""), String(a.category ?? ""), String(a.connector ?? ""));
+      case "articleConnectors": return await st.articleConnectors(actor, t, String(a.articleId ?? ""), a.connectors);
       case "article": return await st.article(actor, t, String(a.id));
       case "unit": return await st.unit(actor, t, String(a.id));
       case "resolve": return await st.resolve(actor, String(a.code ?? ""));
@@ -94,6 +102,11 @@ export const handler = async (event: AppSyncResolverEvent<Args>) => {
       // from a chat (ADR-0025): articles proposed for an admin to accept, a shop's number on an article
       case "propose": return await st.proposeArticles(actor, t, a.articles);
       case "articleRef": return await st.articleRef(actor, t, String(a.articleId ?? ""), String(a.ref ?? ""));
+      case "saveDatasheet": return await st.saveDatasheet(actor, t, String(a.articleId ?? ""), a.ttl);
+      case "proposeDatasheet": return await st.proposeDatasheet(actor, t, String(a.articleId ?? ""), a.ttl);
+      case "acceptDatasheet": return await st.acceptDatasheet(actor, t, String(a.articleId ?? ""));
+      case "dropDatasheet": return await st.dropDatasheet(actor, t, String(a.articleId ?? ""));
+      case "orderCheckIn": return await st.orderCheckIn(actor, t, a);
       case "orderDrop": return await st.orderDrop(actor, t, String(a.id));
       // a part's documents (ADR-0024): anyone in the organisation
       case "articleFileUrl": return await st.articleFileUrl(actor, t, String(a.articleId), String(a.fileId));
@@ -113,7 +126,9 @@ export const handler = async (event: AppSyncResolverEvent<Args>) => {
       case "intakePhotoDone": return await st.intakePhotoDone(actor, t, String(a.id), String(a.photoId), String(a.type));
       case "intakeDescribe": return await st.intakeDescribe(actor, t, String(a.id), a.suggestion ?? {});
       case "intakeDrop": return await st.intakeDrop(actor, t, String(a.id));
-      case "intakeCheckIn": return await st.intakeCheckIn(actor, t, String(a.id), a.suggestion);
+      case "intakeCheckIn": return await st.intakeCheckIn(actor, t, String(a.id), a.suggestion, a.placeId);
+      case "intakeAsk": return await st.intakeAsk(actor, t, a);
+      case "moveStock": return await st.moveStock(actor, t, String(a.articleId ?? ""), a);
       case "checkOut": return await st.checkOut(actor, t, String(a.boxId), a);
       case "addLink": return await st.addLink(actor, t, String(a.boxId), a.link ?? {});
       case "removeLink": return await st.removeLink(actor, t, String(a.boxId), String(a.linkId));

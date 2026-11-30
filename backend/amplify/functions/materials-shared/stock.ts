@@ -72,6 +72,11 @@ export interface Article {
   files?: import("./docs").DocFile[];
   /** What it looks like. */
   photos?: import("./pictures").Picture[];
+  /** Its datasheet as Turtle (ADR-0026), and one proposed and not accepted yet. */
+  sheet?: { ttl: string; at: string; by: string };
+  /** What it plugs in with (ADR-0029): connectors from m5:Connectors, as plugs or sockets. */
+  connectors?: import("./connectors").ArticleConnector[];
+  sheetProposed?: { ttl: string; at: string; by: string };
 }
 export interface Unit {
   tenantId: string; id: string; articleId: string; serial?: string; state: (typeof UNIT_STATES)[number];
@@ -302,6 +307,29 @@ export function boxFits(boxId: string, parentId: string, parentOf: (id: string) 
   }
   return null;
 }
+
+/**
+ * Which kind of place may go into which (ADR-0027): maker5 starts at the
+ * cabinet (rooms come later, from DigitalHome.Cloud). A cabinet or a bench
+ * goes into nothing; a shelf or a drawer only into a cabinet or a bench; a
+ * box, a bag or a folder into any of these, or into another of its own. The
+ * reason, or null when it fits.
+ */
+export const TOP_KINDS = ["cabinet", "bench"] as const;
+export const BRANCH_KINDS = ["shelf", "drawer"] as const;
+export function kindFits(child: string, parent: string): string | null {
+  const top = (TOP_KINDS as readonly string[]).includes(child);
+  const branch = (BRANCH_KINDS as readonly string[]).includes(child);
+  if (top) return `A ${child} is a top place: it goes into no other.`;
+  if (branch && !(TOP_KINDS as readonly string[]).includes(parent)) return `A ${child} goes into a cabinet or a bench.`;
+  return null;
+}
+
+/** One step of where a thing is, innermost first: a unit it sits in, or a box. */
+export interface PlaceStep { kind: "unit" | "box"; id: string; name: string; boxKind?: string }
+
+/** "PC · Box 3 · Cabinet 02": where a thing is, from the place it sits in outwards. */
+export const placeText = (path: PlaceStep[]) => path.map((x) => x.name).join(" · ");
 
 /** May `q` more of an article go into boxes? Boxes never hold more than is on hand. */
 export const boxable = (a: Pick<Article, "onHand" | "boxed">, q: number) => (a.boxed ?? 0) + q <= a.onHand;

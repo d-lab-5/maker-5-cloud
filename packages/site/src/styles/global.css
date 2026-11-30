@@ -1203,7 +1203,7 @@ a {
 .mk-qsheet { position: relative; width: 210mm; height: 297mm; box-sizing: border-box; background: #fff; color: #000;
   margin: 0 0 1rem; box-shadow: var(--mk-shadow); overflow: hidden; }
 .mk-qcell { position: absolute; box-sizing: border-box; }
-.mk-qsheet--guides .mk-qcell { outline: 0.1mm dashed #9aa3ad; outline-offset: 0.9mm; }
+.mk-qsheet--guides .mk-qcell { outline: 0.1mm dashed #9aa3ad; outline-offset: 0.6mm; }
 .mk-label.mk-k-tiny, .mk-label.mk-k-tag { gap: 0.5mm; }
 .mk-qsheet__used { position: absolute; left: 0; right: 0; top: 0; display: grid; place-items: center;
   background: repeating-linear-gradient(45deg, #eef1f4 0 6px, #fff 6px 12px); color: #667; font: 9pt var(--mk-font); }
@@ -1315,3 +1315,52 @@ a {
 .mk-pics__strip img { height: 96px; width: auto; border-radius: 6px; display: block; }
 .mk-thumb { height: 32px; width: 32px; object-fit: cover; border-radius: 4px; vertical-align: middle; margin-right: 0.4rem; }
 .mk-labelpick { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; }
+.mk-fieldset { border: 1px solid var(--mk-border, #ccc); border-radius: 6px; padding: 0.5rem 0.75rem; margin: 0; display: grid; gap: 0.5rem; }
+.mk-fieldset legend { padding: 0 0.25rem; font-weight: 600; }
+.mk-intakebox__expected li.is-open { padding-bottom: 0.5rem; }
+
+/* Labels on plain A4 (the print queue): 1.5 mm around the QR and text, and
+   1.5 mm between them, so more fit a sheet (lib/labelPack.ts CELL). The
+   die-cut sheets keep their paper's grid, with 2 mm inside each label. */
+.mk-label.mk-k-box, .mk-label.mk-k-article { padding: 1.5mm; gap: 1.5mm; }
+.mk-label.mk-k-smallbox { padding: 1mm; gap: 1.2mm; }
+.mk-label.mk-k-tag { padding: 0.75mm; }
+.mk-sheet--box .mk-label, .mk-sheet--article .mk-label { padding: 2mm; gap: 2mm; }
+.mk-sheet--smallbox .mk-label { padding: 1.5mm; }
+
+/* An article's datasheet (ADR-0026): the Turtle editor */
+.mk-ttl { width: 100%; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.85rem; white-space: pre; }
+.mk-sheetdata .mk-table { margin-bottom: 0.75rem; }
+
+/* What is this? (ADR-0028): the photos taken, before they are sent */
+.mk-ask__photos { display: grid; grid-template-columns: repeat(auto-fill, minmax(6rem, 1fr)); gap: 0.5rem; }
+.mk-ask__photos figure { margin: 0; display: grid; gap: 0.25rem; justify-items: center; }
+.mk-ask__photos img { width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: var(--mk-radius, 6px); }
+
+/* Connectors (ADR-0029): the overview and the picker, faces drawn to scale */
+.mk-face { display: block; }
+.mk-face__scale line { stroke: var(--mk-muted, #777); }
+.mk-face__scale text { fill: var(--mk-muted, #777); font-family: system-ui, sans-serif; }
+.mk-conn__tools .mk-seg { flex-wrap: wrap; }
+.mk-conn__group h2 { font-size: 1.05rem; margin: 1.5rem 0 0.5rem; }
+.mk-conn__grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(11rem, 1fr)); gap: 0.6rem; }
+.mk-conn__card { display: flex; flex-direction: column; gap: 0.25rem; align-items: flex-start; text-align: left;
+  padding: 0.6rem; border: 1px solid var(--mk-line, #ddd); border-radius: 8px; background: var(--mk-card, #fff); color: inherit; font: inherit; }
+button.mk-conn__card { cursor: pointer; }
+.mk-conn__card.is-on { outline: 2px solid var(--mk-accent, #2f7fd1); border-color: transparent; }
+.mk-conn__face { width: 100%; min-height: 96px; display: flex; align-items: center; justify-content: center;
+  background: #f4f2ec; border-radius: 6px; padding: 4px; box-sizing: border-box; }
+.mk-conn__size { font-size: 0.8rem; }
+.mk-conn__hint { font-size: 0.82rem; color: var(--mk-muted, #666); }
+.mk-conn__picked { position: sticky; top: 0; z-index: 2; display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center;
+  padding: 0.6rem; margin: 0.5rem 0; background: var(--mk-bg, #fff); border: 1px solid var(--mk-line, #ddd); border-radius: 8px; }
+.mk-conn__chip { display: flex; align-items: center; gap: 0.35rem; padding: 0.2rem 0.4rem; border-radius: 6px; background: #f4f2ec; color: #222; }
+.mk-conn__chip .mk-input--num { width: 3.5rem; }
+.mk-conns__list { list-style: none; padding: 0; display: flex; flex-wrap: wrap; gap: 0.75rem; }
+.mk-conns__list li { display: flex; align-items: center; gap: 0.4rem; }
+.mk-conns__list a { background: #f4f2ec; border-radius: 6px; padding: 3px; }
+
+/* The camera in the page, on a PC (Camera.tsx) */
+.mk-camera { display: grid; gap: 0.5rem; }
+.mk-camera__video { width: 100%; max-height: 60vh; background: #000; border-radius: 8px; object-fit: contain; transition: opacity 0.15s; }
+.mk-camera__video.is-flash { opacity: 0.3; }

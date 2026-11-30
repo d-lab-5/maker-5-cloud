@@ -105,3 +105,42 @@ test("A pin is drawn left, right or at the bottom", async () => {
   assert.ok((await validate(`${B} m5:pinSide "left" ; m5:pinPlace 3 .`)).conforms);
   assert.equal((await validate(`${B} m5:pinPlace 0 .`)).conforms, false);
 });
+
+test("a thing has one place: stored in a box, or installed in a unit, not both", async () => {
+  const places = P + `@prefix ex: <https://example.org/#> .
+    ex:cab a m5:Box ; m5:boxKind m5:BoxKindCabinet .
+    ex:box3 a m5:Box ; m5:boxKind m5:BoxKindBox ; m5:storedIn ex:cab .
+    ex:pc a m5:Unit ; m5:storedIn ex:box3 .
+    ex:psu a m5:Unit ; m5:installedIn ex:pc .`;
+  const ok = await validate(places);
+  assert.ok(ok.conforms, ok.results.map((x) => x.message?.[0]?.value).join("; "));
+  const both = await validate(places + "\nex:psu m5:storedIn ex:cab .");
+  assert.equal(both.conforms, false);
+  const twice = await validate(places + "\nex:pc m5:storedIn ex:cab .");
+  assert.equal(twice.conforms, false);
+});
+
+test("an article's datasheet: values with units, interfaces, pins; a unit it does not know is refused", async () => {
+  const ds = P + `@prefix ex: <https://example.org/#> .
+    ex:adapter a m5:Article .
+    ex:ds a m5:Datasheet ; m5:datasheetOf ex:adapter ; schema:url <https://example.org/adapter.pdf> ;
+      schema:additionalProperty [ a schema:PropertyValue ; schema:name "Output voltage" ; schema:value 20 ; schema:unitCode "VLT" ] ,
+                                [ a schema:PropertyValue ; schema:name "Input" ; schema:minValue 100 ; schema:maxValue 240 ; schema:unitCode "VLT" ] ;
+      m5:interface "DC barrel 5.5 × 2.5 mm" ;
+      m5:hasPin [ a m5:PinSpec ; schema:name "VCC" ; m5:pinNumber 1 ; m5:pinRole m5:PinPower ] .`;
+  const ok = await validate(ds);
+  assert.ok(ok.conforms, ok.results.map((x) => x.message?.[0]?.value).join("; "));
+  const bad = await validate(ds.replace('"VLT" ] ,', '"VOLTS" ] ,'));
+  assert.equal(bad.conforms, false);
+  const orphan = await validate(P + `<https://example.org/#d> a m5:Datasheet .`);
+  assert.equal(orphan.conforms, false);
+});
+
+test("connectors: an article's plugs and sockets come from m5:Connectors (ADR-0029)", async () => {
+  const ok = await validate(P + `@prefix ex: <https://example.org/#> .
+    ex:cable a m5:Article ; m5:hasPlug m5:Connector-usb-c , m5:Connector-usb-a .`);
+  assert.ok(ok.conforms, ok.results.map((x) => x.message?.[0]?.value).join("; "));
+  const bad = await validate(P + `@prefix ex: <https://example.org/#> .
+    ex:cable a m5:Article ; m5:hasSocket m5:PinPower .`);
+  assert.equal(bad.conforms, false);
+});

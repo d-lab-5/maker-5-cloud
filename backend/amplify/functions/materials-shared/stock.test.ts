@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { ARTICLE, BOX, MAX_BATCH, batchNames, MAX_BOX_DEPTH, MAX_PROPOSE, UNIT, Refused, accepted, proposalFields, boxFields, boxFits, boxable, fileName, linkFields, UNIT_STEP, articleFields, counts, deletable, mintId, qty, wouldLoop, type Article } from "./stock";
+import { ARTICLE, BOX, MAX_BATCH, batchNames, MAX_BOX_DEPTH, MAX_PROPOSE, UNIT, Refused, accepted, proposalFields, boxFields, boxFits, boxable, fileName, linkFields, UNIT_STEP, articleFields, counts, deletable, mintId, qty, wouldLoop, type Article, kindFits, placeText } from "./stock";
 
 // Stock rules (ADR-0008, ADR-0010 in maker-5-shared).
 
@@ -137,4 +137,17 @@ test("an article made by mistake goes, unless something of it is reserved, in us
   assert.match(deletable({ name: "Robot", reserved: 0 }, { ...free, units: [{ state: "in-use" }] })!, /in-use/);
   assert.match(deletable({ name: "Robot", reserved: 0 }, { ...free, inside: 1 })!, /installed/);
   assert.match(deletable({ name: "Robot", reserved: 0 }, { ...free, expected: true })!, /order line/);
+});
+
+test("places nest in order: cabinet on top, shelves and drawers in it, boxes anywhere below", () => {
+  assert.equal(kindFits("shelf", "cabinet"), null);
+  assert.equal(kindFits("drawer", "bench"), null);
+  assert.equal(kindFits("box", "drawer"), null);
+  assert.equal(kindFits("bag", "box"), null);
+  assert.equal(kindFits("box", "cabinet"), null);
+  assert.match(kindFits("cabinet", "cabinet")!, /top place/);
+  assert.match(kindFits("drawer", "box")!, /cabinet or a bench/);
+  assert.match(kindFits("shelf", "shelf")!, /cabinet or a bench/);
+  assert.equal(placeText([{ kind: "unit", id: "u-1", name: "PC" }, { kind: "box", id: "x-1", name: "Box 3" }, { kind: "box", id: "x-2", name: "Cabinet 02" }]),
+    "PC · Box 3 · Cabinet 02");
 });

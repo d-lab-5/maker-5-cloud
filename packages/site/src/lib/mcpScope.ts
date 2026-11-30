@@ -27,10 +27,16 @@ export const MCP_SCOPE: { group: string; tools: ScopeTool[] }[] = [
     { name: "resolve_code", what: "What a label or barcode points at" },
     { name: "orders", what: "Order lines expected" },
     { name: "check_order", what: "An order mail's lines against the stock, writing nothing" },
+    { name: "whats_this", what: "What waits in the intake to be identified" },
+    { name: "look_at_item", what: "An intake item with its photos" },
+    { name: "connectors", what: "The connectors, to pick from by name in any language" },
   ] },
   { group: "Add, for you to confirm on the site", tools: [
     { name: "add_order", what: "An order's lines, as expected until you check them in", writes: true },
     { name: "link_shop_number", what: "A shop's number on a part we have", writes: true },
     { name: "propose_articles", what: "New articles, until an admin accepts them", writes: true },
+    { name: "propose_datasheet", what: "An article's datasheet, until an admin accepts it", writes: true },
+    { name: "identify_item", what: "What an intake item is, until an admin checks it in", writes: true },
+    { name: "set_connectors", what: "An article's connectors (admins, with two-step sign-in)", writes: true },
   ] },
 ];
