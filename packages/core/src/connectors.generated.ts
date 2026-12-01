@@ -272,6 +272,37 @@ export const CONNECTOR_LIST: Connector[] = [
   }
  },
  {
+  "code": "rca-video",
+  "group": "video",
+  "label": {
+   "en": "RCA video (yellow)",
+   "de": "Cinch Video (gelb)",
+   "fr": "RCA vidéo (jaune)"
+  },
+  "words": "cinch composite cvbs gelb jaune yellow fbas",
+  "hint": {
+   "en": "A yellow RCA (cinch) jack: composite video, picture only.",
+   "de": "Gelbe Cinch-Buchse: Composite-Video, nur Bild."
+  },
+  "fits": [
+   "rca"
+  ]
+ },
+ {
+  "code": "av-cvbs",
+  "group": "video",
+  "label": {
+   "en": "Composite AV (yellow, white, red)",
+   "de": "Composite AV (gelb, weiß, rot)",
+   "fr": "Entrée CVBS (jaune, blanc, rouge)"
+  },
+  "words": "cinch rca cvbs av composite fbas gelb weiss rot jaune blanc rouge",
+  "hint": {
+   "en": "Three RCA (cinch) jacks: yellow composite video, white left and red right audio; TVs, camcorders, game consoles.",
+   "de": "Drei Cinch-Buchsen: gelb Composite-Video, weiß linkes und rot rechtes Audio; Fernseher, Camcorder, Spielkonsolen."
+  }
+ },
+ {
   "code": "bnc",
   "group": "video",
   "label": {
@@ -293,6 +324,23 @@ export const CONNECTOR_LIST: Connector[] = [
    "de": "Audio",
    "fr": "Audio"
   }
+ },
+ {
+  "code": "rca",
+  "group": "audio",
+  "label": {
+   "en": "RCA (cinch)",
+   "de": "Cinch (RCA)",
+   "fr": "RCA (cinch)"
+  },
+  "words": "cinch phono composite",
+  "hint": {
+   "en": "Round pin in a ring; audio red/white, composite video yellow.",
+   "de": "Runder Stift im Ring; Audio rot/weiß, Composite-Video gelb."
+  },
+  "fits": [
+   "rca-video"
+  ]
  },
  {
   "code": "jack-35-trs",
@@ -348,20 +396,6 @@ export const CONNECTOR_LIST: Connector[] = [
   "hint": {
    "en": "Large jack (¼ inch); instruments, studio headphones.",
    "de": "Große Klinke (¼ Zoll); Instrumente, Studiokopfhörer."
-  }
- },
- {
-  "code": "rca",
-  "group": "audio",
-  "label": {
-   "en": "RCA (cinch)",
-   "de": "Cinch (RCA)",
-   "fr": "RCA (cinch)"
-  },
-  "words": "cinch phono composite",
-  "hint": {
-   "en": "Round pin in a ring; audio red/white, composite video yellow.",
-   "de": "Runder Stift im Ring; Audio rot/weiß, Composite-Video gelb."
   }
  },
  {

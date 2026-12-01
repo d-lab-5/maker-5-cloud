@@ -143,6 +143,8 @@ export const FACES: Record<string, Face> = {
   "jack-25": jack(2.5, 11, 1),
   "jack-635": jack(6.35, 30, 1),
   rca: { size: "Ø 8 mm, pin 3.2 mm", parts: [c(8, "metal"), c(6.6, "hole"), c(5.4, "ins", 0, 0, RED), c(3.2, "metal")] },
+  "rca-video": { size: "Ø 8 mm, pin 3.2 mm", parts: [c(8, "metal"), c(6.6, "hole"), c(5.4, "ins", 0, 0, YELLOW), c(3.2, "metal")] },
+  "av-cvbs": { size: "3 × RCA, Ø 8 mm", parts: [YELLOW, WHITE, RED].flatMap((col, i) => [c(8, "metal", (i - 1) * 11), c(6.6, "hole", (i - 1) * 11), c(5.4, "ins", (i - 1) * 11, 0, col), c(3.2, "metal", (i - 1) * 11)]) },
   "xlr-3": { size: "Ø 19 mm", parts: [c(19, "metal"), c(16.5, "ins", 0, 0, BLACK), ...arc(3, 4.5, 30, 120, 2.2, "hole"), ...arc(3, 4.5, 30, 120, 1.6), r(3, 1.6, "metal", { y: -7.8 })] },
   toslink: { size: "7.6 × 6.5 mm", parts: [cut(7.6, 6.5, 1.6, "tl tr", "body", BLACK), c(2.6, "ins", 0, 0.3, WHITE), c(1, "hole", 0, 0.3, "#c62828")] },
   "mini-toslink": { size: "Ø 3.5 mm", parts: [c(6, "body", 0, 0, BLACK), c(3.5, "metal"), c(1.2, "ins", 0, 0, RED)] },

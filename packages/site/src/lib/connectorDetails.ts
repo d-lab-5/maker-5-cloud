@@ -88,6 +88,19 @@ export const DETAILS: Record<string, Detail> = {
       de: "Farben: weiß oder schwarz linkes Audio, rot rechtes Audio, gelb Composite-Video.",
       fr: "Couleurs : blanc ou noir audio gauche, rouge audio droite, jaune vidéo composite.",
     } },
+  "rca-video": { std: "RCA (cinch), composite video (CVBS)", rating: "1 V peak to peak, 75 Ω", pins: [["Centre", "Composite video"], ["Shell", "Ground"]],
+    note: {
+      en: "The same plug as audio RCA: a red or white cable carries video too, a little worse.",
+      de: "Derselbe Stecker wie Audio-Cinch: ein rotes oder weißes Kabel überträgt auch Video, etwas schlechter.",
+      fr: "La même fiche que le RCA audio : un câble rouge ou blanc transporte aussi la vidéo, un peu moins bien.",
+    } },
+  "av-cvbs": { std: "RCA (cinch), composite video (CVBS) and stereo audio", rating: "Video 1 V peak to peak, 75 Ω; audio line level",
+    pins: [["Yellow", "Composite video"], ["White", "Audio left"], ["Red", "Audio right"]],
+    note: {
+      en: "Component video (YPbPr) uses green, blue and red: there red is video, not audio. A 3.5 mm AV jack on a camera or box is the same three signals on one plug, wired differently by maker.",
+      de: "Component-Video (YPbPr) nutzt grün, blau und rot: dort ist rot Video, nicht Audio. Eine 3,5-mm-AV-Buchse an Kamera oder Box führt dieselben drei Signale auf einem Stecker, je nach Hersteller anders belegt.",
+      fr: "La vidéo composante (YPbPr) utilise vert, bleu et rouge : le rouge y est de la vidéo, pas du son. Une prise AV 3,5 mm sur une caméra ou un boîtier porte les trois mêmes signaux sur une seule fiche, câblés différemment selon le fabricant.",
+    } },
   // ---- mains ----
   schuko: { std: "CEE 7/3 socket, CEE 7/4 plug (type F)", rating: `${mainsEU}, 16 A`, pins: [["L/N", "Live or neutral: it turns both ways"], ["PE", "Earth, by the two clips"]],
     note: {
