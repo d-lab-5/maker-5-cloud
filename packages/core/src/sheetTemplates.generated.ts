@@ -706,6 +706,21 @@ export const CHARACTERISTICS: Characteristic[] = [
   ]
  },
  {
+  "code": "max-load",
+  "iri": "https://maker-5.cloud/ontology#Char-max-load",
+  "label": {
+   "en": "Maximum load",
+   "de": "Maximale Last",
+   "fr": "Charge maximale"
+  },
+  "kind": "number",
+  "unitCode": "WTT",
+  "match": {
+   "kind": "close",
+   "iri": "https://brickschema.org/schema/Brick#ratedPowerOutput"
+  }
+ },
+ {
   "code": "measured-quantity",
   "iri": "https://maker-5.cloud/ontology#Char-measured-quantity",
   "label": {
@@ -805,6 +820,16 @@ export const CHARACTERISTICS: Characteristic[] = [
    "fr": "Boîtier"
   },
   "kind": "text"
+ },
+ {
+  "code": "power-metering",
+  "iri": "https://maker-5.cloud/ontology#Char-power-metering",
+  "label": {
+   "en": "Measures power",
+   "de": "Misst Leistung",
+   "fr": "Mesure la puissance"
+  },
+  "kind": "yesno"
  },
  {
   "code": "radio",
@@ -986,6 +1011,17 @@ export const CHARACTERISTICS: Characteristic[] = [
   },
   "kind": "number",
   "unitCode": "E34"
+ },
+ {
+  "code": "switch-channels",
+  "iri": "https://maker-5.cloud/ontology#Char-switch-channels",
+  "label": {
+   "en": "Channels",
+   "de": "Kanäle",
+   "fr": "Canaux"
+  },
+  "kind": "number",
+  "unitCode": "C62"
  },
  {
   "code": "tolerance",
@@ -1184,6 +1220,17 @@ export const SHEET_TEMPLATES: SheetTemplate[] = [
    "torque",
    "servo-speed",
    "rotation-angle"
+  ]
+ },
+ {
+  "category": "actuators/switches",
+  "asks": [
+   "switch-channels",
+   "input-voltage",
+   "contact-rating",
+   "max-load",
+   "radio",
+   "power-metering"
   ]
  },
  {
