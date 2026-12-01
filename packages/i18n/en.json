@@ -762,5 +762,15 @@
   "out.noBox": "{name} is in no box.",
   "un.numbers": "Numbers",
   "un.datasheet": "Datasheet",
-  "un.label": "Label…"
+  "un.label": "Label…",
+  "cn.details": "Details",
+  "cn.close": "Close",
+  "cn.std": "Standard",
+  "cn.rating": "Rated",
+  "cn.fits": "Its plug also fits",
+  "cn.takes": "Its socket also takes",
+  "cn.words": "Also called",
+  "cn.pins": "Pin layout",
+  "cn.pin": "Pin",
+  "cn.signal": "Signal"
 }

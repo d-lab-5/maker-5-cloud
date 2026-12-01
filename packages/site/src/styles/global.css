@@ -1376,3 +1376,19 @@ button.mk-conn__card { cursor: pointer; }
 .mk-unitcard h1 { margin-bottom: 0.2rem; }
 .mk-unitcard .mk-actions { gap: 0.35rem; margin-top: 0.75rem; }
 .mk-unitcard .mk-actions .mk-button { padding: 0.3rem 0.65rem; }
+
+/* A connector's details: a large face with its pins written on it, then its pin table. */
+.mk-face__pins text { fill: #111; stroke: #fff; paint-order: stroke; font-weight: 600; font-family: system-ui, sans-serif; }
+.mk-conn__detail { position: fixed; inset: 0; z-index: 20; display: flex; align-items: flex-start; justify-content: center;
+  padding: 16px; background: rgba(0, 0, 0, 0.45); overflow-y: auto; }
+.mk-conn__sheet { width: 100%; max-width: 640px; margin: 2rem 0; padding: 1rem; border-radius: 10px;
+  background: var(--mk-bg, #fff); color: var(--mk-text, inherit); box-shadow: 0 8px 30px rgba(0, 0, 0, 0.25); }
+.mk-conn__sheet .mk-conn__face { min-height: 200px; }
+.mk-conn__sheet table { width: 100%; border-collapse: collapse; font-size: 0.9rem; margin: 0.5rem 0; }
+.mk-conn__sheet th, .mk-conn__sheet td { text-align: left; padding: 0.2rem 0.4rem; border-bottom: 1px solid var(--mk-line, #ddd); vertical-align: top; }
+.mk-conn__sheet th:first-child, .mk-conn__sheet td:first-child { white-space: nowrap; font-variant-numeric: tabular-nums; }
+.mk-conn__info { align-self: flex-end; }
+.mk-conn__open { all: unset; display: flex; flex-direction: column; gap: 0.25rem; width: 100%; cursor: pointer; }
+.mk-conn__open:focus-visible { outline: 2px solid var(--mk-accent, #2f7fd1); outline-offset: 2px; border-radius: 6px; }
+.mk-conn__pickcard { display: flex; flex-direction: column; gap: 0.2rem; }
+.mk-conn__pickcard .mk-conn__card { width: 100%; }

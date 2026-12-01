@@ -762,5 +762,15 @@
   "out.noBox": "{name} n’est dans aucune boîte.",
   "un.numbers": "Numéros",
   "un.datasheet": "Fiche technique",
-  "un.label": "Étiquette…"
+  "un.label": "Étiquette…",
+  "cn.details": "Détails",
+  "cn.close": "Fermer",
+  "cn.std": "Norme",
+  "cn.rating": "Prévu pour",
+  "cn.fits": "Sa fiche entre aussi dans",
+  "cn.takes": "Sa prise accepte aussi",
+  "cn.words": "Aussi appelé",
+  "cn.pins": "Brochage",
+  "cn.pin": "Broche",
+  "cn.signal": "Fonction"
 }

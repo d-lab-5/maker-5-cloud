@@ -762,5 +762,15 @@
   "out.noBox": "{name} liegt in keiner Kiste.",
   "un.numbers": "Nummern",
   "un.datasheet": "Datenblatt",
-  "un.label": "Etikett…"
+  "un.label": "Etikett…",
+  "cn.details": "Details",
+  "cn.close": "Schließen",
+  "cn.std": "Norm",
+  "cn.rating": "Ausgelegt für",
+  "cn.fits": "Sein Stecker passt auch in",
+  "cn.takes": "Seine Buchse nimmt auch",
+  "cn.words": "Auch genannt",
+  "cn.pins": "Pinbelegung",
+  "cn.pin": "Pin",
+  "cn.signal": "Signal"
 }
