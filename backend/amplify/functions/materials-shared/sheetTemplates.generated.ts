@@ -276,6 +276,16 @@ export const CHARACTERISTICS: Characteristic[] = [
   ]
  },
  {
+  "code": "chipset",
+  "iri": "https://maker-5.cloud/ontology#Char-chipset",
+  "label": {
+   "en": "Chipset",
+   "de": "Chipsatz",
+   "fr": "Chipset"
+  },
+  "kind": "text"
+ },
+ {
   "code": "clock",
   "iri": "https://maker-5.cloud/ontology#Char-clock",
   "label": {
@@ -459,6 +469,17 @@ export const CHARACTERISTICS: Characteristic[] = [
   "unitCode": "P1"
  },
  {
+  "code": "ethernet-ports",
+  "iri": "https://maker-5.cloud/ontology#Char-ethernet-ports",
+  "label": {
+   "en": "Ethernet ports",
+   "de": "Ethernet-Anschlüsse",
+   "fr": "Ports Ethernet"
+  },
+  "kind": "number",
+  "unitCode": "C62"
+ },
+ {
   "code": "filament-diameter",
   "iri": "https://maker-5.cloud/ontology#Char-filament-diameter",
   "label": {
@@ -576,6 +597,27 @@ export const CHARACTERISTICS: Characteristic[] = [
   },
   "kind": "number",
   "unitCode": "MMT"
+ },
+ {
+  "code": "link-speed",
+  "iri": "https://maker-5.cloud/ontology#Char-link-speed",
+  "label": {
+   "en": "Maximum speed",
+   "de": "Maximale Datenrate",
+   "fr": "Débit maximal"
+  },
+  "kind": "number",
+  "unitText": "Mbit/s"
+ },
+ {
+  "code": "linux-driver",
+  "iri": "https://maker-5.cloud/ontology#Char-linux-driver",
+  "label": {
+   "en": "Works on Linux without an extra driver",
+   "de": "Läuft unter Linux ohne zusätzlichen Treiber",
+   "fr": "Fonctionne sous Linux sans pilote supplémentaire"
+  },
+  "kind": "yesno"
  },
  {
   "code": "logic-level",
@@ -1000,6 +1042,102 @@ export const CHARACTERISTICS: Characteristic[] = [
   "unitCode": "MMT"
  },
  {
+  "code": "wifi-bands",
+  "iri": "https://maker-5.cloud/ontology#Char-wifi-bands",
+  "label": {
+   "en": "Wi-Fi bands",
+   "de": "WLAN-Frequenzbänder",
+   "fr": "Bandes Wi-Fi"
+  },
+  "kind": "choice",
+  "choices": [
+   {
+    "code": "2-4ghz",
+    "label": {
+     "en": "2.4 GHz",
+     "de": "2,4 GHz",
+     "fr": "2,4 GHz"
+    }
+   },
+   {
+    "code": "dual",
+    "label": {
+     "en": "2.4 and 5 GHz",
+     "de": "2,4 und 5 GHz",
+     "fr": "2,4 et 5 GHz"
+    }
+   },
+   {
+    "code": "tri",
+    "label": {
+     "en": "2.4, 5 and 6 GHz",
+     "de": "2,4, 5 und 6 GHz",
+     "fr": "2,4, 5 et 6 GHz"
+    }
+   }
+  ]
+ },
+ {
+  "code": "wifi-standard",
+  "iri": "https://maker-5.cloud/ontology#Char-wifi-standard",
+  "label": {
+   "en": "Wi-Fi standard",
+   "de": "WLAN-Standard",
+   "fr": "Norme Wi-Fi"
+  },
+  "kind": "choice",
+  "choices": [
+   {
+    "code": "802-11g",
+    "label": {
+     "en": "802.11b/g (Wi-Fi 3)",
+     "de": "802.11b/g (Wi-Fi 3)",
+     "fr": "802.11b/g (Wi-Fi 3)"
+    }
+   },
+   {
+    "code": "802-11n",
+    "label": {
+     "en": "802.11n (Wi-Fi 4)",
+     "de": "802.11n (Wi-Fi 4)",
+     "fr": "802.11n (Wi-Fi 4)"
+    }
+   },
+   {
+    "code": "802-11ac",
+    "label": {
+     "en": "802.11ac (Wi-Fi 5)",
+     "de": "802.11ac (Wi-Fi 5)",
+     "fr": "802.11ac (Wi-Fi 5)"
+    }
+   },
+   {
+    "code": "802-11ax",
+    "label": {
+     "en": "802.11ax (Wi-Fi 6)",
+     "de": "802.11ax (Wi-Fi 6)",
+     "fr": "802.11ax (Wi-Fi 6)"
+    }
+   },
+   {
+    "code": "802-11ax-6e",
+    "label": {
+     "en": "802.11ax (Wi-Fi 6E)",
+     "de": "802.11ax (Wi-Fi 6E)",
+     "fr": "802.11ax (Wi-Fi 6E)"
+    }
+   },
+   {
+    "code": "802-11be",
+    "label": {
+     "en": "802.11be (Wi-Fi 7)",
+     "de": "802.11be (Wi-Fi 7)",
+     "fr": "802.11be (Wi-Fi 7)"
+    }
+   }
+  ]
+ },
+ {
   "code": "write-speed",
   "iri": "https://maker-5.cloud/ontology#Char-write-speed",
   "label": {
@@ -1053,6 +1191,18 @@ export const SHEET_TEMPLATES: SheetTemplate[] = [
   "asks": [
    "cable-length",
    "cross-section"
+  ]
+ },
+ {
+  "category": "communication/networking",
+  "asks": [
+   "interface",
+   "wifi-standard",
+   "wifi-bands",
+   "link-speed",
+   "ethernet-ports",
+   "chipset",
+   "linux-driver"
   ]
  },
  {
