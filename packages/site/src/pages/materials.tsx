@@ -599,9 +599,13 @@ function ArticlePanel({ tenantId, id, admin, onChanged, onDeleted, onClose, onLa
               <button type="button" className="mk-button mk-button--ghost" disabled={!chosen.size} onClick={() => void labelsFor("smallbox")}>{t("mt.lb.small")}</button>
               <button type="button" className="mk-button mk-button--ghost" disabled={!chosen.size} onClick={() => void labelsFor("article")}>{t("mt.lb.large")}</button>
               <button type="button" className="mk-button mk-button--ghost" disabled={!chosen.size} onClick={() => void labelsFor("box")}>{t("mt.lb.package")}</button>
+              <button type="button" className="mk-button mk-button--ghost" disabled={!chosen.size} onClick={() => void labelsFor("cable")}>{t("mt.lb.cable")}</button>
             </>
           ) : (
-            <button type="button" className="mk-button mk-button--ghost" onClick={() => void labelsFor("article")}>{t("mt.labels")}</button>
+            <>
+              <button type="button" className="mk-button mk-button--ghost" onClick={() => void labelsFor("article")}>{t("mt.labels")}</button>
+              {(a.category ?? "").startsWith("cables") && <button type="button" className="mk-button mk-button--ghost" onClick={() => void labelsFor("cable")}>{t("mt.lb.cable")}</button>}
+            </>
           )}
         </div>
       )}

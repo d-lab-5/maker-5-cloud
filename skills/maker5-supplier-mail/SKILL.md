@@ -73,7 +73,7 @@ Search Gmail with the person's words first. Otherwise use these, newest first, a
   - `device` is one thing with its own label and maybe a serial (a board, a computer, a router, a robot, a tool);
   - `box` is a kit or assortment kept in its box;
   - `bulk` is loose parts counted (resistors, switches, cables, screws).
-- **`article.category`:** call `catalogue` once and use its codes, a sub one where it fits (`controllers/mcu`, `sensors/buttons`, `cables/connectors`). **Robots are devices in `robots/…`, never controllers.** RAM and storage go to `controllers/storage`. PCs and laptops go to `controllers/computers`.
+- **`article.category`:** call `catalogue` once and use its codes, a sub one where it fits (`controllers/mcu`, `sensors/buttons`, `cables/connectors`). **Robots are devices in `robots/…`, never controllers.** RAM and storage go to `controllers/storage`. PCs and laptops go to `controllers/computers`. Mice, keyboards, pen tablets, webcams, headsets, USB hubs, printers and game controllers go to `peripherals/…`; monitors stay in `media/displays`.
 - **`article.family`:** `dhc` for a smart-home device (devolo, Homematic, Hue, Zigbee, Shelly, FRITZ!), else `m5`.
 - **`article.name`:** short, in the maker's words: "Example MKR WiFi 1010", not the shop's whole title.
 - **`article.manufacturer`:** the brand, when it is a real brand. Amazon titles often start with a seller's made-up name; take it only when it is also printed on the part.
