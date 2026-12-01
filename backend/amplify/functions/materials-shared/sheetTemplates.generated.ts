@@ -14,6 +14,61 @@ export const CHARACTERISTICS: Characteristic[] = [
   "kind": "text"
  },
  {
+  "code": "airflow",
+  "iri": "https://maker-5.cloud/ontology#Char-airflow",
+  "label": {
+   "en": "Airflow",
+   "de": "Luftstrom",
+   "fr": "Débit d’air"
+  },
+  "kind": "number",
+  "unitText": "m³/h"
+ },
+ {
+  "code": "bearing",
+  "iri": "https://maker-5.cloud/ontology#Char-bearing",
+  "label": {
+   "en": "Bearing",
+   "de": "Lager",
+   "fr": "Roulement"
+  },
+  "kind": "choice",
+  "choices": [
+   {
+    "code": "sleeve",
+    "label": {
+     "en": "Sleeve",
+     "de": "Gleitlager",
+     "fr": "Palier lisse"
+    }
+   },
+   {
+    "code": "ball",
+    "label": {
+     "en": "Ball",
+     "de": "Kugellager",
+     "fr": "Roulement à billes"
+    }
+   },
+   {
+    "code": "fluid",
+    "label": {
+     "en": "Fluid dynamic / hydraulic",
+     "de": "Fluid-dynamisch / hydraulisch",
+     "fr": "Fluide dynamique / hydraulique"
+    }
+   },
+   {
+    "code": "magnetic",
+    "label": {
+     "en": "Magnetic",
+     "de": "Magnetlager",
+     "fr": "Magnétique"
+    }
+   }
+  ]
+ },
+ {
   "code": "cable-length",
   "iri": "https://maker-5.cloud/ontology#Char-cable-length",
   "label": {
@@ -480,6 +535,17 @@ export const CHARACTERISTICS: Characteristic[] = [
   "unitCode": "C62"
  },
  {
+  "code": "fan-size",
+  "iri": "https://maker-5.cloud/ontology#Char-fan-size",
+  "label": {
+   "de": "Baugröße",
+   "en": "Frame size",
+   "fr": "Taille du cadre"
+  },
+  "kind": "number",
+  "unitCode": "MMT"
+ },
+ {
   "code": "filament-diameter",
   "iri": "https://maker-5.cloud/ontology#Char-filament-diameter",
   "label": {
@@ -576,6 +642,90 @@ export const CHARACTERISTICS: Characteristic[] = [
    "fr": "Interface"
   },
   "kind": "text"
+ },
+ {
+  "code": "ip-rating",
+  "iri": "https://maker-5.cloud/ontology#Char-ip-rating",
+  "label": {
+   "en": "Protection (IP)",
+   "de": "Schutzart (IP)",
+   "fr": "Indice de protection (IP)"
+  },
+  "kind": "choice",
+  "choices": [
+   {
+    "code": "ip20",
+    "label": {
+     "en": "IP20",
+     "de": "IP20",
+     "fr": "IP20"
+    }
+   },
+   {
+    "code": "ipx4",
+    "label": {
+     "en": "IPX4",
+     "de": "IPX4",
+     "fr": "IPX4"
+    }
+   },
+   {
+    "code": "ip44",
+    "label": {
+     "en": "IP44",
+     "de": "IP44",
+     "fr": "IP44"
+    }
+   },
+   {
+    "code": "ip54",
+    "label": {
+     "en": "IP54",
+     "de": "IP54",
+     "fr": "IP54"
+    }
+   },
+   {
+    "code": "ip55",
+    "label": {
+     "en": "IP55",
+     "de": "IP55",
+     "fr": "IP55"
+    }
+   },
+   {
+    "code": "ip65",
+    "label": {
+     "en": "IP65",
+     "de": "IP65",
+     "fr": "IP65"
+    }
+   },
+   {
+    "code": "ip66",
+    "label": {
+     "en": "IP66",
+     "de": "IP66",
+     "fr": "IP66"
+    }
+   },
+   {
+    "code": "ip67",
+    "label": {
+     "en": "IP67",
+     "de": "IP67",
+     "fr": "IP67"
+    }
+   },
+   {
+    "code": "ip68",
+    "label": {
+     "en": "IP68",
+     "de": "IP68",
+     "fr": "IP68"
+    }
+   }
+  ]
  },
  {
   "code": "lamp-base",
@@ -741,6 +891,17 @@ export const CHARACTERISTICS: Characteristic[] = [
   "kind": "text"
  },
  {
+  "code": "noise",
+  "iri": "https://maker-5.cloud/ontology#Char-noise",
+  "label": {
+   "en": "Noise",
+   "de": "Geräusch",
+   "fr": "Bruit"
+  },
+  "kind": "number",
+  "unitText": "dB(A)"
+ },
+ {
   "code": "nominal-voltage",
   "iri": "https://maker-5.cloud/ontology#Char-nominal-voltage",
   "label": {
@@ -828,6 +989,16 @@ export const CHARACTERISTICS: Characteristic[] = [
    "en": "Measures power",
    "de": "Misst Leistung",
    "fr": "Mesure la puissance"
+  },
+  "kind": "yesno"
+ },
+ {
+  "code": "pwm",
+  "iri": "https://maker-5.cloud/ontology#Char-pwm",
+  "label": {
+   "en": "Speed control (PWM)",
+   "de": "Drehzahlregelung (PWM)",
+   "fr": "Régulation de vitesse (PWM)"
   },
   "kind": "yesno"
  },
@@ -1194,6 +1365,22 @@ export const SHEET_TEMPLATES: SheetTemplate[] = [
    "height",
    "weight",
    "operating-temperature"
+  ]
+ },
+ {
+  "category": "actuators/fans",
+  "asks": [
+   "current-type",
+   "input-voltage",
+   "input-current",
+   "input-power",
+   "fan-size",
+   "airflow",
+   "speed",
+   "noise",
+   "ip-rating",
+   "bearing",
+   "pwm"
   ]
  },
  {

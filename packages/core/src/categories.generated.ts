@@ -218,6 +218,15 @@ export const CATEGORY_LIST: Category[] = [
   }
  },
  {
+  "code": "actuators/fans",
+  "top": "actuators",
+  "label": {
+   "en": "Fans & ventilators",
+   "de": "Lüfter & Ventilatoren",
+   "fr": "Ventilateurs"
+  }
+ },
+ {
   "code": "power",
   "top": null,
   "label": {

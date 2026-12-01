@@ -98,10 +98,19 @@ const mini = pad(0.6, 0, 11.4, 10.6, 2.54, 7.62);
 const micro = pad(0, 0, 11, 10.4, 2.54, 7.62);
 const nano = pad(0, 0, 10.6, 8.2, 2, 7.2);
 const sdPin = (k: number): [number, number, string] => [(3.5 - (k - 1)) * 2.5 - 1.2, -13.3, String(k)];
+/** A mains screw terminal seen from above: a screw per pole, the wire entry below it. */
+function screwBlock(poles: string[]): Face {
+  const n = poles.length, pitch = 7.5, xs = poles.map((_, i) => (i - (n - 1) / 2) * pitch);
+  return {
+    size: `${n} × ${pitch} mm pitch`, pins: xs.map((x, i) => [x, -5.5, poles[i]] as [number, number, string]),
+    parts: [r(n * pitch + 2, 13, "body", { col: "#e6e4de", r: 0.6 }), ...xs.flatMap((x) => [c(4.6, "metal", x, -0.8), r(3.6, 0.7, "hole", { x, y: -0.8 }), r(3.4, 2.4, "hole", { x, y: 4.2 })])],
+  };
+}
 const mainsPins = (earth: Array<[number, number]>): Array<[number, number, string]> =>
   [[-9.5, 0, "L/N"], [9.5, 0, "N/L"], ...earth.map(([x, y]) => [x, y, "PE"] as [number, number, string])];
 
 const YELLOW = "#e6b800", RED = "#c62828", BLACK = "#222", WHITE = "#f2f2ee", BLUE = "#1e5bb8", GREEN = "#2e7d32", ORANGE = "#ef6c00";
+const BROWN = "#6d4c41";
 
 /** A round cell end-on: its sleeve, the shoulder and the + cap; length in mm for the size line. */
 const cell = (d: number, cap: number, len: string, col: string): Face => ({
@@ -167,6 +176,10 @@ export const FACES: Record<string, Face> = {
   "iec-c7": { size: "13.4 × 7.6 mm", parts: [c(7.6, "body", -2.9, 0, BLACK), c(7.6, "body", 2.9, 0, BLACK), r(5.8, 7.6, "body", { col: BLACK }), c(2.4, "hole", -2.9), c(2.4, "hole", 2.9)] },
   "iec-c13": { size: "24 × 15.5 mm", parts: [cut(24, 15.5, 4, "bl br", "body", BLACK), r(2.2, 6, "hole", { y: -3.5 }), r(2.2, 6, "hole", { x: -7, y: 3 }), r(2.2, 6, "hole", { x: 7, y: 3 })] },
   "iec-c15": { size: "24 × 15.5 mm", parts: [p([[-12, -7.75], [12, -7.75], [12, 3.75], [8, 7.75], [2.5, 7.75], [2.5, 5.2], [-2.5, 5.2], [-2.5, 7.75], [-8, 7.75], [-12, 3.75]], "body", BLACK), r(2.2, 6, "hole", { y: -3.5 }), r(2.2, 6, "hole", { x: -7, y: 3 }), r(2.2, 6, "hole", { x: 7, y: 3 })] },
+  "ac-bare-2": { size: "Ø 6 mm cable", pins: [[-1.4, 0, "L"], [1.4, 0, "N"]], parts: [c(6.2, "body", 0, 0, WHITE), c(2.6, "ins", -1.4, 0, BROWN), c(2.6, "ins", 1.4, 0, BLUE), c(1.1, "metal", -1.4, 0, "#c7783a"), c(1.1, "metal", 1.4, 0, "#c7783a")] },
+  "ac-bare-3": { size: "Ø 7 mm cable", pins: [[-1.5, -0.8, "L"], [1.5, -0.8, "N"], [0, 1.7, "PE"]], parts: [c(7, "body", 0, 0, WHITE), c(2.6, "ins", -1.5, -0.8, BROWN), c(2.6, "ins", 1.5, -0.8, BLUE), c(2.6, "ins", 0, 1.7, YELLOW), c(1.8, "ins", 0, 1.7, GREEN), c(1.1, "metal", -1.5, -0.8, "#c7783a"), c(1.1, "metal", 1.5, -0.8, "#c7783a"), c(1.1, "metal", 0, 1.7, "#c7783a")] },
+  "ac-screw-2": screwBlock(["L", "N"]),
+  "ac-screw-3": screwBlock(["L", "N", "PE"]),
   "iec-c19": { size: "31 × 21 mm", parts: [cut(31, 21, 4.5, "bl br", "body", BLACK), r(6.5, 2.2, "hole", { y: -5 }), r(6.5, 2.2, "hole", { x: -8, y: 3 }), r(6.5, 2.2, "hole", { x: 8, y: 3 })] },
   // ---- DC ----
   "barrel-55-21": barrel(5.5, 2.1),

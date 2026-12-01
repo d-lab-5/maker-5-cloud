@@ -705,6 +705,71 @@ export const CONNECTOR_LIST: Connector[] = [
   }
  },
  {
+  "code": "ac-bare-2",
+  "group": "ac",
+  "label": {
+   "en": "Mains cable, 2 bare wires (L, N)",
+   "de": "Netzkabel, 2 offene Adern (L, N)",
+   "fr": "Câble secteur, 2 fils nus (L, N)"
+  },
+  "words": "raw cable offene enden litze anschlusskabel fils nus 2-adrig",
+  "hint": {
+   "en": "Cable ending in two stripped wires, brown and blue; double-insulated devices, lamps, fans.",
+   "de": "Kabel mit zwei abisolierten Adern, braun und blau; schutzisolierte Geräte, Leuchten, Lüfter."
+  },
+  "fits": [
+   "ac-screw-2",
+   "ac-screw-3",
+   "lever-terminal"
+  ]
+ },
+ {
+  "code": "ac-screw-2",
+  "group": "ac",
+  "label": {
+   "en": "Mains screw terminal, 2 poles (L, N)",
+   "de": "Netz-Schraubklemme, 2-polig (L, N)",
+   "fr": "Bornier secteur à vis, 2 pôles (L, N)"
+  },
+  "words": "schraubklemme klemmleiste lüsterklemme terminal bornier 2-polig",
+  "hint": {
+   "en": "Two screws for L and N; lamps, fans, switch actuators wired in.",
+   "de": "Zwei Schrauben für L und N; fest angeschlossene Leuchten, Lüfter, Schaltaktoren."
+  }
+ },
+ {
+  "code": "ac-screw-3",
+  "group": "ac",
+  "label": {
+   "en": "Mains screw terminal, 3 poles (L, N, PE)",
+   "de": "Netz-Schraubklemme, 3-polig (L, N, PE)",
+   "fr": "Bornier secteur à vis, 3 pôles (L, N, PE)"
+  },
+  "words": "schraubklemme klemmleiste lüsterklemme terminal bornier 3-polig schutzleiter",
+  "hint": {
+   "en": "Three screws for L, N and earth; earthed devices wired in.",
+   "de": "Drei Schrauben für L, N und Schutzleiter; fest angeschlossene geerdete Geräte."
+  }
+ },
+ {
+  "code": "ac-bare-3",
+  "group": "ac",
+  "label": {
+   "en": "Mains cable, 3 bare wires (L, N, PE)",
+   "de": "Netzkabel, 3 offene Adern (L, N, PE)",
+   "fr": "Câble secteur, 3 fils nus (L, N, PE)"
+  },
+  "words": "raw cable offene enden litze anschlusskabel fils nus 3-adrig schutzleiter",
+  "hint": {
+   "en": "Cable ending in three stripped wires: brown, blue, green-yellow; earthed devices.",
+   "de": "Kabel mit drei abisolierten Adern: braun, blau, grün-gelb; geerdete Geräte."
+  },
+  "fits": [
+   "ac-screw-3",
+   "lever-terminal"
+  ]
+ },
+ {
   "code": "dc",
   "group": null,
   "label": {
@@ -1585,6 +1650,20 @@ export const CONNECTOR_LIST: Connector[] = [
   }
  },
  {
+  "code": "lever-terminal",
+  "group": "board",
+  "label": {
+   "en": "Lever terminal (WAGO)",
+   "de": "Hebelklemme (WAGO)",
+   "fr": "Borne à levier (WAGO)"
+  },
+  "words": "wago 221 klemme",
+  "hint": {
+   "en": "Wire held by a lever; mains and low-voltage joints.",
+   "de": "Draht unter einem Hebel; Netz- und Kleinspannungsverbindungen."
+  }
+ },
+ {
   "code": "header-254",
   "group": "board",
   "label": {
@@ -1694,20 +1773,6 @@ export const CONNECTOR_LIST: Connector[] = [
   "hint": {
    "en": "Wire clamped by a screw.",
    "de": "Draht unter einer Schraube geklemmt."
-  }
- },
- {
-  "code": "lever-terminal",
-  "group": "board",
-  "label": {
-   "en": "Lever terminal (WAGO)",
-   "de": "Hebelklemme (WAGO)",
-   "fr": "Borne à levier (WAGO)"
-  },
-  "words": "wago 221 klemme",
-  "hint": {
-   "en": "Wire held by a lever; mains and low-voltage joints.",
-   "de": "Draht unter einem Hebel; Netz- und Kleinspannungsverbindungen."
   }
  },
  {
