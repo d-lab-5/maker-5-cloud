@@ -11,6 +11,8 @@ const UNITS: Array<[string, string]> = [
   ["CEL", "°C"], ["E09", "mAh"], ["AMH", "Ah"], ["4L", "MB"], ["E34", "GB"], ["C62", "#"], ["LUM", "lm"], ["KEL", "K"],
   ["M46", "rpm"], ["NU", "N·m"], ["P1", "%"], ["MMK", "mm²"], ["INH", "in"], ["DD", "°"], ["SEC", "s"],
 ];
+/** Choices that are connectors: saving one also sets it on the article, as a plug. */
+const AS_CONNECTOR = ["cell-size", "lamp-base"];
 export const unitLabel = (c: Pick<Characteristic, "unitCode" | "unitText">) =>
   c.unitText ?? UNITS.find(([code]) => code === c.unitCode)?.[1] ?? "";
 
@@ -42,11 +44,12 @@ export function SheetForm({ tenantId, articleId, category, view, connectors, onS
     try {
       const ttl = sheetTurtle(fields, form, others, { url: view?.url, description: view?.description, interfaces: view?.interfaces ?? [], pins: view?.pins ?? [] });
       await m.saveDatasheet(tenantId, articleId, ttl);
-      // a battery's size is the connector its holder takes (ADR-0029)
-      const size = form["cell-size"]?.value;
+      // a battery's size or a bulb's base is the connector its holder takes (ADR-0029)
       let note = t("ds.saved");
-      if (size && fields.some((c) => c.code === "cell-size") && !(connectors ?? []).some((x) => x.c === size)) {
-        await m.articleConnectors(tenantId, articleId, [...(connectors ?? []), { c: size, side: "plug" }]);
+      const add = AS_CONNECTOR.filter((code) => fields.some((c) => c.code === code)).map((code) => form[code]?.value)
+        .filter((v): v is string => Boolean(v) && !(connectors ?? []).some((x) => x.c === v));
+      if (add.length) {
+        await m.articleConnectors(tenantId, articleId, [...(connectors ?? []), ...add.map((c) => ({ c, side: "plug" as const }))]);
         note = t("ds.form.sizeSet");
       }
       onSaved(note);

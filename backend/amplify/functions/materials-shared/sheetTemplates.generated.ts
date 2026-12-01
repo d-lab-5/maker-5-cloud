@@ -735,7 +735,105 @@ export const CHARACTERISTICS: Characteristic[] = [
    "de": "Sockel",
    "fr": "Culot"
   },
-  "kind": "text"
+  "kind": "choice",
+  "choices": [
+   {
+    "code": "e27",
+    "label": {
+     "en": "E27 (Edison screw)",
+     "de": "E27 (Edisongewinde)",
+     "fr": "E27 (culot à vis)"
+    }
+   },
+   {
+    "code": "e14",
+    "label": {
+     "en": "E14 (small Edison screw)",
+     "de": "E14 (kleines Edisongewinde)",
+     "fr": "E14 (petit culot à vis)"
+    }
+   },
+   {
+    "code": "e40",
+    "label": {
+     "en": "E40 (Goliath screw)",
+     "de": "E40 (Goliath)",
+     "fr": "E40 (culot Goliath)"
+    }
+   },
+   {
+    "code": "b22d",
+    "label": {
+     "en": "B22d (bayonet)",
+     "de": "B22d (Bajonett)",
+     "fr": "B22d (baïonnette)"
+    }
+   },
+   {
+    "code": "b15d",
+    "label": {
+     "en": "B15d (small bayonet)",
+     "de": "B15d (kleines Bajonett)",
+     "fr": "B15d (petite baïonnette)"
+    }
+   },
+   {
+    "code": "gu10",
+    "label": {
+     "en": "GU10",
+     "de": "GU10",
+     "fr": "GU10"
+    }
+   },
+   {
+    "code": "gu5-3",
+    "label": {
+     "en": "GU5.3 (MR16)",
+     "de": "GU5.3 (MR16)",
+     "fr": "GU5.3 (MR16)"
+    }
+   },
+   {
+    "code": "g9",
+    "label": {
+     "en": "G9",
+     "de": "G9",
+     "fr": "G9"
+    }
+   },
+   {
+    "code": "g4",
+    "label": {
+     "en": "G4",
+     "de": "G4",
+     "fr": "G4"
+    }
+   },
+   {
+    "code": "gy6-35",
+    "label": {
+     "en": "GY6.35",
+     "de": "GY6.35",
+     "fr": "GY6.35"
+    }
+   },
+   {
+    "code": "r7s",
+    "label": {
+     "en": "R7s (linear halogen)",
+     "de": "R7s (Halogenstab)",
+     "fr": "R7s (crayon halogène)"
+    }
+   },
+   {
+    "code": "g13",
+    "label": {
+     "en": "G13 (T8 tube)",
+     "de": "G13 (T8-Röhre)",
+     "fr": "G13 (tube T8)"
+    }
+   }
+  ]
  },
  {
   "code": "length",

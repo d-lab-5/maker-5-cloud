@@ -161,7 +161,9 @@ test("templates ask for real characteristics, for real categories; each characte
     if (unit) assert.ok(shapeUnits.includes(unit), `${c.value}: unit ${unit} is not in the value shape`);
     if (kind === "choice") {
       const from = one(c, M5 + "choicesFrom");
-      const n = s.getObjects(from, SKOS + "member", null).length + s.getSubjects(SKOS + "inScheme", from, null).length;
+      // a collection's members, a scheme's concepts, or a group's narrower concepts (as the lamp bases)
+      const n = s.getObjects(from, SKOS + "member", null).length + s.getSubjects(SKOS + "inScheme", from, null).length
+        + s.getSubjects(SKOS + "broader", from, null).length;
       assert.ok(n > 1, `${c.value}: no choices`);
     }
   }

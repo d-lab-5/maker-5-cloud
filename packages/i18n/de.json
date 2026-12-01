@@ -672,7 +672,7 @@
   "ds.form.unit": "Einheit",
   "ds.form.remove": "Entfernen",
   "ds.form.add": "+ Wert hinzufügen",
-  "ds.form.sizeSet": "Gespeichert. Seine Baugröße ist jetzt auch sein Steckverbinder.",
+  "ds.form.sizeSet": "Gespeichert. Seine Baugröße oder sein Sockel ist jetzt auch sein Steckverbinder.",
   "mt.dup": "Duplizieren",
   "mt.dup.title": "Eine Variante: alles außer Einheiten, Bestand, Etiketten, Teilenummer und Shopnummern",
   "mt.dup.done": "Kopie angelegt.",
