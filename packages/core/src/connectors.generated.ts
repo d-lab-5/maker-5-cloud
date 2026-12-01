@@ -834,62 +834,6 @@ export const CONNECTOR_LIST: Connector[] = [
   }
  },
  {
-  "code": "xt30",
-  "group": "dc",
-  "label": {
-   "en": "XT30",
-   "de": "XT30",
-   "fr": "XT30"
-  },
-  "words": "amass rc lipo",
-  "hint": {
-   "en": "Small yellow two-pin, up to 30 A; RC models, small batteries.",
-   "de": "Kleiner gelber Zweipoler, bis 30 A; RC-Modelle, kleine Akkus."
-  }
- },
- {
-  "code": "xt60",
-  "group": "dc",
-  "label": {
-   "en": "XT60",
-   "de": "XT60",
-   "fr": "XT60"
-  },
-  "words": "amass rc lipo",
-  "hint": {
-   "en": "Yellow two-pin, up to 60 A; LiPo batteries, e-bikes.",
-   "de": "Gelber Zweipoler, bis 60 A; LiPo-Akkus, E-Bikes."
-  }
- },
- {
-  "code": "xt90",
-  "group": "dc",
-  "label": {
-   "en": "XT90",
-   "de": "XT90",
-   "fr": "XT90"
-  },
-  "words": "amass rc lipo",
-  "hint": {
-   "en": "Large yellow two-pin, up to 90 A.",
-   "de": "Großer gelber Zweipoler, bis 90 A."
-  }
- },
- {
-  "code": "deans-t",
-  "group": "dc",
-  "label": {
-   "en": "Deans (T-plug)",
-   "de": "Deans (T-Stecker)",
-   "fr": "Deans (prise T)"
-  },
-  "words": "t-plug rc",
-  "hint": {
-   "en": "Two flat blades in a T; RC models.",
-   "de": "Zwei flache Kontakte in T-Form; RC-Modelle."
-  }
- },
- {
   "code": "anderson",
   "group": "dc",
   "label": {
@@ -904,8 +848,78 @@ export const CONNECTOR_LIST: Connector[] = [
   }
  },
  {
+  "code": "battery",
+  "group": null,
+  "label": {
+   "en": "Batteries",
+   "de": "Batterien",
+   "fr": "Piles et batteries"
+  },
+  "hint": {
+   "en": "Cell sizes and battery leads. A holder or a battery compartment has the size as its socket, the cell or pack as its plug. Sizes do not stand in for each other: a cell that fits may give another voltage.",
+   "de": "Zellgrößen und Akkustecker. Eine Halterung oder ein Batteriefach hat die Größe als Buchse, die Zelle oder der Akku als Stecker. Größen vertreten einander nicht: Eine Zelle, die passt, kann eine andere Spannung haben.",
+   "fr": "Formats de piles et prises de batteries. Un support ou un compartiment a le format comme prise, la pile ou la batterie comme fiche. Les formats ne se remplacent pas : une pile qui entre peut avoir une autre tension."
+  }
+ },
+ {
+  "code": "xt30",
+  "group": "battery",
+  "label": {
+   "en": "XT30",
+   "de": "XT30",
+   "fr": "XT30"
+  },
+  "words": "amass rc lipo",
+  "hint": {
+   "en": "Small yellow two-pin, up to 30 A; RC models, small batteries.",
+   "de": "Kleiner gelber Zweipoler, bis 30 A; RC-Modelle, kleine Akkus."
+  }
+ },
+ {
+  "code": "xt60",
+  "group": "battery",
+  "label": {
+   "en": "XT60",
+   "de": "XT60",
+   "fr": "XT60"
+  },
+  "words": "amass rc lipo",
+  "hint": {
+   "en": "Yellow two-pin, up to 60 A; LiPo batteries, e-bikes.",
+   "de": "Gelber Zweipoler, bis 60 A; LiPo-Akkus, E-Bikes."
+  }
+ },
+ {
+  "code": "xt90",
+  "group": "battery",
+  "label": {
+   "en": "XT90",
+   "de": "XT90",
+   "fr": "XT90"
+  },
+  "words": "amass rc lipo",
+  "hint": {
+   "en": "Large yellow two-pin, up to 90 A.",
+   "de": "Großer gelber Zweipoler, bis 90 A."
+  }
+ },
+ {
+  "code": "deans-t",
+  "group": "battery",
+  "label": {
+   "en": "Deans (T-plug)",
+   "de": "Deans (T-Stecker)",
+   "fr": "Deans (prise T)"
+  },
+  "words": "t-plug rc",
+  "hint": {
+   "en": "Two flat blades in a T; RC models.",
+   "de": "Zwei flache Kontakte in T-Form; RC-Modelle."
+  }
+ },
+ {
   "code": "jst-rcy",
-  "group": "dc",
+  "group": "battery",
   "label": {
    "en": "JST RCY (BEC)",
    "de": "JST RCY (BEC)",
@@ -915,6 +929,276 @@ export const CONNECTOR_LIST: Connector[] = [
   "hint": {
    "en": "Small red two-pin; small batteries, servos' power.",
    "de": "Kleiner roter Zweipoler; kleine Akkus, Servo-Stromversorgung."
+  }
+ },
+ {
+  "code": "aa",
+  "group": "battery",
+  "label": {
+   "en": "AA (LR6, HR6)",
+   "de": "AA (Mignon, LR6, HR6)",
+   "fr": "AA (LR6, HR6)"
+  },
+  "words": "mignon lr6 hr6 r6 penlight",
+  "hint": {
+   "en": "Round cell 14.5 × 50.5 mm; 1.5 V alkaline, 1.2 V NiMH.",
+   "de": "Rundzelle 14,5 × 50,5 mm; 1,5 V Alkali, 1,2 V NiMH.",
+   "fr": "Pile ronde 14,5 × 50,5 mm ; 1,5 V alcaline, 1,2 V NiMH."
+  }
+ },
+ {
+  "code": "aaa",
+  "group": "battery",
+  "label": {
+   "en": "AAA (LR03, HR03)",
+   "de": "AAA (Micro, LR03, HR03)",
+   "fr": "AAA (LR03, HR03)"
+  },
+  "words": "micro lr03 hr03 r03",
+  "hint": {
+   "en": "Round cell 10.5 × 44.5 mm; 1.5 V alkaline, 1.2 V NiMH.",
+   "de": "Rundzelle 10,5 × 44,5 mm; 1,5 V Alkali, 1,2 V NiMH.",
+   "fr": "Pile ronde 10,5 × 44,5 mm ; 1,5 V alcaline, 1,2 V NiMH."
+  }
+ },
+ {
+  "code": "c",
+  "group": "battery",
+  "label": {
+   "en": "C (LR14)",
+   "de": "C (Baby, LR14)",
+   "fr": "C (LR14)"
+  },
+  "words": "baby lr14 r14",
+  "hint": {
+   "en": "Round cell 26.2 × 50 mm; 1.5 V alkaline, 1.2 V NiMH.",
+   "de": "Rundzelle 26,2 × 50 mm; 1,5 V Alkali, 1,2 V NiMH.",
+   "fr": "Pile ronde 26,2 × 50 mm ; 1,5 V alcaline, 1,2 V NiMH."
+  }
+ },
+ {
+  "code": "d",
+  "group": "battery",
+  "label": {
+   "en": "D (LR20)",
+   "de": "D (Mono, LR20)",
+   "fr": "D (LR20)"
+  },
+  "words": "mono lr20 r20",
+  "hint": {
+   "en": "Round cell 34.2 × 61.5 mm; 1.5 V alkaline, 1.2 V NiMH.",
+   "de": "Rundzelle 34,2 × 61,5 mm; 1,5 V Alkali, 1,2 V NiMH.",
+   "fr": "Pile ronde 34,2 × 61,5 mm ; 1,5 V alcaline, 1,2 V NiMH."
+  }
+ },
+ {
+  "code": "9v",
+  "group": "battery",
+  "label": {
+   "en": "9 V block (6LR61, PP3)",
+   "de": "9-V-Block (6LR61, PP3)",
+   "fr": "Pile 9 V (6LR61, PP3)"
+  },
+  "words": "e-block 6lr61 pp3 snap clip batterieclip",
+  "hint": {
+   "en": "26.5 × 17.5 × 48.5 mm with a snap: a round and a hexagonal stud on top. A snap clip is its socket.",
+   "de": "26,5 × 17,5 × 48,5 mm mit Druckknopf: ein runder und ein sechseckiger Kontakt oben. Ein Batterieclip ist seine Buchse.",
+   "fr": "26,5 × 17,5 × 48,5 mm avec un bouton-pression : un plot rond et un hexagonal. Un clip est sa prise."
+  }
+ },
+ {
+  "code": "4-5v",
+  "group": "battery",
+  "label": {
+   "en": "Flat 4.5 V (3LR12)",
+   "de": "Flachbatterie 4,5 V (3LR12)",
+   "fr": "Pile plate 4,5 V (3LR12)"
+  },
+  "words": "3lr12 flachbatterie",
+  "hint": {
+   "en": "A flat pack with two brass tabs on top, the short one +.",
+   "de": "Flacher Block mit zwei Messingfahnen oben, die kurze ist +.",
+   "fr": "Un bloc plat avec deux lamelles en laiton, la courte est le +."
+  }
+ },
+ {
+  "code": "18650",
+  "group": "battery",
+  "label": {
+   "en": "18650",
+   "de": "18650",
+   "fr": "18650"
+  },
+  "words": "li-ion akku lithium",
+  "hint": {
+   "en": "Li-ion cell 18 × 65 mm, 3.6–3.7 V. Protected cells are a few mm longer: check the holder.",
+   "de": "Li-Ion-Zelle 18 × 65 mm, 3,6–3,7 V. Geschützte Zellen sind einige mm länger: Halterung prüfen.",
+   "fr": "Cellule Li-ion 18 × 65 mm, 3,6–3,7 V. Les cellules protégées sont plus longues de quelques mm : vérifier le support."
+  }
+ },
+ {
+  "code": "21700",
+  "group": "battery",
+  "label": {
+   "en": "21700",
+   "de": "21700",
+   "fr": "21700"
+  },
+  "words": "li-ion akku lithium",
+  "hint": {
+   "en": "Li-ion cell 21 × 70 mm, 3.6–3.7 V.",
+   "de": "Li-Ion-Zelle 21 × 70 mm, 3,6–3,7 V.",
+   "fr": "Cellule Li-ion 21 × 70 mm, 3,6–3,7 V."
+  }
+ },
+ {
+  "code": "26650",
+  "group": "battery",
+  "label": {
+   "en": "26650",
+   "de": "26650",
+   "fr": "26650"
+  },
+  "words": "li-ion lifepo4 akku",
+  "hint": {
+   "en": "Li-ion or LiFePO4 cell 26 × 65 mm.",
+   "de": "Li-Ion- oder LiFePO4-Zelle 26 × 65 mm.",
+   "fr": "Cellule Li-ion ou LiFePO4 26 × 65 mm."
+  }
+ },
+ {
+  "code": "14500",
+  "group": "battery",
+  "label": {
+   "en": "14500",
+   "de": "14500",
+   "fr": "14500"
+  },
+  "words": "li-ion akku aa size",
+  "hint": {
+   "en": "Li-ion cell the size of an AA, 3.6–3.7 V. It fits an AA holder but gives more than twice the voltage.",
+   "de": "Li-Ion-Zelle in AA-Größe, 3,6–3,7 V. Sie passt in eine AA-Halterung, liefert aber mehr als die doppelte Spannung.",
+   "fr": "Cellule Li-ion au format AA, 3,6–3,7 V. Elle entre dans un support AA mais donne plus du double de la tension."
+  }
+ },
+ {
+  "code": "16340",
+  "group": "battery",
+  "label": {
+   "en": "16340 (CR123A size)",
+   "de": "16340 (CR123A-Größe)",
+   "fr": "16340 (format CR123A)"
+  },
+  "words": "cr123a cr123 rcr123",
+  "hint": {
+   "en": "Cell 16 × 34 mm: CR123A, 3 V lithium, or 16340 Li-ion, 3.7 V.",
+   "de": "Zelle 16 × 34 mm: CR123A, 3 V Lithium, oder 16340 Li-Ion, 3,7 V.",
+   "fr": "Cellule 16 × 34 mm : CR123A, lithium 3 V, ou 16340 Li-ion, 3,7 V."
+  }
+ },
+ {
+  "code": "cr2032",
+  "group": "battery",
+  "label": {
+   "en": "CR2032",
+   "de": "CR2032",
+   "fr": "CR2032"
+  },
+  "words": "knopfzelle coin cell",
+  "hint": {
+   "en": "Lithium coin cell, 20 mm across, 3.2 mm thick, 3 V.",
+   "de": "Lithium-Knopfzelle, 20 mm Durchmesser, 3,2 mm dick, 3 V.",
+   "fr": "Pile bouton lithium, 20 mm de diamètre, 3,2 mm d’épaisseur, 3 V."
+  }
+ },
+ {
+  "code": "cr2025",
+  "group": "battery",
+  "label": {
+   "en": "CR2025",
+   "de": "CR2025",
+   "fr": "CR2025"
+  },
+  "words": "knopfzelle coin cell",
+  "hint": {
+   "en": "Lithium coin cell, 20 × 2.5 mm, 3 V. It sits loose in a CR2032 holder.",
+   "de": "Lithium-Knopfzelle, 20 × 2,5 mm, 3 V. In einer CR2032-Halterung sitzt sie lose.",
+   "fr": "Pile bouton lithium, 20 × 2,5 mm, 3 V. Elle a du jeu dans un support CR2032."
+  }
+ },
+ {
+  "code": "cr2016",
+  "group": "battery",
+  "label": {
+   "en": "CR2016",
+   "de": "CR2016",
+   "fr": "CR2016"
+  },
+  "words": "knopfzelle coin cell",
+  "hint": {
+   "en": "Lithium coin cell, 20 × 1.6 mm, 3 V.",
+   "de": "Lithium-Knopfzelle, 20 × 1,6 mm, 3 V.",
+   "fr": "Pile bouton lithium, 20 × 1,6 mm, 3 V."
+  }
+ },
+ {
+  "code": "cr2450",
+  "group": "battery",
+  "label": {
+   "en": "CR2450",
+   "de": "CR2450",
+   "fr": "CR2450"
+  },
+  "words": "knopfzelle coin cell",
+  "hint": {
+   "en": "Lithium coin cell, 24.5 × 5 mm, 3 V.",
+   "de": "Lithium-Knopfzelle, 24,5 × 5 mm, 3 V.",
+   "fr": "Pile bouton lithium, 24,5 × 5 mm, 3 V."
+  }
+ },
+ {
+  "code": "cr1220",
+  "group": "battery",
+  "label": {
+   "en": "CR1220",
+   "de": "CR1220",
+   "fr": "CR1220"
+  },
+  "words": "knopfzelle coin cell",
+  "hint": {
+   "en": "Lithium coin cell, 12.5 × 2 mm, 3 V.",
+   "de": "Lithium-Knopfzelle, 12,5 × 2 mm, 3 V.",
+   "fr": "Pile bouton lithium, 12,5 × 2 mm, 3 V."
+  }
+ },
+ {
+  "code": "lr44",
+  "group": "battery",
+  "label": {
+   "en": "LR44 (AG13, SR44)",
+   "de": "LR44 (AG13, SR44)",
+   "fr": "LR44 (AG13, SR44)"
+  },
+  "words": "ag13 sr44 a76 357 knopfzelle button",
+  "hint": {
+   "en": "Button cell 11.6 × 5.4 mm, 1.5 V (alkaline LR44, silver oxide SR44).",
+   "de": "Knopfzelle 11,6 × 5,4 mm, 1,5 V (Alkali LR44, Silberoxid SR44).",
+   "fr": "Pile bouton 11,6 × 5,4 mm, 1,5 V (alcaline LR44, oxyde d’argent SR44)."
+  }
+ },
+ {
+  "code": "tamiya",
+  "group": "battery",
+  "label": {
+   "en": "Tamiya",
+   "de": "Tamiya",
+   "fr": "Tamiya"
+  },
+  "words": "rc nimh tamiya large",
+  "hint": {
+   "en": "The white two-pin plug of older RC NiMH packs.",
+   "de": "Der weiße Zweipoler älterer RC-NiMH-Akkus.",
+   "fr": "La fiche blanche à deux broches des anciennes batteries NiMH de modélisme."
   }
  },
  {

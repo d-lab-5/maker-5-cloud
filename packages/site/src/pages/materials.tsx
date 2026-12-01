@@ -50,6 +50,7 @@ const MaterialsPage: React.FC<PageProps> = () => {
   const [conn, setConn] = React.useState(params().get("conn") ?? "");
   const [onlyProposed, setOnlyProposed] = React.useState(false);
   const [open, setOpen] = React.useState(params().get("a") ?? "");
+  const [copied, setCopied] = React.useState("");   // a variant just made: its form opens
   const [adding, setAdding] = React.useState(false);
   const [labels, setLabels] = React.useState<{ items: LabelItem[]; layout: Layout } | null>(null);
   const [blank, setBlank] = React.useState(24);
@@ -173,7 +174,8 @@ const MaterialsPage: React.FC<PageProps> = () => {
                   {a.id === open && (
                     // the details open right under the article clicked
                     <tr className="mk-row--detail"><td colSpan={6}>
-                      <ArticlePanel key={open} tenantId={w} id={open} admin={admin} onChanged={load}
+                      <ArticlePanel key={open} tenantId={w} id={open} admin={admin} onChanged={load} fresh={open === copied}
+                        onDuplicated={(id) => { setCopied(id); load(); setOpen(id); }}
                         onDeleted={() => { setOpen(""); load(); }} onClose={() => setOpen("")}
                         onLabels={(items, layout) => setLabels({ items, layout })} />
                     </td></tr>
@@ -185,7 +187,8 @@ const MaterialsPage: React.FC<PageProps> = () => {
             </table>
           </div>
           {/* an article opened from a link or a scan that the filter hides: below the list */}
-          {open && !shown?.some((a) => a.id === open) && <ArticlePanel key={open} tenantId={w} id={open} admin={admin} onChanged={load}
+          {open && !shown?.some((a) => a.id === open) && <ArticlePanel key={open} tenantId={w} id={open} admin={admin} onChanged={load} fresh={open === copied}
+                        onDuplicated={(id) => { setCopied(id); load(); setOpen(id); }}
             onDeleted={() => { setOpen(""); load(); }} onClose={() => setOpen("")}
             onLabels={(items, layout) => setLabels({ items, layout })} />}
           {admin && (
@@ -445,13 +448,17 @@ function ArticleForm({ tenantId, article, onDone }: { tenantId: string; article?
   );
 }
 
-function ArticlePanel({ tenantId, id, admin, onChanged, onDeleted, onClose, onLabels }: {
+function ArticlePanel({ tenantId, id, admin, onChanged, onDeleted, onClose, onLabels, onDuplicated, fresh = false }: {
   tenantId: string; id: string; admin: boolean; onChanged: () => void; onDeleted: () => void; onClose: () => void;
   onLabels: (items: LabelItem[], layout: Layout) => void;
+  /** A variant was made from this article: open it. */
+  onDuplicated?: (id: string) => void;
+  /** Just made as a variant: its form opens, with what to change. */
+  fresh?: boolean;
 }) {
   const { t, lang } = useT();
   const [d, setD] = React.useState<Awaited<ReturnType<typeof m.article>> | null>(null);
-  const [editing, setEditing] = React.useState(false);
+  const [editing, setEditing] = React.useState(fresh);
   const [qty, setQty] = React.useState(1);
   const [serials, setSerials] = React.useState("");
   const [count, setCount] = React.useState<string>("");
@@ -487,7 +494,10 @@ function ArticlePanel({ tenantId, id, admin, onChanged, onDeleted, onClose, onLa
     <div className="mk-panel">
       <h2 className="mk-panel__title">{a.name}{" "}
         {admin && <button type="button" className="mk-linkbutton" onClick={() => setEditing(!editing)}>{t("mt.edit")}</button>}{" "}
+        {admin && onDuplicated && !a.proposed && <button type="button" className="mk-linkbutton" title={t("mt.dup.title")}
+          onClick={() => void run(async () => { const x = await m.duplicateArticle(tenantId, a.id); onDuplicated(x.id); }, t("mt.dup.done"))}>{t("mt.dup")}</button>}{" "}
         <button type="button" className="mk-linkbutton mk-panel__close" onClick={onClose} aria-label={t("nav.close")}>✕ {t("nav.close")}</button></h2>
+      {editing && fresh && <p className="mk-panel__hint">{t("mt.dup.hint")}</p>}
       {editing && <ArticleForm tenantId={tenantId} article={a} onDone={(x) => { setEditing(false); if (x) { load(); onChanged(); } }} />}
       {editing && !a.proposed && (
         <p className="mk-panel__hint">
@@ -636,7 +646,7 @@ function ArticlePanel({ tenantId, id, admin, onChanged, onDeleted, onClose, onLa
       )}
       <ArticleConnectors tenantId={tenantId} articleId={a.id} connectors={a.connectors} admin={admin} />
       <Datasheet tenantId={tenantId} articleId={a.id} name={a.name} admin={admin} sheet={d.sheet ?? null} proposed={d.sheetProposed ?? null}
-        md={a.sheetMd} files={a.files} onChanged={load} />
+        md={a.sheetMd} files={a.files} category={a.category} connectors={a.connectors} onChanged={() => { load(); onChanged(); }} />
       <Pictures tenantId={tenantId} ownerId={a.id} pictures={d.pictures ?? []} onChanged={load} />
       <History movements={d.movements} />
     </div>

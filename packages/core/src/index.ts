@@ -43,3 +43,6 @@ export type { Category } from "./categories.js";
 
 export { CONNECTOR_LIST, connectorGroups, connectorName, connectorsIn, matchesConnector } from "./connectors.js";
 export type { Connector } from "./connectors.js";
+
+export { CHARACTERISTICS, SHEET_TEMPLATES, characteristicByIri, templateFor } from "./sheetTemplates.js";
+export type { Characteristic, SheetTemplate } from "./sheetTemplates.js";

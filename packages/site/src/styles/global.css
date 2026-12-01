@@ -1403,3 +1403,10 @@ button.mk-conn__card { cursor: pointer; }
 .mk-mdedit__tabs { display: flex; gap: var(--mk-space-3); margin-bottom: var(--mk-space-2); }
 .mk-mdedit__tabs .mk-on { font-weight: 700; text-decoration: underline; }
 .mk-mdedit .mk-md { min-height: 8rem; padding: var(--mk-space-2); border: 1px dashed var(--mk-border-strong); border-radius: var(--mk-radius-sm); }
+
+/* a datasheet filled as a form (ADR-0031) */
+.mk-sheetform__fields { display: grid; gap: var(--mk-space-2); margin: 0 0 var(--mk-space-3); }
+.mk-sheetform__row { display: grid; grid-template-columns: minmax(8rem, 14rem) 1fr; gap: var(--mk-space-2); align-items: center; }
+.mk-sheetform__row dt, .mk-sheetform__row dd { margin: 0; }
+.mk-sheetform__range { display: inline-flex; flex-wrap: wrap; gap: var(--mk-space-2); align-items: center; }
+@media (max-width: 520px) { .mk-sheetform__row { grid-template-columns: 1fr; } }

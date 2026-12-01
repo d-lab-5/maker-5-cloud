@@ -2,13 +2,22 @@ import * as React from "react";
 import * as m from "../lib/materials";
 import { useT } from "../lib/i18n";
 import { Markdown } from "../lib/markdown";
+import { characteristicByIri } from "@dlab5/maker-5-core";
+import { SheetForm, unitLabel } from "./SheetForm";
 
 const message = (e: unknown) => (e instanceof Error ? e.message : String(e));
 
-/** A value as people read it: 20 V, 100–240 V, 4.5 A. */
-const shown = (v: m.SheetView["values"][number]) => {
-  const n = v.value ?? (v.min !== undefined || v.max !== undefined ? `${v.min ?? ""}–${v.max ?? ""}` : "");
-  return [n, v.unit].filter(Boolean).join(" ");
+/** A value as people read it: 20 V, 100–240 V, 4.5 A; a choice by its name, yes or no (ADR-0031). */
+const shown = (v: m.SheetView["values"][number], lang: string, t: (k: string) => string) => {
+  const c = v.propertyID ? characteristicByIri(v.propertyID) : undefined;
+  let n = v.value ?? (v.min !== undefined || v.max !== undefined ? `${v.min ?? ""}–${v.max ?? ""}` : "");
+  if (c?.kind === "choice") { const x = c.choices?.find((y) => y.code === n); if (x) n = x.label[lang] ?? x.label.en ?? n; }
+  if (c?.kind === "yesno") n = n === "true" ? t("ds.form.yes") : n === "false" ? t("ds.form.no") : n;
+  return [n, v.unit || (c ? unitLabel(c) : "")].filter(Boolean).join(" ");
+};
+const nameOf = (v: m.SheetView["values"][number], lang: string) => {
+  const c = v.propertyID ? characteristicByIri(v.propertyID) : undefined;
+  return c ? c.label[lang] ?? c.label.en ?? v.name : v.name;
 };
 
 const slug = (name: string) => name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 40) || "article";
@@ -23,14 +32,14 @@ function download(ttl: string, name: string) {
 }
 
 function Table({ view }: { view: m.SheetView }) {
-  const { t } = useT();
+  const { t, lang } = useT();
   return (
     <>
       {view.description && <p>{view.description}</p>}
       {view.values.length > 0 && (
         <table className="mk-table">
           <thead><tr><th>{t("ds.name")}</th><th>{t("ds.value")}</th></tr></thead>
-          <tbody>{view.values.map((v, i) => <tr key={i}><td>{v.name}</td><td className="mk-num">{shown(v)}</td></tr>)}</tbody>
+          <tbody>{view.values.map((v, i) => <tr key={i}><td>{nameOf(v, lang)}</td><td className="mk-num">{shown(v, lang, t)}</td></tr>)}</tbody>
         </table>
       )}
       {view.interfaces.length > 0 && <p><strong>{t("ds.interfaces")}:</strong> {view.interfaces.join(" · ")}</p>}
@@ -68,11 +77,12 @@ function MdEditor({ value, onChange }: { value: string; onChange: (v: string) =>
  * edits the Turtle and the text; anyone in the organisation adds a PDF; a
  * proposal (from claude.ai) waits to be accepted.
  */
-export function Datasheet({ tenantId, articleId, name, admin, sheet, proposed, md, files = [], onChanged }: {
+export function Datasheet({ tenantId, articleId, name, admin, sheet, proposed, md, files = [], category = "other", connectors, onChanged }: {
   tenantId: string; articleId: string; name: string; admin: boolean;
   sheet: m.SheetRow | null; proposed: m.SheetRow | null;
-  md?: m.Article["sheetMd"]; files?: m.ArticleFile[]; onChanged: () => void;
+  md?: m.Article["sheetMd"]; files?: m.ArticleFile[]; category?: string; connectors?: m.PickedConnector[]; onChanged: () => void;
 }) {
+  const [filling, setFilling] = React.useState(false);
   const { t } = useT();
   const [editing, setEditing] = React.useState<string | null>(null);
   const [writing, setWriting] = React.useState<string | null>(null);
@@ -142,8 +152,13 @@ export function Datasheet({ tenantId, articleId, name, admin, sheet, proposed, m
         const file = e.target.files?.[0]; e.target.value = "";
         if (file) void run(() => m.uploadArticleDoc(tenantId, articleId, file, "datasheet"), t("ds.pdf.added", { name: file.name }));
       }} />
-      {editing === null ? (writing === null && (
+      {filling && (
+        <SheetForm tenantId={tenantId} articleId={articleId} category={category} view={sheet?.view ?? proposed?.view ?? null} connectors={connectors}
+          onSaved={(note) => { setFilling(false); setDone(note); onChanged(); }} onCancel={() => setFilling(false)} />
+      )}
+      {editing === null ? (writing === null && !filling && (
         <div className="mk-toolbar mk-noprint">
+          {admin && <button type="button" className="mk-button" onClick={() => { setDone(null); setFilling(true); }}>{t("ds.form.fill")}</button>}
           {sheet && <button type="button" className="mk-button mk-button--ghost" onClick={() => download(sheet.ttl, name)}>{t("ds.download")}</button>}
           {admin && <button type="button" className="mk-button mk-button--ghost" onClick={() => { setDone(null); setEditing(sheet?.ttl ?? proposed?.ttl ?? ""); }}>{t("ds.edit")}</button>}
           {admin && <button type="button" className="mk-button mk-button--ghost" onClick={() => { setDone(null); setWriting(md?.md ?? ""); }}>{t("ds.md.edit")}</button>}

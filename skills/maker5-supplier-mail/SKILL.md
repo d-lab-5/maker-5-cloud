@@ -97,15 +97,16 @@ Two articles that look alike are **never merged** by you. Say which ones they ar
 
 When the person asks for an article's datasheet, or a part is new and its product page is at hand:
 
-1. Read the values from the maker's datasheet or the shop's product page. **Never invent a value, never guess a unit.** Leave out what the page doesn't say.
-2. Show them as a table: name, value, unit, and the source's link.
-3. Only after a yes, call `propose_datasheet` with the Turtle (the tool's description has the form and the unit codes). It waits until an admin accepts it on Materials; it changes nothing before.
+1. Call `datasheet_template` for the article. It gives the fields its category asks for, in the order the site's form shows them, each with its unit and, for a choice, the choices.
+2. Read the values from the maker's datasheet or the shop's product page. **Never invent a value, never guess a unit.** Leave a field empty when the page doesn't say. Values the template doesn't ask for may follow as other values.
+3. Show them as a table, the template's fields first: field, value, unit, and the source's link.
+4. Only after a yes, call `propose_datasheet` with the Turtle. Each value for a field carries the field's IRI as `schema:propertyID` and the field's unit code; the tool's description has the form. It waits until an admin accepts it on Materials; it changes nothing before.
 
 `article` returns a datasheet already there (`sheet`), or one waiting (`sheetProposed`). Don't propose a second one while one waits; say so instead.
 
 An article may also have its datasheet as text (`article.sheetMd.md`, Markdown) and as PDFs (`article.files` of kind `datasheet`). Both are added on the site: the text by an admin, a PDF by anyone in the organisation. Read them when asked about the part; don't propose values that contradict them without saying so.
 
-An article's brand is its `manufacturer`, else its `distributor` (a distributor's own brand, such as one that sells boards under its name). `articles` gives it as `brand`.
+A size of the same part (16, 32, 64 GB) is an article of its own; an admin makes one by duplicating on the site. An article's brand is its `manufacturer`, else its `distributor` (a distributor's own brand, such as one that sells boards under its name). `articles` gives it as `brand`.
 
 ## What is this?
 

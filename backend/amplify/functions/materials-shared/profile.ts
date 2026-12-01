@@ -1,11 +1,12 @@
 // Maker-5's profile of the shared inventory (@dlab5/inventory, ADR-0030 in
 // maker-5-shared): its label host and families, DigitalHome.Cloud's labels
-// as foreign, its categories and connectors from the ontology, its
+// as foreign, its categories, connectors and datasheet templates from the ontology, its
 // workspaces, and its SHACL check. Every file here imports it first, so the
 // module is configured before a function uses it.
 import { configure } from "@dlab5/inventory/profile";
 import { CATEGORY_LIST } from "./categories.generated";
 import { CONNECTOR_LIST } from "./connectors.generated";
+import { CHARACTERISTICS, SHEET_TEMPLATES } from "./sheetTemplates.generated";
 import { getSpace, spacesOfTenant } from "../shared/spaces";
 import { activeAt, edgeSeen } from "../graph-shared/activity";
 import { validateAbox } from "../graph-shared/validate";
@@ -23,6 +24,9 @@ export const MAKER5 = configure({
   },
   rooms: false,
   connectors: CONNECTOR_LIST as never,
+  // datasheet templates (ADR-0031): what each category's datasheet asks for
+  characteristics: CHARACTERISTICS,
+  sheetTemplates: SHEET_TEMPLATES,
   spaces: {
     get: getSpace,
     ofTenant: spacesOfTenant,

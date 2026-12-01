@@ -98,12 +98,14 @@ export const article = (tenantId: string, id: string) =>
 /** An article's datasheet (ADR-0026): the Turtle, and the same as a table. */
 export interface SheetView {
   url?: string; description?: string; interfaces: string[];
-  values: Array<{ name: string; value?: string; min?: string; max?: string; unit?: string; unitCode?: string }>;
+  values: Array<{ name: string; value?: string; min?: string; max?: string; unit?: string; unitCode?: string; propertyID?: string }>;
   pins: Array<{ number?: number; name: string; role?: string }>;
 }
 export interface SheetRow { ttl: string; at: string; by: string; acceptedBy?: string; view: SheetView }
 /** The name it goes by: the maker's, else the distributor's. */
 export const brandOf = (a: Pick<Article, "manufacturer" | "distributor">) => a.manufacturer || a.distributor || "";
+/** A variant: everything but units, stock, codes, history, part number and shop numbers. An admin's. */
+export const duplicateArticle = (tenantId: string, id: string) => change<Article>("duplicateArticle", { tenantId, id });
 export const saveSheetMd = (tenantId: string, articleId: string, md: string) => change("saveSheetMd", { tenantId, articleId, md });
 
 /**

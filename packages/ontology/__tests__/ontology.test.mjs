@@ -22,7 +22,7 @@ async function validate(abox) {
 const P = "@prefix m5: <https://maker-5.cloud/ontology#> . @prefix schema: <https://schema.org/> .\n";
 
 test("the T-Box, the concepts and the shapes parse", () => {
-  for (const f of ["tbox/maker-5.ttl", "tbox/maker-5-concepts.ttl", "shapes/maker-5-shapes.ttl"]) assert.ok(parse(read(f)).length > 5, f);
+  for (const f of ["tbox/maker-5.ttl", "tbox/maker-5-concepts.ttl", "tbox/maker-5-datasheets.ttl", "shapes/maker-5-shapes.ttl"]) assert.ok(parse(read(f)).length > 5, f);
 });
 
 test("every concept is labelled in EN, DE and FR", () => {
@@ -143,4 +143,47 @@ test("connectors: an article's plugs and sockets come from m5:Connectors (ADR-00
   const bad = await validate(P + `@prefix ex: <https://example.org/#> .
     ex:cable a m5:Article ; m5:hasSocket m5:PinPower .`);
   assert.equal(bad.conforms, false);
+});
+
+// ADR-0031: datasheet templates
+test("templates ask for real characteristics, for real categories; each characteristic is whole", () => {
+  const SKOS = "http://www.w3.org/2004/02/skos/core#", M5 = "https://maker-5.cloud/ontology#", RDF = "http://www.w3.org/1999/02/22-rdf-syntax-ns#";
+  const s = new N3.Store([...parse(read("tbox/maker-5-datasheets.ttl")), ...parse(read("tbox/maker-5-concepts.ttl"))]);
+  const one = (x, p) => s.getObjects(x, p, null)[0];
+  const chars = s.getSubjects(RDF + "type", M5 + "Characteristic", null);
+  assert.ok(chars.length > 40);
+  const shapeUnits = /schema:unitCode ; sh:maxCount 1 ; sh:in \(([^)]*)\)/.exec(read("shapes/maker-5-shapes.ttl"))[1].match(/"([^"]+)"/g).map((u) => u.slice(1, -1));
+  for (const c of chars) {
+    const kind = one(c, M5 + "valueKind")?.value;
+    assert.ok(["number", "range", "text", "choice", "yesno"].includes(kind), `${c.value}: kind ${kind}`);
+    for (const l of ["en", "de", "fr"]) assert.ok(s.getObjects(c, SKOS + "prefLabel", null).some((o) => o.language === l), `${c.value} @${l}`);
+    const unit = one(c, M5 + "unitCode")?.value;
+    if (unit) assert.ok(shapeUnits.includes(unit), `${c.value}: unit ${unit} is not in the value shape`);
+    if (kind === "choice") {
+      const from = one(c, M5 + "choicesFrom");
+      const n = s.getObjects(from, SKOS + "member", null).length + s.getSubjects(SKOS + "inScheme", from, null).length;
+      assert.ok(n > 1, `${c.value}: no choices`);
+    }
+  }
+  let general = 0;
+  for (const t of s.getSubjects(RDF + "type", M5 + "SheetTemplate", null)) {
+    const cat = one(t, M5 + "forCategory");
+    if (!cat) general++;
+    else assert.ok(one(cat, SKOS + "notation"), `${t.value}: ${cat.value} is no category`);
+    const asks = [];
+    for (let n = one(t, M5 + "asks"); n && n.value !== RDF + "nil"; n = one(n, RDF + "rest")) asks.push(one(n, RDF + "first"));
+    assert.ok(asks.length > 0, t.value);
+    for (const a of asks) assert.ok(chars.some((c) => c.equals(a)), `${t.value} asks ${a.value}, no characteristic`);
+  }
+  assert.equal(general, 1, "one template for every article");
+});
+
+test("every Brick match is a Brick EntityProperty", { skip: !fs.existsSync(process.env.BRICK_TTL ?? "") && "set BRICK_TTL to Brick+extensions.ttl to check" }, () => {
+  const brick = read(path.relative(root, process.env.BRICK_TTL));
+  const s = new N3.Store(parse(read("tbox/maker-5-datasheets.ttl")));
+  const SKOS = "http://www.w3.org/2004/02/skos/core#";
+  for (const p of ["exactMatch", "closeMatch"]) for (const q of s.getQuads(null, SKOS + p, null, null)) {
+    const name = q.object.value.split("#")[1];
+    assert.match(brick, new RegExp(`^brick:${name} a owl:ObjectProperty,\\s+brick:EntityProperty`, "m"), `${q.subject.value} → brick:${name}`);
+  }
 });
