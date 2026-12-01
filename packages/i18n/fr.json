@@ -672,7 +672,7 @@
   "ds.form.unit": "Unité",
   "ds.form.remove": "Retirer",
   "ds.form.add": "+ Ajouter une valeur",
-  "ds.form.sizeSet": "Enregistré. Son format est maintenant aussi son connecteur.",
+  "ds.form.sizeSet": "Enregistré. Son format ou son culot est maintenant aussi son connecteur.",
   "mt.dup": "Dupliquer",
   "mt.dup.title": "Une variante : tout sauf les unités, le stock, les étiquettes, la référence et les numéros de boutique",
   "mt.dup.done": "Copie créée.",

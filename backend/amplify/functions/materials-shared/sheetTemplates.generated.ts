@@ -14,6 +14,61 @@ export const CHARACTERISTICS: Characteristic[] = [
   "kind": "text"
  },
  {
+  "code": "airflow",
+  "iri": "https://maker-5.cloud/ontology#Char-airflow",
+  "label": {
+   "en": "Airflow",
+   "de": "Luftstrom",
+   "fr": "Débit d’air"
+  },
+  "kind": "number",
+  "unitText": "m³/h"
+ },
+ {
+  "code": "bearing",
+  "iri": "https://maker-5.cloud/ontology#Char-bearing",
+  "label": {
+   "en": "Bearing",
+   "de": "Lager",
+   "fr": "Roulement"
+  },
+  "kind": "choice",
+  "choices": [
+   {
+    "code": "sleeve",
+    "label": {
+     "en": "Sleeve",
+     "de": "Gleitlager",
+     "fr": "Palier lisse"
+    }
+   },
+   {
+    "code": "ball",
+    "label": {
+     "en": "Ball",
+     "de": "Kugellager",
+     "fr": "Roulement à billes"
+    }
+   },
+   {
+    "code": "fluid",
+    "label": {
+     "en": "Fluid dynamic / hydraulic",
+     "de": "Fluid-dynamisch / hydraulisch",
+     "fr": "Fluide dynamique / hydraulique"
+    }
+   },
+   {
+    "code": "magnetic",
+    "label": {
+     "en": "Magnetic",
+     "de": "Magnetlager",
+     "fr": "Magnétique"
+    }
+   }
+  ]
+ },
+ {
   "code": "cable-length",
   "iri": "https://maker-5.cloud/ontology#Char-cable-length",
   "label": {
@@ -480,6 +535,17 @@ export const CHARACTERISTICS: Characteristic[] = [
   "unitCode": "C62"
  },
  {
+  "code": "fan-size",
+  "iri": "https://maker-5.cloud/ontology#Char-fan-size",
+  "label": {
+   "de": "Baugröße",
+   "en": "Frame size",
+   "fr": "Taille du cadre"
+  },
+  "kind": "number",
+  "unitCode": "MMT"
+ },
+ {
   "code": "filament-diameter",
   "iri": "https://maker-5.cloud/ontology#Char-filament-diameter",
   "label": {
@@ -578,6 +644,90 @@ export const CHARACTERISTICS: Characteristic[] = [
   "kind": "text"
  },
  {
+  "code": "ip-rating",
+  "iri": "https://maker-5.cloud/ontology#Char-ip-rating",
+  "label": {
+   "en": "Protection (IP)",
+   "de": "Schutzart (IP)",
+   "fr": "Indice de protection (IP)"
+  },
+  "kind": "choice",
+  "choices": [
+   {
+    "code": "ip20",
+    "label": {
+     "en": "IP20",
+     "de": "IP20",
+     "fr": "IP20"
+    }
+   },
+   {
+    "code": "ipx4",
+    "label": {
+     "en": "IPX4",
+     "de": "IPX4",
+     "fr": "IPX4"
+    }
+   },
+   {
+    "code": "ip44",
+    "label": {
+     "en": "IP44",
+     "de": "IP44",
+     "fr": "IP44"
+    }
+   },
+   {
+    "code": "ip54",
+    "label": {
+     "en": "IP54",
+     "de": "IP54",
+     "fr": "IP54"
+    }
+   },
+   {
+    "code": "ip55",
+    "label": {
+     "en": "IP55",
+     "de": "IP55",
+     "fr": "IP55"
+    }
+   },
+   {
+    "code": "ip65",
+    "label": {
+     "en": "IP65",
+     "de": "IP65",
+     "fr": "IP65"
+    }
+   },
+   {
+    "code": "ip66",
+    "label": {
+     "en": "IP66",
+     "de": "IP66",
+     "fr": "IP66"
+    }
+   },
+   {
+    "code": "ip67",
+    "label": {
+     "en": "IP67",
+     "de": "IP67",
+     "fr": "IP67"
+    }
+   },
+   {
+    "code": "ip68",
+    "label": {
+     "en": "IP68",
+     "de": "IP68",
+     "fr": "IP68"
+    }
+   }
+  ]
+ },
+ {
   "code": "lamp-base",
   "iri": "https://maker-5.cloud/ontology#Char-lamp-base",
   "label": {
@@ -585,7 +735,105 @@ export const CHARACTERISTICS: Characteristic[] = [
    "de": "Sockel",
    "fr": "Culot"
   },
-  "kind": "text"
+  "kind": "choice",
+  "choices": [
+   {
+    "code": "e27",
+    "label": {
+     "en": "E27 (Edison screw)",
+     "de": "E27 (Edisongewinde)",
+     "fr": "E27 (culot à vis)"
+    }
+   },
+   {
+    "code": "e14",
+    "label": {
+     "en": "E14 (small Edison screw)",
+     "de": "E14 (kleines Edisongewinde)",
+     "fr": "E14 (petit culot à vis)"
+    }
+   },
+   {
+    "code": "e40",
+    "label": {
+     "en": "E40 (Goliath screw)",
+     "de": "E40 (Goliath)",
+     "fr": "E40 (culot Goliath)"
+    }
+   },
+   {
+    "code": "b22d",
+    "label": {
+     "en": "B22d (bayonet)",
+     "de": "B22d (Bajonett)",
+     "fr": "B22d (baïonnette)"
+    }
+   },
+   {
+    "code": "b15d",
+    "label": {
+     "en": "B15d (small bayonet)",
+     "de": "B15d (kleines Bajonett)",
+     "fr": "B15d (petite baïonnette)"
+    }
+   },
+   {
+    "code": "gu10",
+    "label": {
+     "en": "GU10",
+     "de": "GU10",
+     "fr": "GU10"
+    }
+   },
+   {
+    "code": "gu5-3",
+    "label": {
+     "en": "GU5.3 (MR16)",
+     "de": "GU5.3 (MR16)",
+     "fr": "GU5.3 (MR16)"
+    }
+   },
+   {
+    "code": "g9",
+    "label": {
+     "en": "G9",
+     "de": "G9",
+     "fr": "G9"
+    }
+   },
+   {
+    "code": "g4",
+    "label": {
+     "en": "G4",
+     "de": "G4",
+     "fr": "G4"
+    }
+   },
+   {
+    "code": "gy6-35",
+    "label": {
+     "en": "GY6.35",
+     "de": "GY6.35",
+     "fr": "GY6.35"
+    }
+   },
+   {
+    "code": "r7s",
+    "label": {
+     "en": "R7s (linear halogen)",
+     "de": "R7s (Halogenstab)",
+     "fr": "R7s (crayon halogène)"
+    }
+   },
+   {
+    "code": "g13",
+    "label": {
+     "en": "G13 (T8 tube)",
+     "de": "G13 (T8-Röhre)",
+     "fr": "G13 (tube T8)"
+    }
+   }
+  ]
  },
  {
   "code": "length",
@@ -706,6 +954,21 @@ export const CHARACTERISTICS: Characteristic[] = [
   ]
  },
  {
+  "code": "max-load",
+  "iri": "https://maker-5.cloud/ontology#Char-max-load",
+  "label": {
+   "en": "Maximum load",
+   "de": "Maximale Last",
+   "fr": "Charge maximale"
+  },
+  "kind": "number",
+  "unitCode": "WTT",
+  "match": {
+   "kind": "close",
+   "iri": "https://brickschema.org/schema/Brick#ratedPowerOutput"
+  }
+ },
+ {
   "code": "measured-quantity",
   "iri": "https://maker-5.cloud/ontology#Char-measured-quantity",
   "label": {
@@ -724,6 +987,17 @@ export const CHARACTERISTICS: Characteristic[] = [
    "fr": "Plage de mesure"
   },
   "kind": "text"
+ },
+ {
+  "code": "noise",
+  "iri": "https://maker-5.cloud/ontology#Char-noise",
+  "label": {
+   "en": "Noise",
+   "de": "Geräusch",
+   "fr": "Bruit"
+  },
+  "kind": "number",
+  "unitText": "dB(A)"
  },
  {
   "code": "nominal-voltage",
@@ -805,6 +1079,26 @@ export const CHARACTERISTICS: Characteristic[] = [
    "fr": "Boîtier"
   },
   "kind": "text"
+ },
+ {
+  "code": "power-metering",
+  "iri": "https://maker-5.cloud/ontology#Char-power-metering",
+  "label": {
+   "en": "Measures power",
+   "de": "Misst Leistung",
+   "fr": "Mesure la puissance"
+  },
+  "kind": "yesno"
+ },
+ {
+  "code": "pwm",
+  "iri": "https://maker-5.cloud/ontology#Char-pwm",
+  "label": {
+   "en": "Speed control (PWM)",
+   "de": "Drehzahlregelung (PWM)",
+   "fr": "Régulation de vitesse (PWM)"
+  },
+  "kind": "yesno"
  },
  {
   "code": "radio",
@@ -988,6 +1282,17 @@ export const CHARACTERISTICS: Characteristic[] = [
   "unitCode": "E34"
  },
  {
+  "code": "switch-channels",
+  "iri": "https://maker-5.cloud/ontology#Char-switch-channels",
+  "label": {
+   "en": "Channels",
+   "de": "Kanäle",
+   "fr": "Canaux"
+  },
+  "kind": "number",
+  "unitCode": "C62"
+ },
+ {
   "code": "tolerance",
   "iri": "https://maker-5.cloud/ontology#Char-tolerance",
   "label": {
@@ -1161,6 +1466,22 @@ export const SHEET_TEMPLATES: SheetTemplate[] = [
   ]
  },
  {
+  "category": "actuators/fans",
+  "asks": [
+   "current-type",
+   "input-voltage",
+   "input-current",
+   "input-power",
+   "fan-size",
+   "airflow",
+   "speed",
+   "noise",
+   "ip-rating",
+   "bearing",
+   "pwm"
+  ]
+ },
+ {
   "category": "actuators/motors",
   "asks": [
    "input-voltage",
@@ -1184,6 +1505,17 @@ export const SHEET_TEMPLATES: SheetTemplate[] = [
    "torque",
    "servo-speed",
    "rotation-angle"
+  ]
+ },
+ {
+  "category": "actuators/switches",
+  "asks": [
+   "switch-channels",
+   "input-voltage",
+   "contact-rating",
+   "max-load",
+   "radio",
+   "power-metering"
   ]
  },
  {

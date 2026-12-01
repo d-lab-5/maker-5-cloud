@@ -1339,21 +1339,21 @@ a {
 
 /* Connectors (ADR-0029): the overview and the picker, faces drawn to scale */
 .mk-face { display: block; }
-.mk-face__scale line { stroke: var(--mk-muted, #777); }
-.mk-face__scale text { fill: var(--mk-muted, #777); font-family: system-ui, sans-serif; }
+.mk-face__scale line { stroke: var(--mk-text-muted); }
+.mk-face__scale text { fill: var(--mk-text-muted); font-family: system-ui, sans-serif; }
 .mk-conn__tools .mk-seg { flex-wrap: wrap; }
 .mk-conn__group h2 { font-size: 1.05rem; margin: 1.5rem 0 0.5rem; }
 .mk-conn__grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(11rem, 1fr)); gap: 0.6rem; }
 .mk-conn__card { display: flex; flex-direction: column; gap: 0.25rem; align-items: flex-start; text-align: left;
-  padding: 0.6rem; border: 1px solid var(--mk-line, #ddd); border-radius: 8px; background: var(--mk-card, #fff); color: inherit; font: inherit; }
+  padding: 0.6rem; border: 1px solid var(--mk-border); border-radius: 8px; background: var(--mk-surface); color: inherit; font: inherit; }
 button.mk-conn__card { cursor: pointer; }
 .mk-conn__card.is-on { outline: 2px solid var(--mk-accent, #2f7fd1); border-color: transparent; }
 .mk-conn__face { width: 100%; min-height: 96px; display: flex; align-items: center; justify-content: center;
   background: #f4f2ec; border-radius: 6px; padding: 4px; box-sizing: border-box; }
 .mk-conn__size { font-size: 0.8rem; }
-.mk-conn__hint { font-size: 0.82rem; color: var(--mk-muted, #666); }
+.mk-conn__hint { font-size: 0.82rem; color: var(--mk-text-muted); }
 .mk-conn__picked { position: sticky; top: 0; z-index: 2; display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center;
-  padding: 0.6rem; margin: 0.5rem 0; background: var(--mk-bg, #fff); border: 1px solid var(--mk-line, #ddd); border-radius: 8px; }
+  padding: 0.6rem; margin: 0.5rem 0; background: var(--mk-bg, #fff); border: 1px solid var(--mk-border); border-radius: 8px; }
 .mk-conn__chip { display: flex; align-items: center; gap: 0.35rem; padding: 0.2rem 0.4rem; border-radius: 6px; background: #f4f2ec; color: #222; }
 .mk-conn__chip .mk-input--num { width: 3.5rem; }
 .mk-conns__list { list-style: none; padding: 0; display: flex; flex-wrap: wrap; gap: 0.75rem; }
@@ -1385,7 +1385,7 @@ button.mk-conn__card { cursor: pointer; }
   background: var(--mk-bg, #fff); color: var(--mk-text, inherit); box-shadow: 0 8px 30px rgba(0, 0, 0, 0.25); }
 .mk-conn__sheet .mk-conn__face { min-height: 200px; }
 .mk-conn__sheet table { width: 100%; border-collapse: collapse; font-size: 0.9rem; margin: 0.5rem 0; }
-.mk-conn__sheet th, .mk-conn__sheet td { text-align: left; padding: 0.2rem 0.4rem; border-bottom: 1px solid var(--mk-line, #ddd); vertical-align: top; }
+.mk-conn__sheet th, .mk-conn__sheet td { text-align: left; padding: 0.2rem 0.4rem; border-bottom: 1px solid var(--mk-border); vertical-align: top; }
 .mk-conn__sheet th:first-child, .mk-conn__sheet td:first-child { white-space: nowrap; font-variant-numeric: tabular-nums; }
 .mk-conn__info { align-self: flex-end; }
 .mk-conn__open { all: unset; display: flex; flex-direction: column; gap: 0.25rem; width: 100%; cursor: pointer; }

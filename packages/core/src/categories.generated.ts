@@ -209,6 +209,24 @@ export const CATEGORY_LIST: Category[] = [
   }
  },
  {
+  "code": "actuators/switches",
+  "top": "actuators",
+  "label": {
+   "en": "Switch actuators & smart plugs",
+   "de": "Schaltaktoren & Zwischenstecker",
+   "fr": "Actionneurs de commutation & prises connectées"
+  }
+ },
+ {
+  "code": "actuators/fans",
+  "top": "actuators",
+  "label": {
+   "en": "Fans & ventilators",
+   "de": "Lüfter & Ventilatoren",
+   "fr": "Ventilateurs"
+  }
+ },
+ {
   "code": "power",
   "top": null,
   "label": {

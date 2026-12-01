@@ -672,7 +672,7 @@
   "ds.form.unit": "Unit",
   "ds.form.remove": "Remove",
   "ds.form.add": "+ Add a value",
-  "ds.form.sizeSet": "Saved. Its size is now also its connector.",
+  "ds.form.sizeSet": "Saved. Its size or base is now also its connector.",
   "mt.dup": "Duplicate",
   "mt.dup.title": "A variant: everything but units, stock, labels, part number and shop numbers",
   "mt.dup.done": "Copy made.",

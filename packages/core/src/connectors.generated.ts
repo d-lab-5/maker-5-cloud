@@ -272,6 +272,37 @@ export const CONNECTOR_LIST: Connector[] = [
   }
  },
  {
+  "code": "rca-video",
+  "group": "video",
+  "label": {
+   "en": "RCA video (yellow)",
+   "de": "Cinch Video (gelb)",
+   "fr": "RCA vidéo (jaune)"
+  },
+  "words": "cinch composite cvbs gelb jaune yellow fbas",
+  "hint": {
+   "en": "A yellow RCA (cinch) jack: composite video, picture only.",
+   "de": "Gelbe Cinch-Buchse: Composite-Video, nur Bild."
+  },
+  "fits": [
+   "rca"
+  ]
+ },
+ {
+  "code": "av-cvbs",
+  "group": "video",
+  "label": {
+   "en": "Composite AV (yellow, white, red)",
+   "de": "Composite AV (gelb, weiß, rot)",
+   "fr": "Entrée CVBS (jaune, blanc, rouge)"
+  },
+  "words": "cinch rca cvbs av composite fbas gelb weiss rot jaune blanc rouge",
+  "hint": {
+   "en": "Three RCA (cinch) jacks: yellow composite video, white left and red right audio; TVs, camcorders, game consoles.",
+   "de": "Drei Cinch-Buchsen: gelb Composite-Video, weiß linkes und rot rechtes Audio; Fernseher, Camcorder, Spielkonsolen."
+  }
+ },
+ {
   "code": "bnc",
   "group": "video",
   "label": {
@@ -293,6 +324,23 @@ export const CONNECTOR_LIST: Connector[] = [
    "de": "Audio",
    "fr": "Audio"
   }
+ },
+ {
+  "code": "rca",
+  "group": "audio",
+  "label": {
+   "en": "RCA (cinch)",
+   "de": "Cinch (RCA)",
+   "fr": "RCA (cinch)"
+  },
+  "words": "cinch phono composite",
+  "hint": {
+   "en": "Round pin in a ring; audio red/white, composite video yellow.",
+   "de": "Runder Stift im Ring; Audio rot/weiß, Composite-Video gelb."
+  },
+  "fits": [
+   "rca-video"
+  ]
  },
  {
   "code": "jack-35-trs",
@@ -348,20 +396,6 @@ export const CONNECTOR_LIST: Connector[] = [
   "hint": {
    "en": "Large jack (¼ inch); instruments, studio headphones.",
    "de": "Große Klinke (¼ Zoll); Instrumente, Studiokopfhörer."
-  }
- },
- {
-  "code": "rca",
-  "group": "audio",
-  "label": {
-   "en": "RCA (cinch)",
-   "de": "Cinch (RCA)",
-   "fr": "RCA (cinch)"
-  },
-  "words": "cinch phono composite",
-  "hint": {
-   "en": "Round pin in a ring; audio red/white, composite video yellow.",
-   "de": "Runder Stift im Ring; Audio rot/weiß, Composite-Video gelb."
   }
  },
  {
@@ -669,6 +703,71 @@ export const CONNECTOR_LIST: Connector[] = [
    "en": "Larger, pins side by side; servers, UPS, 16 A.",
    "de": "Größer, Kontakte nebeneinander; Server, USV, 16 A."
   }
+ },
+ {
+  "code": "ac-bare-2",
+  "group": "ac",
+  "label": {
+   "en": "Mains cable, 2 bare wires (L, N)",
+   "de": "Netzkabel, 2 offene Adern (L, N)",
+   "fr": "Câble secteur, 2 fils nus (L, N)"
+  },
+  "words": "raw cable offene enden litze anschlusskabel fils nus 2-adrig",
+  "hint": {
+   "en": "Cable ending in two stripped wires, brown and blue; double-insulated devices, lamps, fans.",
+   "de": "Kabel mit zwei abisolierten Adern, braun und blau; schutzisolierte Geräte, Leuchten, Lüfter."
+  },
+  "fits": [
+   "ac-screw-2",
+   "ac-screw-3",
+   "lever-terminal"
+  ]
+ },
+ {
+  "code": "ac-screw-2",
+  "group": "ac",
+  "label": {
+   "en": "Mains screw terminal, 2 poles (L, N)",
+   "de": "Netz-Schraubklemme, 2-polig (L, N)",
+   "fr": "Bornier secteur à vis, 2 pôles (L, N)"
+  },
+  "words": "schraubklemme klemmleiste lüsterklemme terminal bornier 2-polig",
+  "hint": {
+   "en": "Two screws for L and N; lamps, fans, switch actuators wired in.",
+   "de": "Zwei Schrauben für L und N; fest angeschlossene Leuchten, Lüfter, Schaltaktoren."
+  }
+ },
+ {
+  "code": "ac-screw-3",
+  "group": "ac",
+  "label": {
+   "en": "Mains screw terminal, 3 poles (L, N, PE)",
+   "de": "Netz-Schraubklemme, 3-polig (L, N, PE)",
+   "fr": "Bornier secteur à vis, 3 pôles (L, N, PE)"
+  },
+  "words": "schraubklemme klemmleiste lüsterklemme terminal bornier 3-polig schutzleiter",
+  "hint": {
+   "en": "Three screws for L, N and earth; earthed devices wired in.",
+   "de": "Drei Schrauben für L, N und Schutzleiter; fest angeschlossene geerdete Geräte."
+  }
+ },
+ {
+  "code": "ac-bare-3",
+  "group": "ac",
+  "label": {
+   "en": "Mains cable, 3 bare wires (L, N, PE)",
+   "de": "Netzkabel, 3 offene Adern (L, N, PE)",
+   "fr": "Câble secteur, 3 fils nus (L, N, PE)"
+  },
+  "words": "raw cable offene enden litze anschlusskabel fils nus 3-adrig schutzleiter",
+  "hint": {
+   "en": "Cable ending in three stripped wires: brown, blue, green-yellow; earthed devices.",
+   "de": "Kabel mit drei abisolierten Adern: braun, blau, grün-gelb; geerdete Geräte."
+  },
+  "fits": [
+   "ac-screw-3",
+   "lever-terminal"
+  ]
  },
  {
   "code": "dc",
@@ -1551,6 +1650,20 @@ export const CONNECTOR_LIST: Connector[] = [
   }
  },
  {
+  "code": "lever-terminal",
+  "group": "board",
+  "label": {
+   "en": "Lever terminal (WAGO)",
+   "de": "Hebelklemme (WAGO)",
+   "fr": "Borne à levier (WAGO)"
+  },
+  "words": "wago 221 klemme",
+  "hint": {
+   "en": "Wire held by a lever; mains and low-voltage joints.",
+   "de": "Draht unter einem Hebel; Netz- und Kleinspannungsverbindungen."
+  }
+ },
+ {
   "code": "header-254",
   "group": "board",
   "label": {
@@ -1660,20 +1773,6 @@ export const CONNECTOR_LIST: Connector[] = [
   "hint": {
    "en": "Wire clamped by a screw.",
    "de": "Draht unter einer Schraube geklemmt."
-  }
- },
- {
-  "code": "lever-terminal",
-  "group": "board",
-  "label": {
-   "en": "Lever terminal (WAGO)",
-   "de": "Hebelklemme (WAGO)",
-   "fr": "Borne à levier (WAGO)"
-  },
-  "words": "wago 221 klemme",
-  "hint": {
-   "en": "Wire held by a lever; mains and low-voltage joints.",
-   "de": "Draht unter einem Hebel; Netz- und Kleinspannungsverbindungen."
   }
  },
  {
@@ -1886,6 +1985,200 @@ export const CONNECTOR_LIST: Connector[] = [
    "en": "The mains cord that plugs into an ANSLUTA or TRÅDFRI LED driver: a wall plug at one end, IKEA's driver plug at the other. Mains voltage; often sold separately from the driver.",
    "de": "Das Netzkabel, das in einen ANSLUTA- oder TRÅDFRI-LED-Treiber gesteckt wird: ein Netzstecker am einen Ende, IKEAs Treiberstecker am anderen. Netzspannung; oft getrennt vom Treiber verkauft.",
    "fr": "Le cordon secteur qui se branche dans un driver LED ANSLUTA ou TRÅDFRI : une fiche murale d’un côté, la fiche du driver IKEA de l’autre. Tension secteur ; souvent vendu à part."
+  }
+ },
+ {
+  "code": "lamp",
+  "group": null,
+  "label": {
+   "en": "Lamp bases",
+   "de": "Lampensockel",
+   "fr": "Culots de lampe"
+  },
+  "hint": {
+   "en": "The bases of bulbs and tubes in Germany, France and Belgium (IEC 60061). A lamp holder has the base as its socket, the bulb as its plug. No base stands in for another.",
+   "de": "Die Sockel von Lampen und Röhren in Deutschland, Frankreich und Belgien (IEC 60061). Eine Fassung hat den Sockel als Buchse, die Lampe als Stecker. Kein Sockel vertritt einen anderen.",
+   "fr": "Les culots des ampoules et tubes en Allemagne, en France et en Belgique (CEI 60061). Une douille a le culot comme prise, l’ampoule comme fiche. Aucun culot n’en remplace un autre."
+  }
+ },
+ {
+  "code": "e27",
+  "group": "lamp",
+  "label": {
+   "en": "E27 (Edison screw)",
+   "de": "E27 (Edisongewinde)",
+   "fr": "E27 (culot à vis)"
+  },
+  "words": "edison schraub gewinde standard bulb glühbirne ampoule",
+  "hint": {
+   "en": "The common screw base, 27 mm; ceiling and table lamps.",
+   "de": "Der übliche Schraubsockel, 27 mm; Decken- und Tischleuchten.",
+   "fr": "Le culot à vis courant, 27 mm ; plafonniers et lampes de table."
+  }
+ },
+ {
+  "code": "e14",
+  "group": "lamp",
+  "label": {
+   "en": "E14 (small Edison screw)",
+   "de": "E14 (kleines Edisongewinde)",
+   "fr": "E14 (petit culot à vis)"
+  },
+  "words": "edison kerze candle bougie mignon",
+  "hint": {
+   "en": "Small screw base, 14 mm; candle bulbs, fridges, chandeliers.",
+   "de": "Kleiner Schraubsockel, 14 mm; Kerzenlampen, Kühlschränke, Kronleuchter.",
+   "fr": "Petit culot à vis, 14 mm ; flammes, réfrigérateurs, lustres."
+  }
+ },
+ {
+  "code": "e40",
+  "group": "lamp",
+  "label": {
+   "en": "E40 (Goliath screw)",
+   "de": "E40 (Goliath)",
+   "fr": "E40 (culot Goliath)"
+  },
+  "words": "goliath street halle",
+  "hint": {
+   "en": "Large screw base, 40 mm; halls, street and workshop lights.",
+   "de": "Großer Schraubsockel, 40 mm; Hallen-, Straßen- und Werkstattleuchten.",
+   "fr": "Gros culot à vis, 40 mm ; halls, éclairage public et ateliers."
+  }
+ },
+ {
+  "code": "b22d",
+  "group": "lamp",
+  "label": {
+   "en": "B22d (bayonet)",
+   "de": "B22d (Bajonett)",
+   "fr": "B22d (baïonnette)"
+  },
+  "words": "bajonett bayonet baionnette ba22d",
+  "hint": {
+   "en": "Push and turn, two side pins, 22 mm; common in France, Belgium and the UK.",
+   "de": "Drücken und drehen, zwei seitliche Stifte, 22 mm; üblich in Frankreich, Belgien und Großbritannien.",
+   "fr": "Pousser et tourner, deux ergots, 22 mm ; courant en France, en Belgique et au Royaume-Uni."
+  }
+ },
+ {
+  "code": "b15d",
+  "group": "lamp",
+  "label": {
+   "en": "B15d (small bayonet)",
+   "de": "B15d (kleines Bajonett)",
+   "fr": "B15d (petite baïonnette)"
+  },
+  "words": "bajonett bayonet baionnette ba15d",
+  "hint": {
+   "en": "Small bayonet, 15 mm; French and Belgian small lamps, cookers, cars.",
+   "de": "Kleines Bajonett, 15 mm; kleine Leuchten in Frankreich und Belgien, Herde, Autos.",
+   "fr": "Petite baïonnette, 15 mm ; petites lampes en France et en Belgique, fours, autos."
+  }
+ },
+ {
+  "code": "gu10",
+  "group": "lamp",
+  "label": {
+   "en": "GU10",
+   "de": "GU10",
+   "fr": "GU10"
+  },
+  "words": "spot strahler twist lock 230v",
+  "hint": {
+   "en": "Two thick pins with heads, 10 mm apart, twist to lock; 230 V spots.",
+   "de": "Zwei dicke Stifte mit Köpfen, 10 mm Abstand, eindrehen; 230-V-Strahler.",
+   "fr": "Deux broches épaisses à tête, 10 mm d’écart, à tourner ; spots 230 V."
+  }
+ },
+ {
+  "code": "gu5-3",
+  "group": "lamp",
+  "label": {
+   "en": "GU5.3 (MR16)",
+   "de": "GU5.3 (MR16)",
+   "fr": "GU5.3 (MR16)"
+  },
+  "words": "mr16 spot 12v niedervolt",
+  "hint": {
+   "en": "Two thin pins 5.33 mm apart; 12 V spots on a transformer.",
+   "de": "Zwei dünne Stifte, 5,33 mm Abstand; 12-V-Strahler am Trafo.",
+   "fr": "Deux broches fines à 5,33 mm ; spots 12 V sur transformateur."
+  }
+ },
+ {
+  "code": "g9",
+  "group": "lamp",
+  "label": {
+   "en": "G9",
+   "de": "G9",
+   "fr": "G9"
+  },
+  "words": "stiftsockel capsule 230v",
+  "hint": {
+   "en": "Two wire loops 9 mm apart; 230 V capsules.",
+   "de": "Zwei Drahtschlaufen, 9 mm Abstand; 230-V-Stiftsockellampen.",
+   "fr": "Deux boucles à 9 mm ; capsules 230 V."
+  }
+ },
+ {
+  "code": "g4",
+  "group": "lamp",
+  "label": {
+   "en": "G4",
+   "de": "G4",
+   "fr": "G4"
+  },
+  "words": "stiftsockel capsule 12v",
+  "hint": {
+   "en": "Two thin pins 4 mm apart; 12 V capsules.",
+   "de": "Zwei dünne Stifte, 4 mm Abstand; 12-V-Stiftsockellampen.",
+   "fr": "Deux broches fines à 4 mm ; capsules 12 V."
+  }
+ },
+ {
+  "code": "gy6-35",
+  "group": "lamp",
+  "label": {
+   "en": "GY6.35",
+   "de": "GY6.35",
+   "fr": "GY6.35"
+  },
+  "words": "stiftsockel capsule 12v",
+  "hint": {
+   "en": "Two pins 6.35 mm apart; 12 V capsules, desk lamps.",
+   "de": "Zwei Stifte, 6,35 mm Abstand; 12-V-Stiftsockellampen, Schreibtischleuchten.",
+   "fr": "Deux broches à 6,35 mm ; capsules 12 V, lampes de bureau."
+  }
+ },
+ {
+  "code": "r7s",
+  "group": "lamp",
+  "label": {
+   "en": "R7s (linear halogen)",
+   "de": "R7s (Halogenstab)",
+   "fr": "R7s (crayon halogène)"
+  },
+  "words": "stab linear halogen floodlight 78mm 118mm",
+  "hint": {
+   "en": "A rod with a contact at each end, 78 or 118 mm; floodlights, uplighters.",
+   "de": "Ein Stab mit einem Kontakt an jedem Ende, 78 oder 118 mm; Fluter, Deckenfluter.",
+   "fr": "Un tube avec un contact à chaque bout, 78 ou 118 mm ; projecteurs, lampadaires."
+  }
+ },
+ {
+  "code": "g13",
+  "group": "lamp",
+  "label": {
+   "en": "G13 (T8 tube)",
+   "de": "G13 (T8-Röhre)",
+   "fr": "G13 (tube T8)"
+  },
+  "words": "t8 leuchtstoffröhre fluorescent néon tube led",
+  "hint": {
+   "en": "Two pins 12.7 mm apart at each end of a 26 mm tube; fluorescent and LED tubes.",
+   "de": "Zwei Stifte, 12,7 mm Abstand, an jedem Ende einer 26-mm-Röhre; Leuchtstoff- und LED-Röhren.",
+   "fr": "Deux broches à 12,7 mm à chaque bout d’un tube de 26 mm ; tubes fluorescents et LED."
   }
  }
 ];
