@@ -24,7 +24,11 @@ const area = (q: Part) => (q.t === "r" ? q.w * q.h : q.t === "c" ? (Math.PI * q.
 /** Its colour: what the face says, else by kind; small contacts are gold, as Fritzing draws pins. */
 const colourOf = (q: Part) => q.col ?? (q.f === "metal" && area(q) < 3 ? GOLD : BASE[q.f]);
 
-export function ConnectorFace({ code, height = 72, scale = true, title }: { code: string; height?: number; scale?: boolean; title?: string }) {
+export function ConnectorFace({ code, height = 72, scale = true, title, numbers = false }: {
+  code: string; height?: number; scale?: boolean; title?: string;
+  /** write the pins' numbers or names on it (the details view) */
+  numbers?: boolean;
+}) {
   const face = FACES[code];
   // the code in the id too: drawings rendered apart (SSR, a sheet) must not share gradients
   const uid = `cf-${code}-${React.useId().replace(/[^a-zA-Z0-9]/g, "")}`;
@@ -57,6 +61,18 @@ export function ConnectorFace({ code, height = 72, scale = true, title }: { code
         ))}
       </defs>
       {face.parts.map(shape)}
+      {numbers && face.pins && (() => {
+        // a size that fits between neighbouring contacts, read on a light outline
+        const gap = Math.min(...face.pins.flatMap(([ax, ay], i) => face.pins!.slice(i + 1).map(([bx, by]) => Math.hypot(ax - bx, ay - by))));
+        const fs = Math.max(Math.min(w, h) / 40, Math.min(Number.isFinite(gap) ? gap * 0.8 : 3, Math.max(w, h) / 9));
+        return (
+          <g className="mk-face__pins" fontSize={fs} textAnchor="middle" dominantBaseline="central">
+            {face.pins.map(([px, py, label]) => (
+              <text key={`${px},${py},${label}`} x={px} y={py} strokeWidth={fs * 0.22}>{label}</text>
+            ))}
+          </g>
+        );
+      })()}
       {scale && (
         <g className="mk-face__scale">
           <line x1={x + (w - bar) / 2} x2={x + (w + bar) / 2} y1={y + h + extra * 0.45} y2={y + h + extra * 0.45} strokeWidth={stroke * 1.4} />

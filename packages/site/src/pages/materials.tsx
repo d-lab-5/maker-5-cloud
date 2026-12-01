@@ -50,6 +50,7 @@ const MaterialsPage: React.FC<PageProps> = () => {
   const [conn, setConn] = React.useState(params().get("conn") ?? "");
   const [onlyProposed, setOnlyProposed] = React.useState(false);
   const [open, setOpen] = React.useState(params().get("a") ?? "");
+  const [copied, setCopied] = React.useState("");   // a variant just made: its form opens
   const [adding, setAdding] = React.useState(false);
   const [labels, setLabels] = React.useState<{ items: LabelItem[]; layout: Layout } | null>(null);
   const [blank, setBlank] = React.useState(24);
@@ -153,7 +154,7 @@ const MaterialsPage: React.FC<PageProps> = () => {
             {adding && <ArticleForm tenantId={w} onDone={(a) => { setAdding(false); if (a) { load(); setOpen(a.id); } }} />}
             <table className="mk-table mk-stock">
               <thead><tr>
-                <th>{t("mt.article")}</th><th>{t("mt.category")}</th>
+                <th>{t("mt.article")}</th><th>{t("mt.brand")}</th><th>{t("mt.category")}</th>
                 <th className="mk-num">{t("mt.onhand")}</th><th className="mk-num">{t("mt.reserved")}</th><th className="mk-num">{t("mt.free")}</th>
               </tr></thead>
               <tbody>
@@ -161,9 +162,10 @@ const MaterialsPage: React.FC<PageProps> = () => {
                   <tr className={`${a.id === open ? "mk-row--on" : ""}${a.low ? " mk-row--low" : ""}`}
                     onClick={() => setOpen(a.id === open ? "" : a.id)} tabIndex={0}
                     onKeyDown={(e) => { if (e.key === "Enter") setOpen(a.id === open ? "" : a.id); }}>
-                    <td><strong>{a.name}</strong>{a.manufacturer || a.mpn ? <span className="mk-muted"> · {[a.manufacturer, a.mpn].filter(Boolean).join(" ")}</span> : null}
+                    <td><strong>{a.name}</strong>{a.mpn ? <span className="mk-muted"> · {a.mpn}</span> : null}
                       {a.tracking === "serial" && <span className="mk-pill">{t("mt.serial")}</span>}
                       {a.proposed && <span className="mk-pill mk-pill--warn">{t("mt.proposed")}</span>}</td>
+                    <td>{m.brandOf(a)}</td>
                     <td>{categoryName(a.category, lang, !cat.includes("/"))}</td>
                     <td className="mk-num">{a.onHand} {a.unit !== "pcs" ? a.unit : ""}</td>
                     <td className="mk-num">{a.reserved}</td>
@@ -171,20 +173,22 @@ const MaterialsPage: React.FC<PageProps> = () => {
                   </tr>
                   {a.id === open && (
                     // the details open right under the article clicked
-                    <tr className="mk-row--detail"><td colSpan={5}>
-                      <ArticlePanel key={open} tenantId={w} id={open} admin={admin} onChanged={load}
+                    <tr className="mk-row--detail"><td colSpan={6}>
+                      <ArticlePanel key={open} tenantId={w} id={open} admin={admin} onChanged={load} fresh={open === copied}
+                        onDuplicated={(id) => { setCopied(id); load(); setOpen(id); }}
                         onDeleted={() => { setOpen(""); load(); }} onClose={() => setOpen("")}
                         onLabels={(items, layout) => setLabels({ items, layout })} />
                     </td></tr>
                   )}
                 </React.Fragment>))}
-                {shown?.length === 0 && <tr><td colSpan={5} className="mk-muted">{q || cat ? t("mt.nomatch") : t("mt.none")}</td></tr>}
-                {!list && !error && <tr><td colSpan={5} className="mk-muted">…</td></tr>}
+                {shown?.length === 0 && <tr><td colSpan={6} className="mk-muted">{q || cat ? t("mt.nomatch") : t("mt.none")}</td></tr>}
+                {!list && !error && <tr><td colSpan={6} className="mk-muted">…</td></tr>}
               </tbody>
             </table>
           </div>
           {/* an article opened from a link or a scan that the filter hides: below the list */}
-          {open && !shown?.some((a) => a.id === open) && <ArticlePanel key={open} tenantId={w} id={open} admin={admin} onChanged={load}
+          {open && !shown?.some((a) => a.id === open) && <ArticlePanel key={open} tenantId={w} id={open} admin={admin} onChanged={load} fresh={open === copied}
+                        onDuplicated={(id) => { setCopied(id); load(); setOpen(id); }}
             onDeleted={() => { setOpen(""); load(); }} onClose={() => setOpen("")}
             onLabels={(items, layout) => setLabels({ items, layout })} />}
           {admin && (
@@ -374,11 +378,27 @@ function BatchBoxes({ tenantId, boxes, run, onMade, onCancel }: {
   );
 }
 
+/** The brand names already used, makers' and distributors', to pick from; a new one is typed freely. */
+function useBrands(tenantId: string) {
+  const [names, setNames] = React.useState<string[]>([]);
+  React.useEffect(() => {
+    let live = true;
+    m.articles(tenantId).then((list) => {
+      const all = list.flatMap((a) => [a.manufacturer, a.distributor]).map((x) => x?.trim()).filter((x): x is string => Boolean(x));
+      if (live) setNames([...new Set(all)].sort((x, y) => x.localeCompare(y)));
+    }, () => undefined);
+    return () => { live = false; };
+  }, [tenantId]);
+  return names;
+}
+
 function ArticleForm({ tenantId, article, onDone }: { tenantId: string; article?: Article; onDone: (a: Article | null) => void }) {
   const { t, lang } = useT();
   const [f, setF] = React.useState<Partial<Article>>(article ? { ...article, category: categoryOf(article.category) }
     : { category: "components", tracking: "bulk", unit: "pcs" });
   const fTop = (f.category ?? "other").split("/")[0];
+  const listId = React.useId();
+  const brands = useBrands(tenantId);
   const [error, setError] = React.useState<string | null>(null);
   const set = (k: keyof Article) => (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>) =>
     setF({ ...f, [k]: e.target.value });
@@ -409,7 +429,11 @@ function ArticleForm({ tenantId, article, onDone }: { tenantId: string; article?
           {m.UNITS_OF.map((u) => <option key={u} value={u}>{t(`unit.${u}`)}</option>)}
         </select>
       )}
-      <input className="mk-input" placeholder={t("mt.f.manufacturer")} value={f.manufacturer ?? ""} onChange={set("manufacturer")} />
+      <input className="mk-input" placeholder={t("mt.f.manufacturer")} value={f.manufacturer ?? ""} onChange={set("manufacturer")}
+        list={listId} aria-label={t("mt.f.manufacturer")} maxLength={80} />
+      <input className="mk-input" placeholder={t("mt.f.distributor")} value={f.distributor ?? ""} onChange={set("distributor")}
+        list={listId} aria-label={t("mt.f.distributor")} maxLength={80} />
+      <datalist id={listId}>{brands.map((b) => <option key={b} value={b} />)}</datalist>
       <input className="mk-input" placeholder={t("mt.f.mpn")} value={f.mpn ?? ""} onChange={set("mpn")} />
       <input className="mk-input" placeholder={t("mt.f.location")} value={f.location ?? ""} onChange={set("location")} />
       <input className="mk-input mk-input--num" type="number" min={0} placeholder={t("mt.f.min")} value={f.minStock ?? ""} onChange={set("minStock")} aria-label={t("mt.f.min")} />
@@ -424,13 +448,17 @@ function ArticleForm({ tenantId, article, onDone }: { tenantId: string; article?
   );
 }
 
-function ArticlePanel({ tenantId, id, admin, onChanged, onDeleted, onClose, onLabels }: {
+function ArticlePanel({ tenantId, id, admin, onChanged, onDeleted, onClose, onLabels, onDuplicated, fresh = false }: {
   tenantId: string; id: string; admin: boolean; onChanged: () => void; onDeleted: () => void; onClose: () => void;
   onLabels: (items: LabelItem[], layout: Layout) => void;
+  /** A variant was made from this article: open it. */
+  onDuplicated?: (id: string) => void;
+  /** Just made as a variant: its form opens, with what to change. */
+  fresh?: boolean;
 }) {
   const { t, lang } = useT();
   const [d, setD] = React.useState<Awaited<ReturnType<typeof m.article>> | null>(null);
-  const [editing, setEditing] = React.useState(false);
+  const [editing, setEditing] = React.useState(fresh);
   const [qty, setQty] = React.useState(1);
   const [serials, setSerials] = React.useState("");
   const [count, setCount] = React.useState<string>("");
@@ -448,11 +476,14 @@ function ArticlePanel({ tenantId, id, admin, onChanged, onDeleted, onClose, onLa
   const a = d.article;
 
   /** Labels for the units (or the article), minting and binding a code where one is missing. */
+  // a lone unit needs no ticking: it is the one to label
+  const active = d.units.filter((u) => u.state !== "retired");
+  const chosen = pick.size ? pick : active.length === 1 ? new Set([active[0].id]) : pick;
   const labelsFor = async (layout: Layout) => {
     setError(null);
     try {
       const targets: LabelTarget[] = a.tracking === "serial"
-        ? d.units.filter((u) => u.state !== "retired" && pick.has(u.id)).map((u) => ({ kind: "unit" as const, id: u.id, title: a.name, sub: u.serial }))
+        ? active.filter((u) => chosen.has(u.id)).map((u) => ({ kind: "unit" as const, id: u.id, title: a.name, sub: u.serial }))
         : [{ kind: "article" as const, id: a.id, title: a.name, sub: [a.manufacturer, a.mpn].filter(Boolean).join(" ") }];
       onLabels(await labelItems(tenantId, targets), layout);
       load();
@@ -463,7 +494,10 @@ function ArticlePanel({ tenantId, id, admin, onChanged, onDeleted, onClose, onLa
     <div className="mk-panel">
       <h2 className="mk-panel__title">{a.name}{" "}
         {admin && <button type="button" className="mk-linkbutton" onClick={() => setEditing(!editing)}>{t("mt.edit")}</button>}{" "}
+        {admin && onDuplicated && !a.proposed && <button type="button" className="mk-linkbutton" title={t("mt.dup.title")}
+          onClick={() => void run(async () => { const x = await m.duplicateArticle(tenantId, a.id); onDuplicated(x.id); }, t("mt.dup.done"))}>{t("mt.dup")}</button>}{" "}
         <button type="button" className="mk-linkbutton mk-panel__close" onClick={onClose} aria-label={t("nav.close")}>✕ {t("nav.close")}</button></h2>
+      {editing && fresh && <p className="mk-panel__hint">{t("mt.dup.hint")}</p>}
       {editing && <ArticleForm tenantId={tenantId} article={a} onDone={(x) => { setEditing(false); if (x) { load(); onChanged(); } }} />}
       {editing && !a.proposed && (
         <p className="mk-panel__hint">
@@ -491,17 +525,17 @@ function ArticlePanel({ tenantId, id, admin, onChanged, onDeleted, onClose, onLa
         {a.minStock !== undefined && <div className="mk-stat"><dt>{a.minStock}</dt><dd>{t("mt.f.min")}</dd></div>}
       </dl>
       <p className="mk-panel__hint">
-        {[categoryName(a.category, lang, true), a.manufacturer, a.mpn, a.location && `${t("mt.f.location")}: ${a.location}`].filter(Boolean).join(" · ")}
+        {[categoryName(a.category, lang, true), a.manufacturer, a.distributor && `${t("mt.f.distributor")}: ${a.distributor}`, a.mpn, a.location && `${t("mt.f.location")}: ${a.location}`].filter(Boolean).join(" · ")}
         {a.datasheet && <> · <a href={a.datasheet} target="_blank" rel="noreferrer">{t("mt.f.datasheet")}</a></>}
         {(a.supplierRefs ?? []).map((r) => { const l = m.shopLink(r); return <React.Fragment key={r}> · {l.href
           ? <a href={l.href} target="_blank" rel="noreferrer">{l.label}</a> : l.label}</React.Fragment>; })}
       </p>
       {a.note && <p className="mk-panel__hint">{a.note}</p>}
-      {(a.files ?? []).length > 0 && (
+      {(a.files ?? []).some((f) => f.kind !== "datasheet") && (
         <div className="mk-docs">
           <h3 className="mk-docs__title">{t("mt.docs")}</h3>
           <ul className="mk-docs__list">
-            {(a.files ?? []).map((f) => (
+            {(a.files ?? []).filter((f) => f.kind !== "datasheet").map((f) => (
               <li key={f.id}>
                 <button type="button" className="mk-linkbutton" onClick={() => void m.articleFileUrl(tenantId, a.id, f.id)
                   .then((x) => window.location.assign(x.url), (e) => setError(message(e)))}>{f.name}</button>
@@ -561,10 +595,10 @@ function ArticlePanel({ tenantId, id, admin, onChanged, onDeleted, onClose, onLa
           {a.tracking === "serial" ? (
             // the same code twice if wanted: on the device, and on its package
             <>
-              <span className="mk-muted">{t("mt.lb.picked", { n: pick.size })}</span>
-              <button type="button" className="mk-button mk-button--ghost" disabled={!pick.size} onClick={() => void labelsFor("smallbox")}>{t("mt.lb.small")}</button>
-              <button type="button" className="mk-button mk-button--ghost" disabled={!pick.size} onClick={() => void labelsFor("article")}>{t("mt.lb.large")}</button>
-              <button type="button" className="mk-button mk-button--ghost" disabled={!pick.size} onClick={() => void labelsFor("box")}>{t("mt.lb.package")}</button>
+              <span className="mk-muted">{chosen.size ? t("mt.lb.picked", { n: chosen.size }) : t(active.length ? "mt.lb.tick" : "mt.lb.none")}</span>
+              <button type="button" className="mk-button mk-button--ghost" disabled={!chosen.size} onClick={() => void labelsFor("smallbox")}>{t("mt.lb.small")}</button>
+              <button type="button" className="mk-button mk-button--ghost" disabled={!chosen.size} onClick={() => void labelsFor("article")}>{t("mt.lb.large")}</button>
+              <button type="button" className="mk-button mk-button--ghost" disabled={!chosen.size} onClick={() => void labelsFor("box")}>{t("mt.lb.package")}</button>
             </>
           ) : (
             <button type="button" className="mk-button mk-button--ghost" onClick={() => void labelsFor("article")}>{t("mt.labels")}</button>
@@ -611,7 +645,8 @@ function ArticlePanel({ tenantId, id, admin, onChanged, onDeleted, onClose, onLa
         </>
       )}
       <ArticleConnectors tenantId={tenantId} articleId={a.id} connectors={a.connectors} admin={admin} />
-      <Datasheet tenantId={tenantId} articleId={a.id} name={a.name} admin={admin} sheet={d.sheet ?? null} proposed={d.sheetProposed ?? null} onChanged={load} />
+      <Datasheet tenantId={tenantId} articleId={a.id} name={a.name} admin={admin} sheet={d.sheet ?? null} proposed={d.sheetProposed ?? null}
+        md={a.sheetMd} files={a.files} category={a.category} connectors={a.connectors} onChanged={() => { load(); onChanged(); }} />
       <Pictures tenantId={tenantId} ownerId={a.id} pictures={d.pictures ?? []} onChanged={load} />
       <History movements={d.movements} />
     </div>

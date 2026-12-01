@@ -21,12 +21,13 @@ import { claimsOf, tenantsOf } from "../shared/claims";
 import { MfaRequired, emailOf, requireMfa } from "../shared/mfa";
 import { canRead, isAdminOf, readableSpaces } from "../shared/spaces";
 import * as st from "../materials-shared/store";
+import { templateFor } from "@dlab5/inventory/templates";
 import type { Step } from "../materials-shared/stock";
 import { clientKindOf } from "../shared/clientName";
 
 type Args = { op?: string; args?: string | Record<string, unknown> };
 
-const ADMIN_OPS = new Set(["saveArticle", "acceptArticle", "dropProposed", "deleteArticle", "deleteUnit", "receive", "adjust", "retire", "mintCodes", "makeBoxes", "unbindCode", "deleteBox", "intakeCheckIn", "orderCheckIn", "saveDatasheet", "acceptDatasheet", "dropDatasheet", "articleConnectors"]);
+const ADMIN_OPS = new Set(["saveArticle", "acceptArticle", "dropProposed", "deleteArticle", "deleteUnit", "receive", "adjust", "retire", "mintCodes", "makeBoxes", "unbindCode", "deleteBox", "intakeCheckIn", "orderCheckIn", "saveDatasheet", "acceptDatasheet", "dropDatasheet", "articleConnectors", "saveSheetMd", "duplicateArticle"]);
 
 /**
  * What claude.ai may do through the MCP server (ADR-0025 in maker-5-shared):
@@ -35,7 +36,7 @@ const ADMIN_OPS = new Set(["saveArticle", "acceptArticle", "dropProposed", "dele
  * maker5-claude token asking for it is refused here, whatever the tools do.
  */
 export const CHAT_OPS = new Set(["workspaces", "articles", "article", "unit", "resolve", "boxes", "box", "orders",
-  "checkOrder", "ordersAdd", "propose", "articleRef", "proposeDatasheet",
+  "checkOrder", "ordersAdd", "propose", "articleRef", "proposeDatasheet", "sheetTemplate",
   // "What is this?" (ADR-0028): claude.ai looks at the intake and says what a thing is; a person checks it in
   "intake", "intakeGet", "intakeDescribe",
   // connectors (ADR-0029): still an admin's, with two-step sign-in (ADMIN_OPS), from the site or a chat
@@ -115,6 +116,16 @@ export const handler = async (event: AppSyncResolverEvent<Args>) => {
       case "orderDrop": return await st.orderDrop(actor, t, String(a.id));
       // a part's documents (ADR-0024): anyone in the organisation
       case "articleFileUrl": return await st.articleFileUrl(actor, t, String(a.articleId), String(a.fileId));
+      // a document uploaded on the site (a datasheet PDF): the same store as the edge's mail documents
+      case "articleDocUpload": return await st.docUpload(actor, t, a);
+      case "articleDocAttach": return await st.docAttach(actor, t, { ...a, articleIds: [String(a.articleId)], orderLineIds: [] });
+      case "saveSheetMd": return await st.saveSheetMd(actor, t, String(a.articleId ?? ""), a.md);
+      case "duplicateArticle": return await st.duplicateArticle(actor, t, String(a.id ?? ""));
+      // a datasheet's form (ADR-0031): for a category, or for an article's category
+      case "sheetTemplate": {
+        const category = a.articleId ? (await st.article(actor, t, String(a.articleId))).article.category : String(a.category ?? "other");
+        return { category, fields: templateFor(category) };
+      }
       case "pictureUpload": return await st.pictureUpload(actor, t, String(a.ownerId), a);
       case "pictureDone": return await st.pictureDone(actor, t, String(a.ownerId), String(a.pictureId), String(a.type));
       case "pictureRemove": return await st.pictureRemove(actor, t, String(a.ownerId), String(a.pictureId));

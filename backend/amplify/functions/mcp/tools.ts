@@ -277,7 +277,7 @@ export const TOOLS: Tool[] = [
       "The organisation's articles: id, name, category, maker, part number, shop numbers, on hand, reserved, free. " +
       "Search by words (all must match; a connector's name or alias counts, as \"usb-c\" or \"hohlstecker\"), " +
       "a category code from catalogue (a top one holds its subs), or a connector code (connectors: plug or socket; " +
-      "a group as usb, video, audio, ac, dc, pc, net, board holds its connectors).",
+      "a group as usb, video, audio, ac, dc, pc, net, board, card, ikea holds its connectors).",
     inputSchema: obj({
       ...organisationArg,
       query: { type: "string", maxLength: 100 },
@@ -293,7 +293,8 @@ export const TOOLS: Tool[] = [
       return {
         count: rows.length,
         articles: rows.slice(0, 200).map((a) => ({
-          id: a.id, name: a.name, category: a.category, tracking: a.tracking, manufacturer: a.manufacturer, mpn: a.mpn,
+          id: a.id, name: a.name, category: a.category, tracking: a.tracking, manufacturer: a.manufacturer,
+          ...(a.distributor ? { distributor: a.distributor } : {}), brand: a.manufacturer || a.distributor || undefined, mpn: a.mpn,
           supplierRefs: a.supplierRefs, onHand: a.onHand, reserved: a.reserved, free: a.free, proposed: Boolean(a.proposed),
           ...(a.connectors ? { connectors: a.connectors } : {}),
         })),
@@ -305,7 +306,9 @@ export const TOOLS: Tool[] = [
     name: "article",
     title: "Article",
     description: "One article: its units (serial, state, where they are), codes, what happened to it, who took it, and " +
-      "its datasheet (sheet.ttl, Turtle; sheet.view, the same as a table), or one waiting to be accepted (sheetProposed).",
+      "its datasheet (sheet.ttl, Turtle; sheet.view, the same as a table), or one waiting to be accepted (sheetProposed), " +
+      "the datasheet as text for people (article.sheetMd.md, Markdown) and its PDFs (article.files of kind datasheet). " +
+      "Its brand is article.manufacturer, else article.distributor (a distributor's own brand).",
     inputSchema: obj({ ...organisationArg, id: { type: "string", description: "The article's id, a-…" } }, ["id"]),
     annotations: READ,
     run: async (args, port) => {
@@ -557,9 +560,10 @@ export const TOOLS: Tool[] = [
     title: "Connectors",
     description:
       "The connectors the stock knows (ADR-0029), by group: usb, video, audio, ac (mains), dc, pc (inside a PC), net " +
-      "(network and radio), board. Each with its code, its name, the words people use and how to tell it from its " +
-      "look-alikes. Search by words in any language (\"hohlstecker 2.5\", \"kaltgeräte\"). Use the codes with " +
-      "set_connectors, and stock's connector filter.",
+      "(network and radio), board, card (memory cards, SIM, smart card), ikea (IKEA lighting: the 24 V LED plug, the driver power cord). Each with its code, its name, the words " +
+      "people use and how to tell it from its look-alikes, and fits: the other sockets its plug also goes into (a " +
+      "hybrid E/F mains plug into German and French sockets). Search by words in any language (\"hohlstecker 2.5\", " +
+      "\"kaltgeräte\", \"t-flash\"). Use the codes with set_connectors, and stock's connector filter.",
     inputSchema: obj({ query: { type: "string", maxLength: 100 }, group: { type: "string", maxLength: 20 } }),
     annotations: READ,
     run: async (args) => {
@@ -571,7 +575,7 @@ export const TOOLS: Tool[] = [
           const hay = [c.code, ...Object.values(c.label), c.words ?? "", c.hint?.en ?? ""].join(" ").toLowerCase();
           return words.every((w) => hay.includes(w));
         })
-        .map((c) => ({ code: c.code, group: c.group, name: c.label.en, de: c.label.de, tell: c.hint?.en }));
+        .map((c) => ({ code: c.code, group: c.group, name: c.label.en, de: c.label.de, tell: c.hint?.en, ...(c.fits ? { fits: c.fits } : {}) }));
     },
   },
   {
@@ -612,6 +616,26 @@ export const TOOLS: Tool[] = [
     },
   },
   {
+    name: "datasheet_template",
+    title: "Datasheet template",
+    description: "What an article's datasheet asks for (ADR-0031): the fields of its category's form, in order, each with " +
+      "its characteristic's IRI (for schema:propertyID), its labels, kind (number, range, text, choice, yesno), UN/CEFACT " +
+      "unitCode or unitText, choices, and the Brick property it matches. Give an article (its category is used) or a " +
+      "category (top/sub, e.g. power/batteries). Read it before propose_datasheet and show the person the same fields.",
+    inputSchema: obj({
+      ...organisationArg,
+      articleId: { type: "string", description: "The article, a-…" },
+      category: { type: "string", maxLength: 60, description: "A category, top or top/sub, when there is no article." },
+    }, []),
+    annotations: READ,
+    run: async (args, port) => {
+      const articleId = args.articleId === undefined ? "" : String(args.articleId);
+      if (articleId && !ARTICLE.test(articleId)) throw new ToolRefused("An article is named by its id, a-….");
+      const t = await organisationOf(args, port);
+      return await readOp(port, "sheetTemplate", articleId ? { tenantId: t, articleId } : { tenantId: t, category: text(args.category, 60) ?? "other" });
+    },
+  },
+  {
     name: "propose_datasheet",
     title: "Propose an article's datasheet",
     description:
@@ -619,9 +643,11 @@ export const TOOLS: Tool[] = [
       "waits until an admin accepts it on Materials, and replaces nothing before. Take every value from the maker's " +
       "datasheet or the shop's page, never invent one. One subject of type m5:Datasheet (a blank node is fine: it becomes " +
       "the article's). Values: schema:additionalProperty [ a schema:PropertyValue ; schema:name \"Output voltage\" ; " +
-      "schema:value 20 ; schema:unitCode \"VLT\" ] (or schema:minValue/maxValue). Units, UN/CEFACT: VLT V, 2Z mV, AMP A, " +
+      "schema:value 20 ; schema:unitCode \"VLT\" ; schema:propertyID <https://maker-5.cloud/ontology#Char-output-voltage> ] " +
+      "(or schema:minValue/maxValue). Fill the fields of datasheet_template first: each such value carries its field's IRI " +
+      "as schema:propertyID and its unitCode; other values may follow without one. Units, UN/CEFACT: VLT V, 2Z mV, AMP A, " +
       "4K mA, WTT W, KWT kW, MMT mm, CMT cm, MTR m, GRM g, KGM kg, HTZ Hz, KHZ kHz, MHZ MHz, A86 GHz, OHM Ω, CEL °C, " +
-      "E09 mAh, AMH Ah, 4L MB, E34 GB, C62 (a count). Also m5:interface \"USB-C\", m5:hasPin [ a m5:PinSpec ; " +
+      "E09 mAh, AMH Ah, 4L MB, E34 GB, C62 (a count), LUM lm, KEL K, M46 rpm, NU N·m, P1 %, MMK mm², INH in, DD °, SEC s. Also m5:interface \"USB-C\", m5:hasPin [ a m5:PinSpec ; " +
       "schema:name \"VCC\" ; m5:pinNumber 1 ; m5:pinRole m5:PinPower ] (PinPower, PinGround, PinSignal, PinAudio, " +
       "PinVideo, PinData), schema:url <the maker's PDF>, schema:description. Prefixes: m5: <https://maker-5.cloud/ontology#>, " +
       "schema: <https://schema.org/>.",

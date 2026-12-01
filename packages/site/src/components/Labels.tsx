@@ -31,6 +31,8 @@ import { clearQueue, dequeue, dequeueMany, enqueue, setUsedTop, usedTop, useQueu
  * The QR holds HTTPS://<this site's host>/T/<code>: version 2 at L for tiny,
  * which is 25 modules in 10 mm (0.4 mm each, fine for a 600 dpi laser).
  * Print at 100 % ("actual size"), never "fit to page".
+ * Every QR but the tiny one keeps the standard quiet zone of 4 white modules:
+ * phone camera apps refuse a code whose margin is narrower, or has text in it.
  */
 
 export interface LabelItem { code: string; title?: string; sub?: string; family?: Family }
@@ -50,7 +52,7 @@ function Label({ x, kind, className = "", style }: { x: LabelItem; kind: Layout;
   return (
     <div className={`mk-label ${className}`} style={style}>
       <div className="mk-label__qr" style={{ width: `${s.qr}mm`, height: `${s.qr}mm` }}>
-        <Qr text={labelUrl(x.code)} size="100%" ecc={s.ecc} quiet={kind === "tiny" ? 1 : 2} label={x.code} />
+        <Qr text={labelUrl(x.code)} size="100%" ecc={s.ecc} quiet={kind === "tiny" ? 1 : 4} label={x.code} />
       </div>
       <div className="mk-label__text">
         <span className="mk-label__code"><b className="mk-label__mark">{markOf(x.family)}</b> {x.code}</span>

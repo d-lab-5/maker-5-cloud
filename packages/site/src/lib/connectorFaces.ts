@@ -16,7 +16,8 @@ export type Part =
   | { t: "r"; x: number; y: number; w: number; h: number; r?: number; f: Fill; col?: string }
   | { t: "c"; x: number; y: number; d: number; f: Fill; col?: string }
   | { t: "p"; pts: [number, number][]; f: Fill; col?: string };
-export interface Face { parts: Part[]; size: string; view?: "side" }
+/** pins: where a contact's number or name is written on the large drawing (details), in mm. */
+export interface Face { parts: Part[]; size: string; view?: "side"; pins?: Array<[number, number, string]> }
 
 // ---- building blocks (centre origin, y down) --------------------------------
 const r = (w: number, h: number, f: Fill, o: { x?: number; y?: number; r?: number; col?: string } = {}): Part =>
@@ -79,7 +80,40 @@ function housing(w: number, h: number, n: number, pitch: number, col: string, ro
     row(n, pitch, (j - (rows - 1) / 2) * pitch, pin * 1.6, pin * 1.6, "hole")).flat(),
     ...Array.from({ length: rows }, (_, j) => row(n, pitch, (j - (rows - 1) / 2) * pitch, pin, pin, "metal")).flat()];
 }
+/** The ISO 7816 contact pad of a smart card or a SIM: C1–C4 down the left, C5–C8 down the right. */
+const GOLDPAD = "#d4a84b";
+function pad(x0: number, y0: number, w: number, h: number, pitch: number, colGap: number, labelOut = 0): { parts: Part[]; pins: Array<[number, number, string]> } {
+  const parts: Part[] = [r(w, h, "metal", { x: x0, y: y0, col: GOLDPAD, r: 1 })];
+  const pins: Array<[number, number, string]> = [];
+  for (let k = 0; k < 8; k++) {
+    const x = x0 + (k < 4 ? -colGap / 2 : colGap / 2), y = y0 + ((k % 4) - 1.5) * pitch;
+    parts.push(r(colGap * 0.62, pitch * 0.72, "metal", { x, y, col: "#e3c06a", r: 0.25 }));
+    // on a large card the names go beside the pad, where there is room
+    pins.push([labelOut ? x0 + (k < 4 ? -labelOut : labelOut) : x, y, `C${k + 1}`]);
+  }
+  return { parts, pins };
+}
+const smart = pad(-26.9, -2.7, 11.4, 12.6, 2.54, 7.62, 9);
+const mini = pad(0.6, 0, 11.4, 10.6, 2.54, 7.62);
+const micro = pad(0, 0, 11, 10.4, 2.54, 7.62);
+const nano = pad(0, 0, 10.6, 8.2, 2, 7.2);
+const sdPin = (k: number): [number, number, string] => [(3.5 - (k - 1)) * 2.5 - 1.2, -13.3, String(k)];
+const mainsPins = (earth: Array<[number, number]>): Array<[number, number, string]> =>
+  [[-9.5, 0, "L/N"], [9.5, 0, "N/L"], ...earth.map(([x, y]) => [x, y, "PE"] as [number, number, string])];
+
 const YELLOW = "#e6b800", RED = "#c62828", BLACK = "#222", WHITE = "#f2f2ee", BLUE = "#1e5bb8", GREEN = "#2e7d32", ORANGE = "#ef6c00";
+
+/** A round cell end-on: its sleeve, the shoulder and the + cap; length in mm for the size line. */
+const cell = (d: number, cap: number, len: string, col: string): Face => ({
+  size: `Ø ${d} mm, ${len} mm long`, pins: [[0, 0, "+"]],
+  parts: [c(d, "body", 0, 0, col), c(d - 1.2, "metal"), c(d - 2.4, "body", 0, 0, col), c(cap, "metal")],
+});
+/** A coin or button cell from its + side, the whole face metal. */
+const coin = (d: number, thick: string): Face => ({
+  size: `Ø ${d} mm, ${thick} mm thick`, pins: [[0, 0, "+"]], parts: [c(d, "metal"), c(d - 1.5, "metal")],
+});
+const hexagon = (across: number, x: number, y: number): [number, number][] =>
+  Array.from({ length: 6 }, (_, k) => [x + (across / 2) * Math.cos((Math.PI / 3) * k), y + (across / 2) * Math.sin((Math.PI / 3) * k)] as [number, number]);
 
 export const FACES: Record<string, Face> = {
   // ---- USB ----
@@ -117,7 +151,12 @@ export const FACES: Record<string, Face> = {
   banana: { size: "Ø 4 mm", view: "side", parts: [r(14, 9, "body", { x: -12, col: RED, r: 1.5 }), r(3, 4, "metal", { x: -3.5 }), p([[-2, -2], [3, -2.4], [8, -2], [13, -2], [14.5, 0], [13, 2], [8, 2], [3, 2.4], [-2, 2]], "metal")] },
   "speaker-clip": { size: "16 × 10 mm", parts: [r(16, 10, "body", { col: "#6d6d6d", r: 0.6 }), r(5.5, 7, "ins", { x: -4, col: RED, r: 0.6 }), r(5.5, 7, "ins", { x: 4, col: BLACK, r: 0.6 }), c(1.6, "hole", -4, 1.5), c(1.6, "hole", 4, 1.5)] },
   // ---- mains ----
-  schuko: { size: "Ø 37 mm, pins 19 mm apart", parts: [c(37, "body", 0, 0, BLACK), r(9, 2.4, "metal", { y: -17.2 }), r(9, 2.4, "metal", { y: 17.2 }), c(4.8, "metal", -9.5), c(4.8, "metal", 9.5)] },
+  schuko: { size: "Ø 37 mm, pins 19 mm apart", pins: mainsPins([[0, -17.2], [0, 17.2]]), parts: [c(37, "body", 0, 0, BLACK), r(9, 2.4, "metal", { y: -17.2 }), r(9, 2.4, "metal", { y: 17.2 }), c(4.8, "metal", -9.5), c(4.8, "metal", 9.5)] },
+  // the French plug: a hole for the socket's earth pin, no clips
+  "french-e": { size: "Ø 36 mm, pins 19 mm apart", pins: mainsPins([[0, -10]]), parts: [c(36, "body", 0, 0, WHITE), c(4.8, "metal", -9.5), c(4.8, "metal", 9.5), c(5.6, "hole", 0, -10)] },
+  // hybrid: both the clips and the hole
+  "cee-7-7": { size: "Ø 37 mm, pins 19 mm apart", pins: mainsPins([[0, -17.2], [0, 17.2], [0, -10]]), parts: [c(37, "body", 0, 0, BLACK), r(9, 2.4, "metal", { y: -17.2 }), r(9, 2.4, "metal", { y: 17.2 }), c(4.8, "metal", -9.5), c(4.8, "metal", 9.5), c(5.6, "hole", 0, -10)] },
+  "cee-7-17": { size: "Ø 35 mm, pins 19 mm apart", pins: mainsPins([]), parts: [c(35.3, "body", 0, 0, BLACK), c(4.8, "metal", -9.5), c(4.8, "metal", 9.5), c(5.6, "hole", 0, -10)] },
   euro: { size: "35 × 13.7 mm", parts: [p([[-17.5, 0], [-12, -6.85], [12, -6.85], [17.5, 0], [12, 6.85], [-12, 6.85]], "body", BLACK), c(4, "metal", -9.5), c(4, "metal", 9.5)] },
   "uk-bs1363": { size: "50 × 43 mm", parts: [r(50, 43, "body", { col: WHITE, r: 3 }), r(4, 8, "metal", { y: -11.5 }), r(6.35, 4, "metal", { x: -11.1, y: 10.7 }), r(6.35, 4, "metal", { x: 11.1, y: 10.7 })] },
   "us-nema-1-15": { size: "30 × 20 mm", parts: [r(30, 20, "body", { col: WHITE, r: 2 }), r(1.5, 6.35, "metal", { x: -6.35 }), r(1.5, 7.9, "metal", { x: 6.35 })] },
@@ -181,8 +220,42 @@ export const FACES: Record<string, Face> = {
   "screw-terminal": { size: "5.08 mm pitch (2)", parts: [r(10.2, 8.5, "body", { col: GREEN, r: 0.3 }), c(3.6, "metal", -2.54, -1.4), c(3.6, "metal", 2.54, -1.4), r(3, 0.6, "hole", { x: -2.54, y: -1.4 }), r(3, 0.6, "hole", { x: 2.54, y: -1.4 }), r(2.6, 2, "hole", { x: -2.54, y: 2.6 }), r(2.6, 2, "hole", { x: 2.54, y: 2.6 })] },
   "lever-terminal": { size: "18 × 8 mm (3)", parts: [r(18.5, 8, "body", { col: "#d9dde0", r: 0.5 }), ...row(3, 5.5, -1, 4.6, 4.2, "ins").map((x) => ({ ...x, col: ORANGE }) as Part), ...row(3, 5.5, 2.6, 2.6, 2.2, "hole", true)] },
   ffc: { size: "1.0 mm pitch (15)", parts: [r(16, 6, "body", { col: "#c98a2b" }), ...row(15, 1, 1.5, 0.6, 3)] },
-  sd: { size: "24 × 32 mm", parts: [p([[-12, -16], [8.5, -16], [12, -12.5], [12, 16], [-12, 16]], "body", "#33424f"), ...row(8, 2.5, -13.3, 1.8, 4.2).map((x) => ({ ...x, x: (x as { x: number }).x - 1.2 }) as Part), r(1.8, 3.6, "metal", { x: 9, y: -11.5 })] },
-  microsd: { size: "11 × 15 mm", parts: [p([[-5.5, -7.5], [4, -7.5], [4, -4.5], [5.5, -3.5], [5.5, 7.5], [-5.5, 7.5]], "body", "#33424f"), ...row(8, 1.1, -5.5, 0.8, 3, "metal", false, -0.7)] },
+  sd: { size: "24 × 32 mm, 9", pins: [...[1, 2, 3, 4, 5, 6, 7, 8].map(sdPin), [9, -11.5, "9"]], parts: [p([[-12, -16], [8.5, -16], [12, -12.5], [12, 16], [-12, 16]], "body", "#33424f"), ...row(8, 2.5, -13.3, 1.8, 4.2).map((x) => ({ ...x, x: (x as { x: number }).x - 1.2 }) as Part), r(1.8, 3.6, "metal", { x: 9, y: -11.5 })] },
+  microsd: { size: "11 × 15 mm, 8", parts: [p([[-5.5, -7.5], [4, -7.5], [4, -4.5], [5.5, -3.5], [5.5, 7.5], [-5.5, 7.5]], "body", "#33424f"), ...row(8, 1.1, -5.5, 0.8, 3, "metal", false, -0.7)] },
+  "memory-stick": { size: "21.5 × 50 mm, 10", parts: [cut(21.5, 50, 2.5, "bl", "body", "#2d3a8c"), r(19.6, 4.6, "hole", { y: -22.2 }), ...row(10, 1.9, -22.2, 1.2, 3.4)] },
+  "ms-duo": { size: "20 × 31 mm, 10", parts: [cut(20, 31, 2, "bl", "body", "#2d3a8c"), r(18.4, 4, "hole", { y: -13.3 }), ...row(10, 1.75, -13.3, 1.1, 2.9)] },
+  xd: { size: "20 × 25 mm, 18", parts: [cut(20, 25, 2, "tl tr", "body", "#e6e6e6"), r(18.6, 2.8, "body", { y: 10.8, col: "#bdbdbd" }), ...row(18, 1, 10.8, 0.62, 2.2)] },
+  cf: { size: "36 × 43 mm, 50", parts: [r(36.4, 42.8, "body", { col: "#5a5a5a", r: 0.8 }), r(33, 4.4, "body", { y: -19.2, col: BLACK }),
+    ...row(25, 1.27, -20.2, 0.62, 0.62, "hole", true), ...row(25, 1.27, -18.2, 0.62, 0.62, "hole", true)] },
+  // the contacts as they sit on the card (ISO 7816-2), C1–C4 left, C5–C8 right
+  "smart-card": { size: "85.6 × 54 mm, 8", pins: smart.pins, parts: [r(85.6, 53.98, "body", { col: "#3c78a8", r: 3.2 }), ...smart.parts] },
+  sim: { size: "25 × 15 mm", pins: mini.pins, parts: [cut(25, 15, 3, "tr", "body", "#dfe5ea"), ...mini.parts] },
+  "micro-sim": { size: "15 × 12 mm", pins: micro.pins, parts: [cut(15, 12, 2.5, "tr", "body", "#dfe5ea"), ...micro.parts] },
+  "nano-sim": { size: "12.3 × 8.8 mm", pins: nano.pins, parts: [cut(12.3, 8.8, 1.6, "tr", "body", "#dfe5ea"), ...nano.parts] },
+  // IKEA: drawn from the plug in hand, not from a published drawing; the sizes are approximate
+  "ikea-led-24v": { size: "≈ 10 × 6 mm", parts: [r(10, 6, "body", { col: WHITE, r: 1.2 }), r(1.2, 2.6, "metal", { x: -2.2 }), r(1.2, 2.6, "metal", { x: 2.2 })] },
+  "ikea-driver-cord": { size: "≈ 12 × 7 mm", parts: [r(12, 7, "body", { col: WHITE, r: 1.6 }), r(8, 3.6, "hole", { r: 0.8 }), c(1.4, "metal", -2.4), c(1.4, "metal", 2.4)] },
+  // batteries (ADR-0029): a cell end-on, its + end towards you, to scale; a coin cell from its + side
+  aa: cell(14.5, 5.5, "50.5", "#2f6fb3"),
+  aaa: cell(10.5, 3.8, "44.5", "#2f6fb3"),
+  c: cell(26.2, 7.5, "50", "#2f6fb3"),
+  d: cell(34.2, 9.5, "61.5", "#2f6fb3"),
+  "18650": cell(18, 8, "65", "#3a8f5a"),
+  "21700": cell(21, 10, "70", "#3a8f5a"),
+  "26650": cell(26, 12, "65", "#3a8f5a"),
+  "14500": cell(14.2, 5.5, "50", "#c0392b"),
+  "16340": cell(16, 7, "34", "#c0392b"),
+  "9v": { size: "26.5 × 17.5 mm, 48.5 mm high", pins: [[-6.35, 0, "+"], [6.35, 0, "−"]],
+    parts: [r(26.5, 17.5, "body", { col: "#2b2b2b", r: 1.5 }), c(6, "metal", -6.35, 0), p(hexagon(8.6, 6.35, 0), "metal")] },
+  "4-5v": { size: "62 × 22 mm, 65 mm high", pins: [[-15, 0, "+"], [15, 0, "−"]],
+    parts: [r(62, 22, "body", { col: "#d35400", r: 1.5 }), r(5, 1, "metal", { x: -15 }), r(9, 1, "metal", { x: 15 })] },
+  cr2032: coin(20, "3.2"),
+  cr2025: coin(20, "2.5"),
+  cr2016: coin(20, "1.6"),
+  cr2450: coin(24.5, "5"),
+  cr1220: coin(12.5, "2"),
+  lr44: coin(11.6, "5.4"),
+  tamiya: { size: "≈ 15 × 9 mm", parts: [r(15, 9, "body", { col: WHITE, r: 1 }), r(4, 4, "hole", { x: -3.4 }), r(4, 4, "hole", { x: 3.4, r: 2 })] },
 };
 
 /** The drawing's box in mm, with a margin: [x, y, w, h]. */

@@ -30,6 +30,7 @@ export const MCP_SCOPE: { group: string; tools: ScopeTool[] }[] = [
     { name: "whats_this", what: "What waits in the intake to be identified" },
     { name: "look_at_item", what: "An intake item with its photos" },
     { name: "connectors", what: "The connectors, to pick from by name in any language" },
+    { name: "datasheet_template", what: "The fields a category's datasheet asks for" },
   ] },
   { group: "Add, for you to confirm on the site", tools: [
     { name: "add_order", what: "An order's lines, as expected until you check them in", writes: true },
