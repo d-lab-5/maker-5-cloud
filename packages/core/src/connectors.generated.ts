@@ -1564,5 +1564,44 @@ export const CONNECTOR_LIST: Connector[] = [
    "de": "12,3 × 8,8 mm, kaum mehr als die Kontakte; Telefone, LTE-Modems.",
    "fr": "12,3 × 8,8 mm, à peine plus que les contacts ; téléphones, modems LTE."
   }
+ },
+ {
+  "code": "ikea",
+  "group": null,
+  "label": {
+   "en": "IKEA lighting",
+   "de": "IKEA-Beleuchtung",
+   "fr": "Éclairage IKEA"
+  }
+ },
+ {
+  "code": "ikea-led-24v",
+  "group": "ikea",
+  "label": {
+   "en": "IKEA LED plug, 24 V",
+   "de": "IKEA-LED-Stecker, 24 V",
+   "fr": "Fiche LED IKEA, 24 V"
+  },
+  "words": "ikea ansluta tradfri trådfri driver omlopp mittled cabinet light schrankleuchte",
+  "hint": {
+   "en": "The small white two-pole plug of IKEA's cabinet and furniture lights (OMLOPP, MITTLED and others), 24 V DC. It goes into an ANSLUTA or TRÅDFRI LED driver, or an ANSLUTA extension cord. A driver feeds several lights up to its wattage.",
+   "de": "Der kleine weiße zweipolige Stecker von IKEAs Schrank- und Möbelleuchten (OMLOPP, MITTLED und andere), 24 V DC. Er steckt in einen ANSLUTA- oder TRÅDFRI-LED-Treiber oder ein ANSLUTA-Verlängerungskabel. Ein Treiber versorgt mehrere Leuchten bis zu seiner Leistung.",
+   "fr": "La petite fiche blanche à deux pôles des luminaires de meubles IKEA (OMLOPP, MITTLED et autres), 24 V CC. Elle va dans un driver LED ANSLUTA ou TRÅDFRI, ou une rallonge ANSLUTA. Un driver alimente plusieurs luminaires jusqu’à sa puissance."
+  }
+ },
+ {
+  "code": "ikea-driver-cord",
+  "group": "ikea",
+  "label": {
+   "en": "IKEA driver power cord (ANSLUTA)",
+   "de": "IKEA-Treiber-Netzkabel (ANSLUTA)",
+   "fr": "Cordon secteur de driver IKEA (ANSLUTA)"
+  },
+  "words": "ikea ansluta power supply cord netzkabel tradfri trådfri förnimma driver mains",
+  "hint": {
+   "en": "The mains cord that plugs into an ANSLUTA or TRÅDFRI LED driver: a wall plug at one end, IKEA's driver plug at the other. Mains voltage; often sold separately from the driver.",
+   "de": "Das Netzkabel, das in einen ANSLUTA- oder TRÅDFRI-LED-Treiber gesteckt wird: ein Netzstecker am einen Ende, IKEAs Treiberstecker am anderen. Netzspannung; oft getrennt vom Treiber verkauft.",
+   "fr": "Le cordon secteur qui se branche dans un driver LED ANSLUTA ou TRÅDFRI : une fiche murale d’un côté, la fiche du driver IKEA de l’autre. Tension secteur ; souvent vendu à part."
+  }
  }
 ];

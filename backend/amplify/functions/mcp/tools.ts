@@ -277,7 +277,7 @@ export const TOOLS: Tool[] = [
       "The organisation's articles: id, name, category, maker, part number, shop numbers, on hand, reserved, free. " +
       "Search by words (all must match; a connector's name or alias counts, as \"usb-c\" or \"hohlstecker\"), " +
       "a category code from catalogue (a top one holds its subs), or a connector code (connectors: plug or socket; " +
-      "a group as usb, video, audio, ac, dc, pc, net, board, card holds its connectors).",
+      "a group as usb, video, audio, ac, dc, pc, net, board, card, ikea holds its connectors).",
     inputSchema: obj({
       ...organisationArg,
       query: { type: "string", maxLength: 100 },
@@ -557,7 +557,7 @@ export const TOOLS: Tool[] = [
     title: "Connectors",
     description:
       "The connectors the stock knows (ADR-0029), by group: usb, video, audio, ac (mains), dc, pc (inside a PC), net " +
-      "(network and radio), board, card (memory cards, SIM, smart card). Each with its code, its name, the words " +
+      "(network and radio), board, card (memory cards, SIM, smart card), ikea (IKEA lighting: the 24 V LED plug, the driver power cord). Each with its code, its name, the words " +
       "people use and how to tell it from its look-alikes, and fits: the other sockets its plug also goes into (a " +
       "hybrid E/F mains plug into German and French sockets). Search by words in any language (\"hohlstecker 2.5\", " +
       "\"kaltgeräte\", \"t-flash\"). Use the codes with set_connectors, and stock's connector filter.",

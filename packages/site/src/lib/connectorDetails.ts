@@ -175,4 +175,16 @@ export const DETAILS: Record<string, Detail> = {
       fr: "C1–C4 descendent à gauche de la plage, C5–C8 à droite, comme dessiné. Une carte sans contact n’a pas de plage et parle par NFC (ISO 14443).",
     } },
   sim, "micro-sim": sim, "nano-sim": sim,
+  "ikea-led-24v": { rating: "24 V DC; a driver feeds lights up to its wattage",
+    note: {
+      en: "The drivers: ANSLUTA 19 W (up to 6 lights), TRÅDFRI 10 W (3 outputs) and TRÅDFRI 30 W, dimmable from an IKEA remote or hub. Add up the watts of the lights; over the driver's rating they flicker or it fails. Older IKEA lights (DIODER and the like) ran on 12 V with other plugs and do not fit.",
+      de: "Die Treiber: ANSLUTA 19 W (bis 6 Leuchten), TRÅDFRI 10 W (3 Ausgänge) und TRÅDFRI 30 W, dimmbar über eine IKEA-Fernbedienung oder den Hub. Die Watt der Leuchten zusammenzählen; über der Leistung des Treibers flackern sie oder er fällt aus. Ältere IKEA-Leuchten (DIODER und ähnliche) liefen mit 12 V und anderen Steckern und passen nicht.",
+      fr: "Les drivers : ANSLUTA 19 W (jusqu’à 6 luminaires), TRÅDFRI 10 W (3 sorties) et TRÅDFRI 30 W, gradable par une télécommande ou la passerelle IKEA. Additionner les watts des luminaires ; au-delà de la puissance du driver, ils clignotent ou il lâche. Les anciens luminaires IKEA (DIODER et autres) étaient en 12 V avec d’autres fiches et n’y vont pas.",
+    } },
+  "ikea-driver-cord": { rating: mainsEU,
+    note: {
+      en: "Only for the driver's mains inlet. Some countries ship the driver without it (the ANSLUTA power cord is then sold separately); others include one.",
+      de: "Nur für den Netzeingang des Treibers. In manchen Ländern kommt der Treiber ohne (das ANSLUTA-Netzkabel wird dann extra verkauft), in anderen liegt eines bei.",
+      fr: "Seulement pour l’entrée secteur du driver. Dans certains pays le driver est livré sans (le cordon ANSLUTA est alors vendu à part) ; dans d’autres, il est inclus.",
+    } },
 };

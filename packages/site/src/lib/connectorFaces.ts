@@ -220,6 +220,9 @@ export const FACES: Record<string, Face> = {
   sim: { size: "25 × 15 mm", pins: mini.pins, parts: [cut(25, 15, 3, "tr", "body", "#dfe5ea"), ...mini.parts] },
   "micro-sim": { size: "15 × 12 mm", pins: micro.pins, parts: [cut(15, 12, 2.5, "tr", "body", "#dfe5ea"), ...micro.parts] },
   "nano-sim": { size: "12.3 × 8.8 mm", pins: nano.pins, parts: [cut(12.3, 8.8, 1.6, "tr", "body", "#dfe5ea"), ...nano.parts] },
+  // IKEA: drawn from the plug in hand, not from a published drawing; the sizes are approximate
+  "ikea-led-24v": { size: "≈ 10 × 6 mm", parts: [r(10, 6, "body", { col: WHITE, r: 1.2 }), r(1.2, 2.6, "metal", { x: -2.2 }), r(1.2, 2.6, "metal", { x: 2.2 })] },
+  "ikea-driver-cord": { size: "≈ 12 × 7 mm", parts: [r(12, 7, "body", { col: WHITE, r: 1.6 }), r(8, 3.6, "hole", { r: 0.8 }), c(1.4, "metal", -2.4), c(1.4, "metal", 2.4)] },
 };
 
 /** The drawing's box in mm, with a margin: [x, y, w, h]. */
