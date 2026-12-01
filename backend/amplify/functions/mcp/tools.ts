@@ -293,7 +293,8 @@ export const TOOLS: Tool[] = [
       return {
         count: rows.length,
         articles: rows.slice(0, 200).map((a) => ({
-          id: a.id, name: a.name, category: a.category, tracking: a.tracking, manufacturer: a.manufacturer, mpn: a.mpn,
+          id: a.id, name: a.name, category: a.category, tracking: a.tracking, manufacturer: a.manufacturer,
+          ...(a.distributor ? { distributor: a.distributor } : {}), brand: a.manufacturer || a.distributor || undefined, mpn: a.mpn,
           supplierRefs: a.supplierRefs, onHand: a.onHand, reserved: a.reserved, free: a.free, proposed: Boolean(a.proposed),
           ...(a.connectors ? { connectors: a.connectors } : {}),
         })),
@@ -305,7 +306,9 @@ export const TOOLS: Tool[] = [
     name: "article",
     title: "Article",
     description: "One article: its units (serial, state, where they are), codes, what happened to it, who took it, and " +
-      "its datasheet (sheet.ttl, Turtle; sheet.view, the same as a table), or one waiting to be accepted (sheetProposed).",
+      "its datasheet (sheet.ttl, Turtle; sheet.view, the same as a table), or one waiting to be accepted (sheetProposed), " +
+      "the datasheet as text for people (article.sheetMd.md, Markdown) and its PDFs (article.files of kind datasheet). " +
+      "Its brand is article.manufacturer, else article.distributor (a distributor's own brand).",
     inputSchema: obj({ ...organisationArg, id: { type: "string", description: "The article's id, a-…" } }, ["id"]),
     annotations: READ,
     run: async (args, port) => {

@@ -1,6 +1,7 @@
 import * as React from "react";
 import * as m from "../lib/materials";
 import { useT } from "../lib/i18n";
+import { Markdown } from "../lib/markdown";
 
 const message = (e: unknown) => (e instanceof Error ? e.message : String(e));
 
@@ -44,22 +45,45 @@ function Table({ view }: { view: m.SheetView }) {
   );
 }
 
+/** The Markdown editor: write, or look at it as it will show. */
+function MdEditor({ value, onChange }: { value: string; onChange: (v: string) => void }) {
+  const { t } = useT();
+  const [look, setLook] = React.useState(false);
+  return (
+    <div className="mk-mdedit">
+      <div className="mk-mdedit__tabs" role="tablist">
+        <button type="button" role="tab" aria-selected={!look} className={`mk-linkbutton${look ? "" : " mk-on"}`} onClick={() => setLook(false)}>{t("ds.md.write")}</button>
+        <button type="button" role="tab" aria-selected={look} className={`mk-linkbutton${look ? " mk-on" : ""}`} onClick={() => setLook(true)}>{t("ds.md.preview")}</button>
+      </div>
+      {look ? (value.trim() ? <Markdown text={value} /> : <p className="mk-muted">{t("ds.md.empty")}</p>)
+        : <textarea className="mk-input mk-ttl" rows={16} value={value} onChange={(e) => onChange(e.target.value)}
+            placeholder={t("ds.md.placeholder")} aria-label={t("ds.md.edit")} />}
+    </div>
+  );
+}
+
 /**
- * An article's datasheet (ADR-0026): a table for people, Turtle for agents.
- * An admin edits the Turtle; a proposal (from claude.ai) waits to be accepted.
+ * An article's datasheet (ADR-0026): a table for people, Turtle for agents,
+ * and, beside them, the datasheet as Markdown text and as PDFs. An admin
+ * edits the Turtle and the text; anyone in the organisation adds a PDF; a
+ * proposal (from claude.ai) waits to be accepted.
  */
-export function Datasheet({ tenantId, articleId, name, admin, sheet, proposed, onChanged }: {
+export function Datasheet({ tenantId, articleId, name, admin, sheet, proposed, md, files = [], onChanged }: {
   tenantId: string; articleId: string; name: string; admin: boolean;
-  sheet: m.SheetRow | null; proposed: m.SheetRow | null; onChanged: () => void;
+  sheet: m.SheetRow | null; proposed: m.SheetRow | null;
+  md?: m.Article["sheetMd"]; files?: m.ArticleFile[]; onChanged: () => void;
 }) {
   const { t } = useT();
   const [editing, setEditing] = React.useState<string | null>(null);
+  const [writing, setWriting] = React.useState<string | null>(null);
+  const pdfInput = React.useRef<HTMLInputElement>(null);
+  const pdfs = files.filter((f) => f.kind === "datasheet");
   const [busy, setBusy] = React.useState(false);
   const [error, setError] = React.useState<string | null>(null);
   const [done, setDone] = React.useState<string | null>(null);
   const run = async (f: () => Promise<unknown>, ok: string) => {
     setBusy(true); setError(null); setDone(null);
-    try { await f(); setDone(ok); setEditing(null); onChanged(); } catch (e) { setError(message(e)); }
+    try { await f(); setDone(ok); setEditing(null); setWriting(null); onChanged(); } catch (e) { setError(message(e)); }
     finally { setBusy(false); }
   };
   return (
@@ -86,13 +110,46 @@ export function Datasheet({ tenantId, articleId, name, admin, sheet, proposed, o
           <Table view={sheet.view} />
           <p className="mk-muted">{t("ds.by", { by: sheet.acceptedBy ?? sheet.by, at: sheet.at.slice(0, 10) })}</p>
         </>
-      ) : !proposed && <p className="mk-muted">{t("ds.none")}</p>}
-      {editing === null ? (
+      ) : !proposed && !md && !pdfs.length && <p className="mk-muted">{t("ds.none")}</p>}
+      {md && writing === null && (
+        <>
+          <Markdown text={md.md} />
+          <p className="mk-muted">{t("ds.by", { by: md.by, at: md.at.slice(0, 10) })}</p>
+        </>
+      )}
+      {pdfs.length > 0 && (
+        <ul className="mk-docs__list">
+          {pdfs.map((f) => (
+            <li key={f.id}>
+              <button type="button" className="mk-linkbutton" onClick={() => void m.articleFileUrl(tenantId, articleId, f.id)
+                .then((x) => window.location.assign(x.url), (e) => setError(message(e)))}>{f.name}</button>
+              <span className="mk-muted"> · {Math.max(1, Math.round(f.size / 1024))} KB · {f.at.slice(0, 10)}</span>
+            </li>
+          ))}
+        </ul>
+      )}
+      {writing !== null && (
+        <div className="mk-field">
+          <MdEditor value={writing} onChange={setWriting} />
+          <p className="mk-muted">{t("ds.md.hint")}</p>
+          <div className="mk-toolbar">
+            <button type="button" className="mk-button" disabled={busy} onClick={() => run(() => m.saveSheetMd(tenantId, articleId, writing), t("ds.saved"))}>{t("ds.save")}</button>
+            <button type="button" className="mk-button mk-button--ghost" onClick={() => { setWriting(null); setError(null); }}>{t("ds.cancel")}</button>
+          </div>
+        </div>
+      )}
+      <input ref={pdfInput} type="file" accept="application/pdf,.pdf" hidden onChange={(e) => {
+        const file = e.target.files?.[0]; e.target.value = "";
+        if (file) void run(() => m.uploadArticleDoc(tenantId, articleId, file, "datasheet"), t("ds.pdf.added", { name: file.name }));
+      }} />
+      {editing === null ? (writing === null && (
         <div className="mk-toolbar mk-noprint">
           {sheet && <button type="button" className="mk-button mk-button--ghost" onClick={() => download(sheet.ttl, name)}>{t("ds.download")}</button>}
           {admin && <button type="button" className="mk-button mk-button--ghost" onClick={() => { setDone(null); setEditing(sheet?.ttl ?? proposed?.ttl ?? ""); }}>{t("ds.edit")}</button>}
+          {admin && <button type="button" className="mk-button mk-button--ghost" onClick={() => { setDone(null); setWriting(md?.md ?? ""); }}>{t("ds.md.edit")}</button>}
+          <button type="button" className="mk-button mk-button--ghost" disabled={busy} onClick={() => pdfInput.current?.click()}>{busy ? "…" : t("ds.pdf.upload")}</button>
         </div>
-      ) : (
+      )) : (
         <div className="mk-field">
           <textarea className="mk-input mk-ttl" rows={14} spellCheck={false} value={editing} onChange={(e) => setEditing(e.target.value)} />
           <p className="mk-muted">{t("ds.hint")}</p>

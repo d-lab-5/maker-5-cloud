@@ -103,6 +103,10 @@ When the person asks for an article's datasheet, or a part is new and its produc
 
 `article` returns a datasheet already there (`sheet`), or one waiting (`sheetProposed`). Don't propose a second one while one waits; say so instead.
 
+An article may also have its datasheet as text (`article.sheetMd.md`, Markdown) and as PDFs (`article.files` of kind `datasheet`). Both are added on the site: the text by an admin, a PDF by anyone in the organisation. Read them when asked about the part; don't propose values that contradict them without saying so.
+
+An article's brand is its `manufacturer`, else its `distributor` (a distributor's own brand, such as one that sells boards under its name). `articles` gives it as `brand`.
+
 ## What is this?
 
 People photograph things nobody has named yet ("What is this?" on the phone or the PC). They wait in the intake. When the person asks what is in the intake, or to identify something:

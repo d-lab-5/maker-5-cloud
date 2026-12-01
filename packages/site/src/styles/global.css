@@ -1392,3 +1392,14 @@ button.mk-conn__card { cursor: pointer; }
 .mk-conn__open:focus-visible { outline: 2px solid var(--mk-accent, #2f7fd1); outline-offset: 2px; border-radius: 6px; }
 .mk-conn__pickcard { display: flex; flex-direction: column; gap: 0.2rem; }
 .mk-conn__pickcard .mk-conn__card { width: 100%; }
+
+/* a datasheet as Markdown, and its editor */
+.mk-md { line-height: 1.5; }
+.mk-md h3, .mk-md h4, .mk-md h5, .mk-md h6 { margin: var(--mk-space-3) 0 var(--mk-space-2); }
+.mk-md p, .mk-md ul, .mk-md ol { margin: 0 0 var(--mk-space-2); }
+.mk-md pre { overflow-x: auto; padding: var(--mk-space-2); border: 1px solid var(--mk-border-strong); border-radius: var(--mk-radius-sm); }
+.mk-md code { font-family: var(--mk-font-mono); font-size: 0.92em; }
+.mk-md .mk-table { margin-bottom: var(--mk-space-2); }
+.mk-mdedit__tabs { display: flex; gap: var(--mk-space-3); margin-bottom: var(--mk-space-2); }
+.mk-mdedit__tabs .mk-on { font-weight: 700; text-decoration: underline; }
+.mk-mdedit .mk-md { min-height: 8rem; padding: var(--mk-space-2); border: 1px dashed var(--mk-border-strong); border-radius: var(--mk-radius-sm); }

@@ -10,6 +10,10 @@ import { callApi } from "./data";
 export interface Article {
   tenantId: string; id: string; name: string; category: string; tracking: "bulk" | "serial"; unit: string;
   manufacturer?: string; mpn?: string; minStock?: number; location?: string; note?: string; datasheet?: string;
+  /** Whose name is on it when the maker's is not: a distributor's own brand. */
+  distributor?: string;
+  /** The datasheet as Markdown, for people. */
+  sheetMd?: { md: string; at: string; by: string };
   /** Where it was bought (ADR-0023): "amazon.de:B0…". */
   supplierRefs?: string[];
   onHand: number; reserved: number; free: number; low?: boolean; boxed?: number;
@@ -98,6 +102,26 @@ export interface SheetView {
   pins: Array<{ number?: number; name: string; role?: string }>;
 }
 export interface SheetRow { ttl: string; at: string; by: string; acceptedBy?: string; view: SheetView }
+/** The name it goes by: the maker's, else the distributor's. */
+export const brandOf = (a: Pick<Article, "manufacturer" | "distributor">) => a.manufacturer || a.distributor || "";
+export const saveSheetMd = (tenantId: string, articleId: string, md: string) => change("saveSheetMd", { tenantId, articleId, md });
+
+/**
+ * A document onto a part from this browser (a datasheet PDF): kept once per
+ * organisation by its content, so the same file twice is not stored twice.
+ */
+export async function uploadArticleDoc(tenantId: string, articleId: string, file: File, kind: LinkKind) {
+  const type = file.type || "application/octet-stream";
+  const hash = new Uint8Array(await crypto.subtle.digest("SHA-256", await file.arrayBuffer()));
+  const sha256 = Array.from(hash, (b) => b.toString(16).padStart(2, "0")).join("");
+  const f = { name: file.name, size: file.size, type, kind, sha256 };
+  const got = await change<{ exists: boolean; fileId: string; url?: string }>("articleDocUpload", { tenantId, ...f });
+  if (!got.exists) {
+    const put = await fetch(got.url!, { method: "PUT", body: file, headers: { "content-type": type } });
+    if (!put.ok) throw new Error(`The upload failed (${put.status}).`);
+  }
+  return change("articleDocAttach", { tenantId, articleId, fileId: got.fileId, ...f });
+}
 export const saveDatasheet = (tenantId: string, articleId: string, ttl: string) => change<{ sheet?: SheetView }>("saveDatasheet", { tenantId, articleId, ttl });
 export const acceptDatasheet = (tenantId: string, articleId: string) => change("acceptDatasheet", { tenantId, articleId });
 export const dropDatasheet = (tenantId: string, articleId: string) => change("dropDatasheet", { tenantId, articleId });
