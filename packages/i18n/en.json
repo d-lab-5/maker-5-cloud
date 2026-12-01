@@ -605,6 +605,8 @@
   "pic.unit": "Pictures of this unit",
   "pic.alt": "Picture of the part",
   "pic.add": "Add a picture",
+  "pic.camera": "Take a picture",
+  "pic.upload": "Upload",
   "pic.remove": "remove",
   "pic.removeAsk": "Remove this picture? This cannot be undone.",
   "pic.from.intake": "from the intake",

@@ -605,6 +605,8 @@
   "pic.unit": "Images de cet exemplaire",
   "pic.alt": "Image de la pièce",
   "pic.add": "Ajouter une image",
+  "pic.camera": "Prendre une photo",
+  "pic.upload": "Téléverser",
   "pic.remove": "retirer",
   "pic.removeAsk": "Retirer cette image ? C'est définitif.",
   "pic.from.intake": "de la saisie",

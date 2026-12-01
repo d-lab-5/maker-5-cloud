@@ -1,10 +1,15 @@
 import * as React from "react";
 import * as m from "../lib/materials";
 import { useT } from "../lib/i18n";
+import { Camera } from "./Camera";
 
 const message = (e: unknown) => (e instanceof Error ? e.message : String(e));
 
-/** The pictures of an article or a unit: shown, taken with the camera, removed. */
+/**
+ * The pictures of an article or a unit: shown, taken with the camera in the
+ * page (a PC's browser ignores a file input's camera hint), or uploaded from
+ * files, several at once; removed.
+ */
 export function Pictures({ tenantId, ownerId, pictures, onChanged, title }: {
   tenantId: string; ownerId: string; pictures: m.PictureLink[]; onChanged: () => void; title?: string;
 }) {
@@ -12,11 +17,14 @@ export function Pictures({ tenantId, ownerId, pictures, onChanged, title }: {
   const [busy, setBusy] = React.useState(false);
   const [error, setError] = React.useState<string | null>(null);
   const input = React.useRef<HTMLInputElement>(null);
-  const add = async (f?: File) => {
-    if (!f) return;
+  const [camera, setCamera] = React.useState(false);
+  const room = 6 - pictures.length;
+  const add = async (files: File[]) => {
+    if (!files.length) return;
     setBusy(true); setError(null);
-    try { await m.addPicture(tenantId, ownerId, f); onChanged(); } catch (e) { setError(message(e)); }
-    finally { setBusy(false); if (input.current) input.current.value = ""; }
+    try { for (const f of files.slice(0, room)) await m.addPicture(tenantId, ownerId, f); }
+    catch (e) { setError(message(e)); }
+    finally { setBusy(false); onChanged(); if (input.current) input.current.value = ""; }
   };
   return (
     <div className="mk-pics">
@@ -35,13 +43,17 @@ export function Pictures({ tenantId, ownerId, pictures, onChanged, title }: {
           </figure>
         ))}
       </div>
-      {pictures.length < 6 && (
-        <label className="mk-button mk-button--ghost mk-pics__add">
-          {busy ? "…" : t("pic.add")}
-          <input ref={input} type="file" accept="image/*" capture="environment" hidden disabled={busy}
-            onChange={(e) => void add(e.target.files?.[0])} />
-        </label>
+      {room > 0 && !camera && (
+        <div className="mk-toolbar">
+          <button type="button" className="mk-button mk-button--ghost" disabled={busy} onClick={() => setCamera(true)}>{busy ? "…" : t("pic.camera")}</button>
+          <label className="mk-button mk-button--ghost mk-pics__add">
+            {t("pic.upload")}
+            <input ref={input} type="file" accept="image/*" multiple hidden disabled={busy}
+              onChange={(e) => void add(Array.from(e.target.files ?? []))} />
+          </label>
+        </div>
       )}
+      {camera && <Camera left={room} onClose={() => setCamera(false)} onPhoto={(f) => void add([f])} />}
       {error && <p className="mk-error" role="alert">{error}</p>}
     </div>
   );
