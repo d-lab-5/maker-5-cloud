@@ -373,6 +373,8 @@
   "mt.lb.large": "Geräte-Etikett, groß",
   "mt.lb.package": "Verpackungs-Etikett",
   "mt.lb.picked": "Etiketten für {n} markierte",
+  "mt.lb.tick": "Die Einheiten unten ankreuzen, um sie zu etikettieren.",
+  "mt.lb.none": "Zuerst eine empfangen (oben); ihr Etikett folgt.",
   "mt.lb.all": "Alle Einheiten für Etiketten markieren",
   "mt.lb.one": "Etikett für {name}",
   "mt.low": "knapp",

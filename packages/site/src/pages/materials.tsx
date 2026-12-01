@@ -448,11 +448,14 @@ function ArticlePanel({ tenantId, id, admin, onChanged, onDeleted, onClose, onLa
   const a = d.article;
 
   /** Labels for the units (or the article), minting and binding a code where one is missing. */
+  // a lone unit needs no ticking: it is the one to label
+  const active = d.units.filter((u) => u.state !== "retired");
+  const chosen = pick.size ? pick : active.length === 1 ? new Set([active[0].id]) : pick;
   const labelsFor = async (layout: Layout) => {
     setError(null);
     try {
       const targets: LabelTarget[] = a.tracking === "serial"
-        ? d.units.filter((u) => u.state !== "retired" && pick.has(u.id)).map((u) => ({ kind: "unit" as const, id: u.id, title: a.name, sub: u.serial }))
+        ? active.filter((u) => chosen.has(u.id)).map((u) => ({ kind: "unit" as const, id: u.id, title: a.name, sub: u.serial }))
         : [{ kind: "article" as const, id: a.id, title: a.name, sub: [a.manufacturer, a.mpn].filter(Boolean).join(" ") }];
       onLabels(await labelItems(tenantId, targets), layout);
       load();
@@ -561,10 +564,10 @@ function ArticlePanel({ tenantId, id, admin, onChanged, onDeleted, onClose, onLa
           {a.tracking === "serial" ? (
             // the same code twice if wanted: on the device, and on its package
             <>
-              <span className="mk-muted">{t("mt.lb.picked", { n: pick.size })}</span>
-              <button type="button" className="mk-button mk-button--ghost" disabled={!pick.size} onClick={() => void labelsFor("smallbox")}>{t("mt.lb.small")}</button>
-              <button type="button" className="mk-button mk-button--ghost" disabled={!pick.size} onClick={() => void labelsFor("article")}>{t("mt.lb.large")}</button>
-              <button type="button" className="mk-button mk-button--ghost" disabled={!pick.size} onClick={() => void labelsFor("box")}>{t("mt.lb.package")}</button>
+              <span className="mk-muted">{chosen.size ? t("mt.lb.picked", { n: chosen.size }) : t(active.length ? "mt.lb.tick" : "mt.lb.none")}</span>
+              <button type="button" className="mk-button mk-button--ghost" disabled={!chosen.size} onClick={() => void labelsFor("smallbox")}>{t("mt.lb.small")}</button>
+              <button type="button" className="mk-button mk-button--ghost" disabled={!chosen.size} onClick={() => void labelsFor("article")}>{t("mt.lb.large")}</button>
+              <button type="button" className="mk-button mk-button--ghost" disabled={!chosen.size} onClick={() => void labelsFor("box")}>{t("mt.lb.package")}</button>
             </>
           ) : (
             <button type="button" className="mk-button mk-button--ghost" onClick={() => void labelsFor("article")}>{t("mt.labels")}</button>

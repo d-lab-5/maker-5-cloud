@@ -373,6 +373,8 @@
   "mt.lb.large": "Device label, large",
   "mt.lb.package": "Package label",
   "mt.lb.picked": "Labels for {n} ticked",
+  "mt.lb.tick": "Tick the units below to label them.",
+  "mt.lb.none": "Receive one first (above); its label follows.",
   "mt.lb.all": "Tick all units for labels",
   "mt.lb.one": "Label for {name}",
   "mt.low": "low",

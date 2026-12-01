@@ -373,6 +373,8 @@
   "mt.lb.large": "Étiquette d'appareil, grande",
   "mt.lb.package": "Étiquette d'emballage",
   "mt.lb.picked": "Étiquettes pour {n} cochées",
+  "mt.lb.tick": "Cochez les unités ci-dessous pour les étiqueter.",
+  "mt.lb.none": "Recevez-en d’abord une (ci-dessus) ; son étiquette suit.",
   "mt.lb.all": "Cocher toutes les unités pour les étiquettes",
   "mt.lb.one": "Étiquette pour {name}",
   "mt.low": "bas",
