@@ -227,6 +227,16 @@ export const CHARACTERISTICS: Characteristic[] = [
   ]
  },
  {
+  "code": "breaking-capacity",
+  "iri": "https://maker-5.cloud/ontology#Char-breaking-capacity",
+  "label": {
+   "fr": "Pouvoir de coupure",
+   "en": "Breaking capacity",
+   "de": "Schaltvermögen"
+  },
+  "kind": "text"
+ },
+ {
   "code": "button-count",
   "iri": "https://maker-5.cloud/ontology#Char-button-count",
   "label": {
@@ -545,6 +555,17 @@ export const CHARACTERISTICS: Characteristic[] = [
    "kind": "exact",
    "iri": "https://brickschema.org/schema/Brick#ratedCorrelatedColorTemperature"
   }
+ },
+ {
+  "code": "conductor-count",
+  "iri": "https://maker-5.cloud/ontology#Char-conductor-count",
+  "label": {
+   "en": "Conductors",
+   "de": "Adern",
+   "fr": "Conducteurs"
+  },
+  "kind": "number",
+  "unitCode": "C62"
  },
  {
   "code": "connection",
@@ -974,6 +995,66 @@ export const CHARACTERISTICS: Characteristic[] = [
   ]
  },
  {
+  "code": "joint",
+  "iri": "https://maker-5.cloud/ontology#Char-joint",
+  "label": {
+   "de": "Verbindung",
+   "en": "Joint",
+   "fr": "Raccordement"
+  },
+  "kind": "choice",
+  "choices": [
+   {
+    "code": "thread",
+    "label": {
+     "de": "Gewinde",
+     "en": "Threaded",
+     "fr": "Fileté"
+    }
+   },
+   {
+    "code": "press",
+    "label": {
+     "en": "Press",
+     "de": "Press",
+     "fr": "À sertir"
+    }
+   },
+   {
+    "code": "compression",
+    "label": {
+     "en": "Compression",
+     "de": "Klemmring",
+     "fr": "À compression"
+    }
+   },
+   {
+    "code": "solder",
+    "label": {
+     "en": "Soldered",
+     "de": "Gelötet",
+     "fr": "À souder"
+    }
+   },
+   {
+    "code": "push-fit",
+    "label": {
+     "en": "Push-fit",
+     "de": "Steck",
+     "fr": "Instantané"
+    }
+   },
+   {
+    "code": "glue",
+    "label": {
+     "en": "Glued",
+     "de": "Geklebt",
+     "fr": "À coller"
+    }
+   }
+  ]
+ },
+ {
   "code": "lamp-base",
   "iri": "https://maker-5.cloud/ontology#Char-lamp-base",
   "label": {
@@ -1275,6 +1356,17 @@ export const CHARACTERISTICS: Characteristic[] = [
   }
  },
  {
+  "code": "max-pressure",
+  "iri": "https://maker-5.cloud/ontology#Char-max-pressure",
+  "label": {
+   "en": "Maximum pressure",
+   "de": "Maximaler Druck",
+   "fr": "Pression maximale"
+  },
+  "kind": "number",
+  "unitCode": "BAR"
+ },
+ {
   "code": "measured-quantity",
   "iri": "https://maker-5.cloud/ontology#Char-measured-quantity",
   "label": {
@@ -1303,6 +1395,42 @@ export const CHARACTERISTICS: Characteristic[] = [
    "fr": "Microphone"
   },
   "kind": "yesno"
+ },
+ {
+  "code": "mounting",
+  "iri": "https://maker-5.cloud/ontology#Char-mounting",
+  "label": {
+   "en": "Mounting",
+   "de": "Montage",
+   "fr": "Pose"
+  },
+  "kind": "choice",
+  "choices": [
+   {
+    "code": "flush",
+    "label": {
+     "en": "Flush",
+     "de": "Unterputz",
+     "fr": "Encastré"
+    }
+   },
+   {
+    "code": "surface",
+    "label": {
+     "en": "Surface",
+     "de": "Aufputz",
+     "fr": "En saillie"
+    }
+   },
+   {
+    "code": "din-rail",
+    "label": {
+     "en": "DIN rail",
+     "de": "Hutschiene",
+     "fr": "Rail DIN"
+    }
+   }
+  ]
  },
  {
   "code": "noise",
@@ -1360,6 +1488,17 @@ export const CHARACTERISTICS: Characteristic[] = [
   },
   "kind": "range",
   "unitCode": "CEL"
+ },
+ {
+  "code": "outer-diameter",
+  "iri": "https://maker-5.cloud/ontology#Char-outer-diameter",
+  "label": {
+   "en": "Outer diameter",
+   "de": "Außendurchmesser",
+   "fr": "Diamètre extérieur"
+  },
+  "kind": "number",
+  "unitCode": "MMT"
  },
  {
   "code": "output-current",
@@ -1426,6 +1565,112 @@ export const CHARACTERISTICS: Characteristic[] = [
   },
   "kind": "number",
   "unitCode": "WTT"
+ },
+ {
+  "code": "pipe-material",
+  "iri": "https://maker-5.cloud/ontology#Char-pipe-material",
+  "label": {
+   "en": "Material",
+   "fr": "Matériau",
+   "de": "Werkstoff"
+  },
+  "kind": "choice",
+  "choices": [
+   {
+    "code": "copper",
+    "label": {
+     "en": "Copper",
+     "de": "Kupfer",
+     "fr": "Cuivre"
+    }
+   },
+   {
+    "code": "brass",
+    "label": {
+     "en": "Brass",
+     "de": "Messing",
+     "fr": "Laiton"
+    }
+   },
+   {
+    "code": "stainless",
+    "label": {
+     "en": "Stainless steel",
+     "de": "Edelstahl",
+     "fr": "Inox"
+    }
+   },
+   {
+    "code": "galvanised",
+    "label": {
+     "en": "Galvanised steel",
+     "de": "Verzinkter Stahl",
+     "fr": "Acier galvanisé"
+    }
+   },
+   {
+    "code": "pvc",
+    "label": {
+     "en": "PVC",
+     "de": "PVC",
+     "fr": "PVC"
+    }
+   },
+   {
+    "code": "pe",
+    "label": {
+     "en": "PE",
+     "de": "PE",
+     "fr": "PE"
+    }
+   },
+   {
+    "code": "pex",
+    "label": {
+     "en": "PEX",
+     "de": "PEX",
+     "fr": "PER (PEX)"
+    }
+   },
+   {
+    "code": "multilayer",
+    "label": {
+     "en": "Multilayer",
+     "de": "Mehrschichtverbund",
+     "fr": "Multicouche"
+    }
+   },
+   {
+    "code": "pp",
+    "label": {
+     "en": "PP",
+     "de": "PP",
+     "fr": "PP"
+    }
+   }
+  ]
+ },
+ {
+  "code": "pipe-size",
+  "iri": "https://maker-5.cloud/ontology#Char-pipe-size",
+  "label": {
+   "en": "Nominal size",
+   "de": "Nennweite",
+   "fr": "Diamètre nominal"
+  },
+  "kind": "number",
+  "unitText": "DN"
+ },
+ {
+  "code": "poles",
+  "iri": "https://maker-5.cloud/ontology#Char-poles",
+  "label": {
+   "en": "Poles",
+   "de": "Pole",
+   "fr": "Pôles"
+  },
+  "kind": "number",
+  "unitCode": "C62"
  },
  {
   "code": "port-count",
@@ -1526,6 +1771,17 @@ export const CHARACTERISTICS: Characteristic[] = [
   "kind": "text"
  },
  {
+  "code": "rated-current",
+  "iri": "https://maker-5.cloud/ontology#Char-rated-current",
+  "label": {
+   "en": "Rated current",
+   "de": "Bemessungsstrom",
+   "fr": "Courant assigné"
+  },
+  "kind": "number",
+  "unitCode": "AMP"
+ },
+ {
   "code": "rating",
   "iri": "https://maker-5.cloud/ontology#Char-rating",
   "label": {
@@ -1534,6 +1790,50 @@ export const CHARACTERISTICS: Characteristic[] = [
    "fr": "Valeur nominale"
   },
   "kind": "text"
+ },
+ {
+  "code": "rcd-type",
+  "iri": "https://maker-5.cloud/ontology#Char-rcd-type",
+  "label": {
+   "en": "RCD type",
+   "de": "FI-Typ",
+   "fr": "Type de différentiel"
+  },
+  "kind": "choice",
+  "choices": [
+   {
+    "code": "ac",
+    "label": {
+     "en": "AC",
+     "de": "AC",
+     "fr": "AC"
+    }
+   },
+   {
+    "code": "a",
+    "label": {
+     "en": "A",
+     "de": "A",
+     "fr": "A"
+    }
+   },
+   {
+    "code": "f",
+    "label": {
+     "en": "F",
+     "de": "F",
+     "fr": "F"
+    }
+   },
+   {
+    "code": "b",
+    "label": {
+     "en": "B",
+     "de": "B",
+     "fr": "B"
+    }
+   }
+  ]
  },
  {
   "code": "read-speed",
@@ -1576,6 +1876,27 @@ export const CHARACTERISTICS: Characteristic[] = [
   },
   "kind": "number",
   "unitCode": "DD"
+ },
+ {
+  "code": "section",
+  "iri": "https://maker-5.cloud/ontology#Char-section",
+  "label": {
+   "en": "Cross-section (W × H)",
+   "de": "Querschnitt (B × H)",
+   "fr": "Section (l × h)"
+  },
+  "kind": "text"
+ },
+ {
+  "code": "sensitivity",
+  "iri": "https://maker-5.cloud/ontology#Char-sensitivity",
+  "label": {
+   "en": "Rated residual current",
+   "de": "Bemessungsfehlerstrom",
+   "fr": "Sensibilité"
+  },
+  "kind": "number",
+  "unitCode": "4K"
  },
  {
   "code": "servo-speed",
@@ -1698,6 +2019,27 @@ export const CHARACTERISTICS: Characteristic[] = [
   "unitCode": "C62"
  },
  {
+  "code": "thickness",
+  "iri": "https://maker-5.cloud/ontology#Char-thickness",
+  "label": {
+   "en": "Thickness",
+   "de": "Dicke",
+   "fr": "Épaisseur"
+  },
+  "kind": "number",
+  "unitCode": "MMT"
+ },
+ {
+  "code": "thread",
+  "iri": "https://maker-5.cloud/ontology#Char-thread",
+  "label": {
+   "en": "Thread",
+   "de": "Gewinde",
+   "fr": "Filetage"
+  },
+  "kind": "text"
+ },
+ {
   "code": "tolerance",
   "iri": "https://maker-5.cloud/ontology#Char-tolerance",
   "label": {
@@ -1730,6 +2072,42 @@ export const CHARACTERISTICS: Characteristic[] = [
   "kind": "yesno"
  },
  {
+  "code": "trip-curve",
+  "iri": "https://maker-5.cloud/ontology#Char-trip-curve",
+  "label": {
+   "en": "Tripping curve",
+   "de": "Auslösecharakteristik",
+   "fr": "Courbe de déclenchement"
+  },
+  "kind": "choice",
+  "choices": [
+   {
+    "code": "b",
+    "label": {
+     "en": "B",
+     "de": "B",
+     "fr": "B"
+    }
+   },
+   {
+    "code": "c",
+    "label": {
+     "en": "C",
+     "de": "C",
+     "fr": "C"
+    }
+   },
+   {
+    "code": "d",
+    "label": {
+     "en": "D",
+     "de": "D",
+     "fr": "D"
+    }
+   }
+  ]
+ },
+ {
   "code": "usb-id",
   "iri": "https://maker-5.cloud/ontology#Char-usb-id",
   "label": {
@@ -1748,6 +2126,17 @@ export const CHARACTERISTICS: Characteristic[] = [
    "fr": "Valeur"
   },
   "kind": "text"
+ },
+ {
+  "code": "wall-thickness",
+  "iri": "https://maker-5.cloud/ontology#Char-wall-thickness",
+  "label": {
+   "en": "Wall thickness",
+   "de": "Wandstärke",
+   "fr": "Épaisseur de paroi"
+  },
+  "kind": "number",
+  "unitCode": "MMT"
  },
  {
   "code": "weight",
@@ -1863,6 +2252,124 @@ export const CHARACTERISTICS: Characteristic[] = [
      "en": "802.11be (Wi-Fi 7)",
      "de": "802.11be (Wi-Fi 7)",
      "fr": "802.11be (Wi-Fi 7)"
+    }
+   }
+  ]
+ },
+ {
+  "code": "wire-type",
+  "iri": "https://maker-5.cloud/ontology#Char-wire-type",
+  "label": {
+   "en": "Cable type",
+   "de": "Leitungstyp",
+   "fr": "Type de câble"
+  },
+  "kind": "text"
+ },
+ {
+  "code": "wood",
+  "iri": "https://maker-5.cloud/ontology#Char-wood",
+  "label": {
+   "en": "Wood or board",
+   "de": "Holz oder Platte",
+   "fr": "Bois ou panneau"
+  },
+  "kind": "choice",
+  "choices": [
+   {
+    "code": "spruce",
+    "label": {
+     "en": "Spruce",
+     "de": "Fichte",
+     "fr": "Épicéa"
+    }
+   },
+   {
+    "code": "pine",
+    "label": {
+     "en": "Pine",
+     "de": "Kiefer",
+     "fr": "Pin"
+    }
+   },
+   {
+    "code": "larch",
+    "label": {
+     "en": "Larch",
+     "de": "Lärche",
+     "fr": "Mélèze"
+    }
+   },
+   {
+    "code": "douglas",
+    "label": {
+     "en": "Douglas fir",
+     "de": "Douglasie",
+     "fr": "Douglas"
+    }
+   },
+   {
+    "code": "oak",
+    "label": {
+     "en": "Oak",
+     "de": "Eiche",
+     "fr": "Chêne"
+    }
+   },
+   {
+    "code": "beech",
+    "label": {
+     "en": "Beech",
+     "de": "Buche",
+     "fr": "Hêtre"
+    }
+   },
+   {
+    "code": "birch",
+    "label": {
+     "en": "Birch",
+     "de": "Birke",
+     "fr": "Bouleau"
+    }
+   },
+   {
+    "code": "poplar",
+    "label": {
+     "en": "Poplar",
+     "de": "Pappel",
+     "fr": "Peuplier"
+    }
+   },
+   {
+    "code": "plywood",
+    "label": {
+     "en": "Plywood",
+     "de": "Sperrholz",
+     "fr": "Contreplaqué"
+    }
+   },
+   {
+    "code": "mdf",
+    "label": {
+     "en": "MDF",
+     "de": "MDF",
+     "fr": "MDF"
+    }
+   },
+   {
+    "code": "osb",
+    "label": {
+     "en": "OSB",
+     "de": "OSB",
+     "fr": "OSB"
+    }
+   },
+   {
+    "code": "chipboard",
+    "label": {
+     "en": "Chipboard",
+     "de": "Spanplatte",
+     "fr": "Aggloméré"
     }
    }
   ]
@@ -2015,6 +2522,33 @@ export const SHEET_TEMPLATES: SheetTemplate[] = [
   ]
  },
  {
+  "category": "installation",
+  "asks": [
+   "rated-current",
+   "poles",
+   "mounting",
+   "ip-rating"
+  ]
+ },
+ {
+  "category": "installation/protection",
+  "asks": [
+   "trip-curve",
+   "breaking-capacity",
+   "rcd-type",
+   "sensitivity"
+  ]
+ },
+ {
+  "category": "installation/wire",
+  "asks": [
+   "wire-type",
+   "conductor-count",
+   "cross-section",
+   "cable-length"
+  ]
+ },
+ {
   "category": "media/displays",
   "asks": [
    "diagonal",
@@ -2098,6 +2632,23 @@ export const SHEET_TEMPLATES: SheetTemplate[] = [
   ]
  },
  {
+  "category": "plumbing",
+  "asks": [
+   "pipe-material",
+   "pipe-size",
+   "thread",
+   "joint",
+   "max-pressure"
+  ]
+ },
+ {
+  "category": "plumbing/pipes",
+  "asks": [
+   "outer-diameter",
+   "wall-thickness"
+  ]
+ },
+ {
   "category": "power/batteries",
   "asks": [
    "cell-size",
@@ -2136,6 +2687,30 @@ export const SHEET_TEMPLATES: SheetTemplate[] = [
    "accuracy",
    "input-voltage",
    "interface"
+  ]
+ },
+ {
+  "category": "woodwork",
+  "asks": [
+   "wood"
+  ]
+ },
+ {
+  "category": "woodwork/hardware",
+  "asks": [
+   "thread"
+  ]
+ },
+ {
+  "category": "woodwork/panels",
+  "asks": [
+   "thickness"
+  ]
+ },
+ {
+  "category": "woodwork/timber",
+  "asks": [
+   "section"
   ]
  }
 ];

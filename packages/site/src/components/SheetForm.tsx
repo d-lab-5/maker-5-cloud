@@ -9,7 +9,7 @@ const UNITS: Array<[string, string]> = [
   ["", "—"], ["VLT", "V"], ["2Z", "mV"], ["AMP", "A"], ["4K", "mA"], ["WTT", "W"], ["KWT", "kW"], ["MMT", "mm"], ["CMT", "cm"],
   ["MTR", "m"], ["GRM", "g"], ["KGM", "kg"], ["HTZ", "Hz"], ["KHZ", "kHz"], ["MHZ", "MHz"], ["A86", "GHz"], ["OHM", "Ω"],
   ["CEL", "°C"], ["E09", "mAh"], ["AMH", "Ah"], ["4L", "MB"], ["E34", "GB"], ["C62", "#"], ["LUM", "lm"], ["KEL", "K"],
-  ["M46", "rpm"], ["NU", "N·m"], ["P1", "%"], ["MMK", "mm²"], ["INH", "in"], ["DD", "°"], ["SEC", "s"],
+  ["M46", "rpm"], ["NU", "N·m"], ["P1", "%"], ["MMK", "mm²"], ["INH", "in"], ["DD", "°"], ["SEC", "s"], ["BAR", "bar"],
 ];
 /** Choices that are connectors: saving one also sets it on the article, on
  *  this side. A cell's size and a bulb's base are plugs; the cells a device

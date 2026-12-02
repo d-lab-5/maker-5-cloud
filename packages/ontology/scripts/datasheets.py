@@ -91,6 +91,25 @@ C = {
  "port-count": ("Ports","Anschlüsse","Ports","number","C62",None,None,None),
  "pd-power": ("Power Delivery","Power Delivery","Power Delivery","number","WTT",None,None,None),
  "print-technology": ("Print technology","Drucktechnik","Technologie d’impression","choice",None,None,None,"PrintTechnologies"),
+ "rated-current": ("Rated current","Bemessungsstrom","Courant assigné","number","AMP",None,None,None),
+ "poles": ("Poles","Pole","Pôles","number","C62",None,None,None),
+ "trip-curve": ("Tripping curve","Auslösecharakteristik","Courbe de déclenchement","choice",None,None,None,"TripCurves"),
+ "breaking-capacity": ("Breaking capacity","Schaltvermögen","Pouvoir de coupure","text",None,None,None,None),
+ "rcd-type": ("RCD type","FI-Typ","Type de différentiel","choice",None,None,None,"RcdTypes"),
+ "sensitivity": ("Rated residual current","Bemessungsfehlerstrom","Sensibilité","number","4K",None,None,None),
+ "mounting": ("Mounting","Montage","Pose","choice",None,None,None,"Mountings"),
+ "conductor-count": ("Conductors","Adern","Conducteurs","number","C62",None,None,None),
+ "wire-type": ("Cable type","Leitungstyp","Type de câble","text",None,None,None,None),
+ "pipe-material": ("Material","Werkstoff","Matériau","choice",None,None,None,"PipeMaterials"),
+ "pipe-size": ("Nominal size","Nennweite","Diamètre nominal","number",None,"DN",None,None),
+ "thread": ("Thread","Gewinde","Filetage","text",None,None,None,None),
+ "joint": ("Joint","Verbindung","Raccordement","choice",None,None,None,"PipeJoints"),
+ "outer-diameter": ("Outer diameter","Außendurchmesser","Diamètre extérieur","number","MMT",None,None,None),
+ "wall-thickness": ("Wall thickness","Wandstärke","Épaisseur de paroi","number","MMT",None,None,None),
+ "max-pressure": ("Maximum pressure","Maximaler Druck","Pression maximale","number","BAR",None,None,None),
+ "wood": ("Wood or board","Holz oder Platte","Bois ou panneau","choice",None,None,None,"WoodMaterials"),
+ "thickness": ("Thickness","Dicke","Épaisseur","number","MMT",None,None,None),
+ "section": ("Cross-section (W × H)","Querschnitt (B × H)","Section (l × h)","text",None,None,None,None),
 }
 CH = {
  "CurrentTypes": (("Current types","Stromarten","Types de courant"), [("ac","AC","Wechselstrom","Alternatif"),("dc","DC","Gleichstrom","Continu")]),
@@ -126,6 +145,23 @@ CH = {
    ("de-qwertz","German (QWERTZ)","Deutsch (QWERTZ)","Allemand (QWERTZ)"),("ch-qwertz","Swiss (QWERTZ)","Schweiz (QWERTZ)","Suisse (QWERTZ)"),
    ("fr-azerty","French (AZERTY)","Französisch (AZERTY)","Français (AZERTY)"),("be-azerty","Belgian (AZERTY)","Belgisch (AZERTY)","Belge (AZERTY)"),
    ("us-qwerty","US (QWERTY)","US (QWERTY)","États-Unis (QWERTY)"),("uk-qwerty","UK (QWERTY)","UK (QWERTY)","Royaume-Uni (QWERTY)")]),
+ "TripCurves": (("Tripping curves","Auslösecharakteristiken","Courbes de déclenchement"), [
+   ("b","B","B","B"),("c","C","C","C"),("d","D","D","D")]),
+ "RcdTypes": (("RCD types (IEC 61008)","FI-Typen (IEC 61008)","Types de différentiels (CEI 61008)"), [
+   ("ac","AC","AC","AC"),("a","A","A","A"),("f","F","F","F"),("b","B","B","B")]),
+ "Mountings": (("Mountings","Montagearten","Types de pose"), [
+   ("flush","Flush","Unterputz","Encastré"),("surface","Surface","Aufputz","En saillie"),("din-rail","DIN rail","Hutschiene","Rail DIN")]),
+ "PipeMaterials": (("Pipe and fitting materials","Rohr- und Fittingwerkstoffe","Matériaux de tubes et raccords"), [
+   ("copper","Copper","Kupfer","Cuivre"),("brass","Brass","Messing","Laiton"),("stainless","Stainless steel","Edelstahl","Inox"),
+   ("galvanised","Galvanised steel","Verzinkter Stahl","Acier galvanisé"),("pvc","PVC","PVC","PVC"),("pe","PE","PE","PE"),
+   ("pex","PEX","PEX","PER (PEX)"),("multilayer","Multilayer","Mehrschichtverbund","Multicouche"),("pp","PP","PP","PP")]),
+ "PipeJoints": (("Pipe joints","Rohrverbindungen","Raccordements"), [
+   ("thread","Threaded","Gewinde","Fileté"),("press","Press","Press","À sertir"),("compression","Compression","Klemmring","À compression"),
+   ("solder","Soldered","Gelötet","À souder"),("push-fit","Push-fit","Steck","Instantané"),("glue","Glued","Geklebt","À coller")]),
+ "WoodMaterials": (("Woods and boards","Hölzer und Platten","Bois et panneaux"), [
+   ("spruce","Spruce","Fichte","Épicéa"),("pine","Pine","Kiefer","Pin"),("larch","Larch","Lärche","Mélèze"),("douglas","Douglas fir","Douglasie","Douglas"),
+   ("oak","Oak","Eiche","Chêne"),("beech","Beech","Buche","Hêtre"),("birch","Birch","Birke","Bouleau"),("poplar","Poplar","Pappel","Peuplier"),
+   ("plywood","Plywood","Sperrholz","Contreplaqué"),("mdf","MDF","MDF","MDF"),("osb","OSB","OSB","OSB"),("chipboard","Chipboard","Spanplatte","Aggloméré")]),
  "PrintTechnologies": (("Print technologies","Drucktechniken","Technologies d’impression"), [
    ("inkjet","Inkjet","Tintenstrahl","Jet d’encre"),("laser","Laser","Laser","Laser"),("thermal","Thermal","Thermo","Thermique")]),
 }
@@ -157,6 +193,15 @@ T = [  # (template name, category IRI or None for every article, asks)
  ("PeripheralsHeadsets","CategoryPeripheralsHeadsets",["microphone","noise-cancelling"]),
  ("PeripheralsHubsDocks","CategoryPeripheralsHubsDocks",["port-count","pd-power","ethernet-ports"]),
  ("PeripheralsPrinters","CategoryPeripheralsPrinters",["print-technology","resolution"]),
+ ("Installation","CategoryInstallation",["rated-current","poles","mounting","ip-rating"]),
+ ("InstallationProtection","CategoryInstallationProtection",["trip-curve","breaking-capacity","rcd-type","sensitivity"]),
+ ("InstallationWire","CategoryInstallationWire",["wire-type","conductor-count","cross-section","cable-length"]),
+ ("Plumbing","CategoryPlumbing",["pipe-material","pipe-size","thread","joint","max-pressure"]),
+ ("PlumbingPipes","CategoryPlumbingPipes",["outer-diameter","wall-thickness"]),
+ ("Woodwork","CategoryWoodwork",["wood"]),
+ ("WoodworkPanels","CategoryWoodworkPanels",["thickness"]),
+ ("WoodworkTimber","CategoryWoodworkTimber",["section"]),
+ ("WoodworkHardware","CategoryWoodworkHardware",["thread"]),
 ]
 q = lambda s: '"' + s.replace('"','\\"') + '"'
 o = ["""# The datasheet templates of Maker-5 (ADR-0031 in maker-5-shared).

@@ -596,6 +596,168 @@ export const CATEGORY_LIST: Category[] = [
   }
  },
  {
+  "code": "installation",
+  "top": null,
+  "label": {
+   "en": "Electrical installation",
+   "de": "Elektroinstallation",
+   "fr": "Installation électrique"
+  }
+ },
+ {
+  "code": "installation/protection",
+  "top": "installation",
+  "label": {
+   "en": "Breakers & RCDs",
+   "de": "Leitungsschutz & FI",
+   "fr": "Disjoncteurs & différentiels"
+  }
+ },
+ {
+  "code": "installation/switches-sockets",
+  "top": "installation",
+  "label": {
+   "en": "Switches & sockets",
+   "de": "Schalter & Steckdosen",
+   "fr": "Interrupteurs & prises"
+  }
+ },
+ {
+  "code": "installation/boxes-conduits",
+  "top": "installation",
+  "label": {
+   "en": "Boxes & conduits",
+   "de": "Dosen & Rohre",
+   "fr": "Boîtes & gaines"
+  }
+ },
+ {
+  "code": "installation/boards",
+  "top": "installation",
+  "label": {
+   "en": "Distribution boards",
+   "de": "Verteiler",
+   "fr": "Tableaux électriques"
+  }
+ },
+ {
+  "code": "installation/wire",
+  "top": "installation",
+  "label": {
+   "en": "Installation cable",
+   "de": "Installationsleitung",
+   "fr": "Câbles d’installation"
+  }
+ },
+ {
+  "code": "plumbing",
+  "top": null,
+  "label": {
+   "en": "Plumbing & sanitary",
+   "de": "Sanitär",
+   "fr": "Plomberie & sanitaire"
+  }
+ },
+ {
+  "code": "plumbing/pipes",
+  "top": "plumbing",
+  "label": {
+   "en": "Pipes",
+   "de": "Rohre",
+   "fr": "Tubes"
+  }
+ },
+ {
+  "code": "plumbing/fittings",
+  "top": "plumbing",
+  "label": {
+   "en": "Fittings",
+   "de": "Fittings",
+   "fr": "Raccords"
+  }
+ },
+ {
+  "code": "plumbing/valves",
+  "top": "plumbing",
+  "label": {
+   "en": "Valves & taps",
+   "de": "Ventile & Hähne",
+   "fr": "Vannes & robinets"
+  }
+ },
+ {
+  "code": "plumbing/seals",
+  "top": "plumbing",
+  "label": {
+   "en": "Seals & gaskets",
+   "de": "Dichtungen",
+   "fr": "Joints"
+  }
+ },
+ {
+  "code": "plumbing/fixtures",
+  "top": "plumbing",
+  "label": {
+   "en": "Fixtures & mixers",
+   "de": "Armaturen",
+   "fr": "Robinetterie & mitigeurs"
+  }
+ },
+ {
+  "code": "plumbing/drainage",
+  "top": "plumbing",
+  "label": {
+   "en": "Drainage",
+   "de": "Abwasser",
+   "fr": "Évacuation"
+  }
+ },
+ {
+  "code": "woodwork",
+  "top": null,
+  "label": {
+   "en": "Woodwork",
+   "de": "Holzbearbeitung",
+   "fr": "Menuiserie"
+  }
+ },
+ {
+  "code": "woodwork/panels",
+  "top": "woodwork",
+  "label": {
+   "en": "Boards & panels",
+   "de": "Platten",
+   "fr": "Panneaux"
+  }
+ },
+ {
+  "code": "woodwork/timber",
+  "top": "woodwork",
+  "label": {
+   "en": "Timber",
+   "de": "Kantholz & Latten",
+   "fr": "Bois massif & tasseaux"
+  }
+ },
+ {
+  "code": "woodwork/hardware",
+  "top": "woodwork",
+  "label": {
+   "en": "Hinges, runners & fittings",
+   "de": "Beschläge",
+   "fr": "Quincaillerie"
+  }
+ },
+ {
+  "code": "woodwork/finishes",
+  "top": "woodwork",
+  "label": {
+   "en": "Glues & finishes",
+   "de": "Leime & Oberflächen",
+   "fr": "Colles & finitions"
+  }
+ },
+ {
   "code": "tools",
   "top": null,
   "label": {
