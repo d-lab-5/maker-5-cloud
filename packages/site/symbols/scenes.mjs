@@ -99,7 +99,7 @@ const SCENES = {
     ["stethoscope", "Doctor", "Arzt", "Médecin"], ["heart-rate-monitor", "Heart rate", "Puls", "Pouls"], ["heartbeat", "Health", "Gesundheit", "Santé"],
     ["ribbon-health", "Care", "Pflege", "Soins"]],
   ventilation: [
-    ["propeller", "Fan", "Lüfter", "Ventilateur"], ["propeller-off", "Fan off", "Lüfter aus", "Ventilateur arrêté"], ["wind", "Air flow", "Luftstrom", "Flux d'air"],
+    ["propeller", "Fan (ventilator)", "Ventilator (Lüfter)", "Ventilateur"], ["propeller-off", "Fan off (ventilator off)", "Ventilator aus", "Ventilateur arrêté"], ["wind", "Air flow", "Luftstrom", "Flux d'air"],
     ["wind-off", "No draught", "Kein Luftzug", "Pas de courant d'air"], ["air-conditioning", "Air conditioning", "Klimaanlage", "Climatisation"],
     ["air-conditioning-disabled", "Air conditioning off", "Klimaanlage aus", "Climatisation arrêtée"], ["window", "Air the room", "Lüften", "Aérer"],
     ["filter", "Filter", "Filter", "Filtre"], ["filter-cog", "Change the filter", "Filter wechseln", "Changer le filtre"], ["droplets", "Humidity", "Luftfeuchte", "Humidité"],
@@ -107,7 +107,7 @@ const SCENES = {
     ["sun-wind", "Fresh air", "Frischluft", "Air frais"], ["recycle", "Heat recovery", "Wärmerückgewinnung", "Récupération de chaleur"],
     ["temperature", "Temperature", "Temperatur", "Température"], ["snowflake", "Cooling", "Kühlen", "Refroidir"], ["temperature-sun", "Heating", "Heizen", "Chauffer"],
     ["alarm-smoke", "Smoke alarm", "Rauchmelder", "Détecteur de fumée"], ["gauge", "Air quality", "Luftqualität", "Qualité de l'air"],
-    ["windsock", "Outside air", "Außenluft", "Air extérieur"], ["windmill", "Ventilator", "Ventilator", "Ventilateur de plafond"]],
+    ["windsock", "Outside air", "Außenluft", "Air extérieur"]],
   weather: [
     ["sun", "Sun", "Sonne", "Soleil"], ["cloud", "Cloud", "Wolke", "Nuage"], ["cloud-snow", "Snow", "Schnee", "Neige"],
     ["wind", "Wind", "Wind", "Vent"], ["umbrella", "Umbrella", "Regenschirm", "Parapluie"], ["temperature-snow", "Frost", "Frost", "Gel"]],
