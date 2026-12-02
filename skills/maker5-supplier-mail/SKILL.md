@@ -159,9 +159,13 @@ queue.
 
 1. `label_folders` lists their folders, and a folder's labels.
 2. `label_symbols` finds symbols: NF C 15-100 / IEC 60617 installation
-   symbols (sockets, switches, breakers, RCDs, lights, appliances) and scene
-   icons (Christmas, wellness and massage, cozy, home, workshop, water,
-   safety, weather), by words in any language.
+   symbols (sockets, switches, breakers, RCDs, lights, appliances), each
+   with a friendly icon of the same name, and scene icons (Christmas,
+   Easter, Halloween, celebration, wellness and massage, cozy, home,
+   kitchen, garden, children, storage, workshop, water, ventilation, sport,
+   travel, media, animals, health, safety, weather), by words in any
+   language. Use the technical symbol on a fuse board or a plan, the
+   friendly icon where people read the label at a glance.
 3. Show the label first: its size in mm, each text, symbol and QR code
    with where it goes. Only after a yes, `make_label` makes it in a folder,
    and may queue copies at once. A fuse board set is one small label per

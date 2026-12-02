@@ -59,8 +59,11 @@ export const LABEL_TOOLS: Tool[] = [
     title: "Label symbols",
     description:
       "The symbols a label can show: NF C 15-100 / IEC 60617 installation symbols (sockets, switches, breakers, RCDs, lights, " +
-      "appliances) and scene icons (Christmas, wellness and massage, cozy, home, workshop, water, safety, weather). " +
-      "Search by words in en, de or fr, or list a category (nfc15100, scene) or a subcategory.",
+      "appliances), each with a friendly icon twin (category friendly, the same names: friendly/<id> for nfc15100/<id>; " +
+      "take the friendly one where people read the label at a glance, the technical one on a fuse board or a plan), " +
+      "and scene icons (Christmas, Easter, Halloween, celebration, wellness and massage, cozy, home, kitchen, garden, " +
+      "children, storage, workshop, water, ventilation, sport, travel, media, animals, health, safety, weather). " +
+      "Search by words in en, de or fr, or list a category (nfc15100, friendly, scene) or a subcategory.",
     inputSchema: obj({
       query: { type: "string", maxLength: 60 },
       category: { type: "string", enum: SYMBOL_INDEX.map((c) => c.id) },
@@ -75,7 +78,7 @@ export const LABEL_TOOLS: Tool[] = [
         for (const s of c.symbols) {
           if (args.sub && s.sub !== args.sub) continue;
           const hay = [s.id, ...Object.values(s.name), s.iec60617 ?? "", s.nfc15100 ?? ""].join(" ").toLowerCase();
-          if (words.every((w) => hay.includes(w))) out.push({ id: s.id, name: s.name.en, sub: s.sub, ...(s.nfc15100 ? { nfc15100: s.nfc15100 } : {}) });
+          if (words.every((w) => hay.includes(w))) out.push({ id: s.id, name: s.name.en, sub: s.sub, ...(s.nfc15100 ? { nfc15100: s.nfc15100 } : {}), ...(s.twin ? { twin: s.twin } : {}) });
         }
       }
       if (!words.length && !args.category) return { categories: SYMBOL_INDEX.map((c) => ({ id: c.id, name: c.name.en, subs: c.subs.map((s) => s.id) })) };
