@@ -21,6 +21,7 @@ import { claimsOf, tenantsOf } from "../shared/claims";
 import { MfaRequired, emailOf, requireMfa } from "../shared/mfa";
 import { canRead, isAdminOf, readableSpaces } from "../shared/spaces";
 import * as st from "../materials-shared/store";
+import { checkLab, labsOf } from "../materials-shared/labs";
 import { templateFor } from "@dlab5/inventory/templates";
 import type { Step } from "../materials-shared/stock";
 import { clientKindOf } from "../shared/clientName";
@@ -69,9 +70,13 @@ export const handler = async (event: AppSyncResolverEvent<Args>) => {
     if (ADMIN_OPS.has(op) || (op === "changeUnit" && a.retire)) await requireMfa(userPoolId, username);
     switch (op) {
       // reads
-      case "workspaces": return [...actor.tenants].map((id) => ({
-        id, name: spaces.find((v) => v.tenantId === id)?.tenantName ?? id, admin: actor.admin(id),
-      }));
+      case "workspaces": {
+        // ADR-0034: each organisation's kind of lab, for the categories it offers
+        const labs = await labsOf([...actor.tenants]);
+        return [...actor.tenants].map((id) => ({
+          id, name: spaces.find((v) => v.tenantId === id)?.tenantName ?? id, admin: actor.admin(id), lab: labs[id],
+        }));
+      }
       case "articles": return await st.listArticles(actor, t, String(a.q ?? ""), String(a.category ?? ""), String(a.connector ?? ""));
       case "articleConnectors": return await st.articleConnectors(actor, t, String(a.articleId ?? ""), a.connectors);
       case "article": return await st.article(actor, t, String(a.id));
@@ -79,7 +84,7 @@ export const handler = async (event: AppSyncResolverEvent<Args>) => {
       case "resolve": return await st.resolve(actor, String(a.code ?? ""));
       case "spaceMaterials": return await st.spaceMaterials(actor, String(a.spaceId));
       // the catalogue
-      case "saveArticle": return await st.saveArticle(actor, t, a.article ?? {});
+      case "saveArticle": await checkLab(t, [a.article?.category]); return await st.saveArticle(actor, t, a.article ?? {});
       case "acceptArticle": return await st.acceptArticle(actor, t, String(a.id));
       case "dropProposed": return await st.dropProposed(actor, t, String(a.id));
       case "deleteArticle": return await st.deleteArticle(actor, t, String(a.id));
@@ -106,7 +111,7 @@ export const handler = async (event: AppSyncResolverEvent<Args>) => {
       case "ordersAdd": return await st.ordersAdd(actor, t, a);
       case "checkOrder": return await st.checkOrder(actor, t, a);
       // from a chat (ADR-0025): articles proposed for an admin to accept, a shop's number on an article
-      case "propose": return await st.proposeArticles(actor, t, a.articles);
+      case "propose": await checkLab(t, Array.isArray(a.articles) ? a.articles.map((x: { category?: unknown }) => x?.category) : []); return await st.proposeArticles(actor, t, a.articles);
       case "articleRef": return await st.articleRef(actor, t, String(a.articleId ?? ""), String(a.ref ?? ""));
       case "saveDatasheet": return await st.saveDatasheet(actor, t, String(a.articleId ?? ""), a.ttl);
       case "proposeDatasheet": return await st.proposeDatasheet(actor, t, String(a.articleId ?? ""), a.ttl);

@@ -20,6 +20,8 @@
 export interface Tenant {
   id: string;
   name: string;
+  /** "electronics" (or absent) or "general": which categories its stock offers (ADR-0034). */
+  lab?: string | null;
 }
 
 /**

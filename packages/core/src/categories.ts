@@ -20,7 +20,23 @@ export const categoryOf = (v: unknown): string => {
   const s = String(v ?? "");
   return CATEGORY_CODES.includes(s) ? s : Object.hasOwn(LEGACY_CATEGORIES, s) ? LEGACY_CATEGORIES[s] : "other";
 };
-export const topCategories = (): Category[] => CATEGORY_LIST.filter((c) => !c.top);
+/**
+ * The kinds of lab an organisation is (ADR-0034 in maker-5-shared): an
+ * electronics lab and a general lab (plumbing, woodwork, electrical
+ * installation) offer different categories, so the two stocks don't mix.
+ * Tools, fasteners, consumables and "other" are in both. An organisation
+ * without a lab is an electronics lab, as every one was before.
+ */
+export const LABS = ["electronics", "general"] as const;
+export type Lab = (typeof LABS)[number];
+export const labOf = (v: unknown): Lab => (v === "general" ? "general" : "electronics");
+/** Whether a category is offered in that lab; with no lab given, every category is. */
+export const inLab = (code: string, lab?: string | null): boolean => {
+  if (!lab) return true;
+  const c = CATEGORY_LIST.find((x) => x.code === categoryOf(code));
+  return Boolean(c && c.labs.includes(labOf(lab)));
+};
+export const topCategories = (lab?: string | null): Category[] => CATEGORY_LIST.filter((c) => !c.top && (!lab || c.labs.includes(labOf(lab))));
 export const subCategories = (top: string): Category[] => CATEGORY_LIST.filter((c) => c.top === top);
 export const inCategory = (value: string, filter: string): boolean => {
   if (!filter) return true;

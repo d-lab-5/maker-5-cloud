@@ -25,6 +25,17 @@ export function Qr({ text, size = 176, ecc = "M", quiet = 4, label = "QR code" }
   );
 }
 
+/** A QR code as one path of 1-unit modules, with its side in modules (quiet zone included): for drawing inside another SVG. */
+export function qrPath(text: string, ecc: "L" | "M" | "Q" | "H" = "M", quiet = 4): { d: string; n: number } {
+  const q = qrcode(0, ecc);
+  q.addData(text, /^[0-9A-Z $%*+\-./:]*$/.test(text) ? "Alphanumeric" : "Byte");
+  q.make();
+  const n = q.getModuleCount();
+  let d = "";
+  for (let r = 0; r < n; r++) for (let c = 0; c < n; c++) if (q.isDark(r, c)) d += `M${c + quiet} ${r + quiet}h1v1h-1z`;
+  return { d, n: n + 2 * quiet };
+}
+
 /** The module count a text needs: what decides how small a label can be printed. */
 export function qrModules(text: string, ecc: "L" | "M" = "M"): number {
   const q = qrcode(0, ecc);

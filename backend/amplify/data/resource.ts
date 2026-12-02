@@ -5,6 +5,7 @@ import { graphs } from "../functions/graphs/resource";
 import { edgeDeviceApproval } from "../functions/edgeDeviceApproval/resource";
 import { edgeRelease } from "../functions/edgeRelease/resource";
 import { materials } from "../functions/materials/resource";
+import { labels } from "../functions/labels/resource";
 
 /**
  * DynamoDB holds *metadata and structural references only*.
@@ -36,6 +37,8 @@ const schema = a.schema({
       /** Minted, never derived from the name. ADR-0003. */
       id: a.id().required(),
       name: a.string().required(),
+      /** "electronics" (or absent) or "general": which categories its stock offers. ADR-0034. */
+      lab: a.string(),
     })
     .authorization((allow) => [
       allow.groupDefinedIn("id").to(["read"]),
@@ -248,7 +251,7 @@ const schema = a.schema({
 
   addTenant: a
     .mutation()
-    .arguments({ name: a.string().required(), adminEmail: a.string().required(), sameAs: a.string() })
+    .arguments({ name: a.string().required(), adminEmail: a.string().required(), sameAs: a.string(), lab: a.string() })
     .returns(a.ref("Tenant"))
     .authorization((allow) => [allow.group("mk-admins")])
     .handler(a.handler.function(tenants)),
@@ -262,7 +265,7 @@ const schema = a.schema({
 
   renameTenant: a
     .mutation()
-    .arguments({ tenantId: a.string().required(), name: a.string().required() })
+    .arguments({ tenantId: a.string().required(), name: a.string().required(), lab: a.string() })
     .returns(a.ref("Tenant"))
     .authorization((allow) => [allow.authenticated()])
     .handler(a.handler.function(tenants)),
@@ -339,6 +342,26 @@ const schema = a.schema({
     .returns(a.json())
     .authorization((allow) => [allow.authenticated()])
     .handler(a.handler.function(materials)),
+
+  /* ---------------------------------------------------------------------- *
+   * A person's labels (ADR-0035, ADR-0036 in maker-5-shared): one print queue
+   * for every label, label folders and designed labels. The labels function
+   * keys every row by the caller's sub; see functions/labels/handler.ts.
+   * ---------------------------------------------------------------------- */
+
+  labels: a
+    .query()
+    .arguments({ op: a.string().required(), args: a.json() })
+    .returns(a.json())
+    .authorization((allow) => [allow.authenticated()])
+    .handler(a.handler.function(labels)),
+
+  changeLabels: a
+    .mutation()
+    .arguments({ op: a.string().required(), args: a.json() })
+    .returns(a.json())
+    .authorization((allow) => [allow.authenticated()])
+    .handler(a.handler.function(labels)),
 });
 
 export type Schema = ClientSchema<typeof schema>;

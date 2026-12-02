@@ -39,18 +39,22 @@ export const CABLE = { face: 34, wrap: 20 };
 export const A4 = { w: 210, h: 297, margin: 5, gap: 1.5 };
 export type Paper = typeof A4;
 
-export interface Placed<T> { item: T; size: Size; x: number; y: number; w: number; h: number }
+/** A code label's size, or a designed label (ADR-0036) that brings its own w × h in mm. */
+export type Kind = Size | "design";
+export interface Placed<T> { item: T; size: Kind; x: number; y: number; w: number; h: number }
+const dims = (x: { size: Kind; w?: number; h?: number }) =>
+  x.size === "design" ? { w: Number(x.w) || 10, h: Number(x.h) || 10 } : CELL[x.size];
 
 interface Column { x: number; w: number; bottom: number }
 interface Shelf { sheet: number; y: number; h: number; right: number; cols: Column[] }
 
 const EPS = 1e-6;
 
-export function pack<T>(items: Array<{ item: T; size: Size }>, opts: { paper?: Paper; usedTop?: number } = {}) {
+export function pack<T>(items: Array<{ item: T; size: Kind; w?: number; h?: number }>, opts: { paper?: Paper; usedTop?: number } = {}) {
   const P = opts.paper ?? A4;
   const maxX = P.w - P.margin, maxY = P.h - P.margin;
   const top = (sheet: number) => P.margin + (sheet === 0 ? Math.max(0, opts.usedTop ?? 0) : 0);
-  const order = items.map((x, i) => ({ ...x, i, ...CELL[x.size] }))
+  const order = items.map((x, i) => ({ item: x.item, size: x.size, i, ...dims(x) }))
     .sort((a, b) => b.h - a.h || b.w - a.w || a.i - b.i);
   const sheets: Placed<T>[][] = [];
   const shelves: Shelf[] = [];
@@ -91,7 +95,7 @@ export function pack<T>(items: Array<{ item: T; size: Size }>, opts: { paper?: P
     const shift = Math.max(0, (maxX - right) / 2);
     for (const p of sheet) p.x = Math.round((p.x + shift) * 100) / 100;
   }
-  const area = items.reduce((n, x) => n + CELL[x.size].w * CELL[x.size].h, 0);
+  const area = items.reduce((n, x) => n + dims(x).w * dims(x).h, 0);
   const last = sheets.length - 1;
   return {
     sheets,

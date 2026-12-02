@@ -41,4 +41,10 @@ export const MCP_SCOPE: { group: string; tools: ScopeTool[] }[] = [
     { name: "set_connectors", what: "An article's connectors (admins, with two-step sign-in)", writes: true },
     { name: "link_units", what: "That one thing powers, connects or serves another", writes: true },
   ] },
+  { group: "Your labels", tools: [
+    { name: "label_folders", what: "Your label folders and the labels in them" },
+    { name: "label_symbols", what: "The NF C 15-100 and scene symbols a label can show" },
+    { name: "make_label", what: "A new label in one of your folders", writes: true },
+    { name: "queue_labels", what: "Your labels into your print queue; you print it", writes: true },
+  ] },
 ];

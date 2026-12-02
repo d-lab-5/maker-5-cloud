@@ -268,6 +268,12 @@ export function Shell({ children, space, active, title }: ShellProps) {
                 {t("nav.scan")}
               </Link>
             </li>
+            <li>
+              <Link className={`mk-rail__item${active === "labels" ? " mk-rail__item--on" : ""}`} to="/labels/">
+                {icon(<><path d="M3 7l4-4h12a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H7l-4-4z" /><path d="M9 9h8M9 13h6" /></>)}
+                {t("nav.labels")}
+              </Link>
+            </li>
           </ul>
         </RailSection>
 

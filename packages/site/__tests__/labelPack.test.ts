@@ -72,3 +72,17 @@ test("a cable flag is the face, the wrap and a blank as long as the face, two to
   assert.equal(r.sheets.length, 1);
   assert.equal(new Set(r.sheets[0].map((p) => p.y)).size, 2);
 });
+
+test("designed labels of their own size pack with code labels on the same sheet (ADR-0035)", () => {
+  const items = [
+    ...many("box", 3),
+    ...Array.from({ length: 4 }, (_, i) => ({ item: `d${i}`, size: "design" as const, w: 100, h: 50 })),
+    ...Array.from({ length: 6 }, (_, i) => ({ item: `f${i}`, size: "design" as const, w: 18, h: 10 })),
+  ];
+  const r = pack(items);
+  sane(r.sheets);
+  assert.equal(r.sheets.flat().length, items.length);
+  const big = r.sheets.flat().find((p) => p.item === "d0")!;
+  assert.deepEqual([big.w, big.h], [100, 50]);
+  assert.throws(() => pack([{ item: "x", size: "design", w: 250, h: 10 }]), /does not fit/);
+});

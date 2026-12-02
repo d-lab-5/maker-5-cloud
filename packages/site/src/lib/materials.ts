@@ -59,7 +59,7 @@ export interface BoxDetail {
   movements: Movement[];
 }
 export interface CodeRow { pk: string; kind: "m5" | "ean" | "qr" | "nfc"; value: string }
-export interface StockWorkspace { id: string; name: string; admin: boolean }
+export interface StockWorkspace { id: string; name: string; admin: boolean; lab?: "electronics" | "general" }
 /** A code as the site reads it; a GS1 code also names a serial number and a batch. */
 export interface ReadCode { kind: string; value: string; serial?: string; batch?: string }
 export type Resolved =

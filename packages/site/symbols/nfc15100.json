@@ -1,0 +1,1130 @@
+{
+ "source": "DigitalHome.Cloud core, blockly/dxf/library (MIT)",
+ "symbols": [
+  {
+   "id": "nfc15100/agcp",
+   "sub": "protection",
+   "name": {
+    "en": "Main switch AGCP 500 mA selective",
+    "de": "Hauptschalter AGCP 500 mA selektiv",
+    "fr": "AGCP 500 mA sélectif"
+   },
+   "iec60617": "S00150",
+   "nfc15100": "771.311",
+   "d": "M-5 7L5 7M5 7L5 -7M5 -7L-5 -7M-5 -7L-5 7M-3 -3L3 3M0 -7L0 -11M0 7L0 11",
+   "texts": [
+    {
+     "x": -4,
+     "y": 1,
+     "s": 2,
+     "v": "AGCP"
+    },
+    {
+     "x": -4,
+     "y": 5,
+     "s": 1.5,
+     "v": "500mA-S"
+    }
+   ],
+   "box": [
+    -5.5,
+    -11.5,
+    11,
+    23
+   ]
+  },
+  {
+   "id": "nfc15100/ddr-30-ac",
+   "sub": "protection",
+   "name": {
+    "en": "RCD 30 mA type AC",
+    "de": "FI-Schalter 30 mA Typ AC",
+    "fr": "Interrupteur différentiel 30 mA type AC"
+   },
+   "iec60617": "S00910",
+   "nfc15100": "771.314",
+   "d": "M-5 6L5 6M5 6L5 -6M5 -6L-5 -6M-5 -6L-5 6M-4 -3L4 3M-4 3L4 -3M0 -6L0 -10M0 6L0 10",
+   "texts": [
+    {
+     "x": -4,
+     "y": 5,
+     "s": 1.5,
+     "v": "30mA"
+    },
+    {
+     "x": 2,
+     "y": 5,
+     "s": 1.8,
+     "v": "AC"
+    }
+   ],
+   "box": [
+    -5.5,
+    -10.5,
+    11,
+    21
+   ]
+  },
+  {
+   "id": "nfc15100/ddr-30-a",
+   "sub": "protection",
+   "name": {
+    "en": "RCD 30 mA type A",
+    "de": "FI-Schalter 30 mA Typ A",
+    "fr": "Interrupteur différentiel 30 mA type A"
+   },
+   "iec60617": "S00910",
+   "nfc15100": "771.314",
+   "d": "M-5 6L5 6M5 6L5 -6M5 -6L-5 -6M-5 -6L-5 6M-4 -3L4 3M-4 3L4 -3M0 -6L0 -10M0 6L0 10",
+   "texts": [
+    {
+     "x": -4,
+     "y": 5,
+     "s": 1.5,
+     "v": "30mA"
+    },
+    {
+     "x": 2,
+     "y": 5,
+     "s": 1.8,
+     "v": "A"
+    }
+   ],
+   "box": [
+    -5.5,
+    -10.5,
+    11,
+    21
+   ]
+  },
+  {
+   "id": "nfc15100/ddr-30-f",
+   "sub": "protection",
+   "name": {
+    "en": "RCD 30 mA type F",
+    "de": "FI-Schalter 30 mA Typ F",
+    "fr": "Interrupteur différentiel 30 mA type F"
+   },
+   "iec60617": "S00910",
+   "nfc15100": "771.314",
+   "d": "M-5 6L5 6M5 6L5 -6M5 -6L-5 -6M-5 -6L-5 6M-4 -3L4 3M-4 3L4 -3M0 -6L0 -10M0 6L0 10",
+   "texts": [
+    {
+     "x": -4,
+     "y": 5,
+     "s": 1.5,
+     "v": "30mA"
+    },
+    {
+     "x": 2,
+     "y": 5,
+     "s": 1.8,
+     "v": "F"
+    }
+   ],
+   "box": [
+    -5.5,
+    -10.5,
+    11,
+    21
+   ]
+  },
+  {
+   "id": "nfc15100/ddr-30-b",
+   "sub": "protection",
+   "name": {
+    "en": "RCD 30 mA type B",
+    "de": "FI-Schalter 30 mA Typ B",
+    "fr": "Interrupteur différentiel 30 mA type B"
+   },
+   "iec60617": "S00910",
+   "nfc15100": "771.314",
+   "d": "M-5 6L5 6M5 6L5 -6M5 -6L-5 -6M-5 -6L-5 6M-4 -3L4 3M-4 3L4 -3M0 -6L0 -10M0 6L0 10",
+   "texts": [
+    {
+     "x": -4,
+     "y": 5,
+     "s": 1.5,
+     "v": "30mA"
+    },
+    {
+     "x": 2,
+     "y": 5,
+     "s": 1.8,
+     "v": "B"
+    }
+   ],
+   "box": [
+    -5.5,
+    -10.5,
+    11,
+    21
+   ]
+  },
+  {
+   "id": "nfc15100/ddr-300-ac",
+   "sub": "protection",
+   "name": {
+    "en": "RCD 300 mA type AC",
+    "de": "FI-Schalter 300 mA Typ AC",
+    "fr": "Interrupteur différentiel 300 mA type AC"
+   },
+   "iec60617": "S00910",
+   "nfc15100": "771.314",
+   "d": "M-5 6L5 6M5 6L5 -6M5 -6L-5 -6M-5 -6L-5 6M-4 -3L4 3M-4 3L4 -3M0 -6L0 -10M0 6L0 10",
+   "texts": [
+    {
+     "x": -4,
+     "y": 5,
+     "s": 1.5,
+     "v": "300mA"
+    },
+    {
+     "x": 2,
+     "y": 5,
+     "s": 1.8,
+     "v": "AC"
+    }
+   ],
+   "box": [
+    -5.5,
+    -10.5,
+    11,
+    21
+   ]
+  },
+  {
+   "id": "nfc15100/ddr-300-a",
+   "sub": "protection",
+   "name": {
+    "en": "RCD 300 mA type A",
+    "de": "FI-Schalter 300 mA Typ A",
+    "fr": "Interrupteur différentiel 300 mA type A"
+   },
+   "iec60617": "S00910",
+   "nfc15100": "771.314",
+   "d": "M-5 6L5 6M5 6L5 -6M5 -6L-5 -6M-5 -6L-5 6M-4 -3L4 3M-4 3L4 -3M0 -6L0 -10M0 6L0 10",
+   "texts": [
+    {
+     "x": -4,
+     "y": 5,
+     "s": 1.5,
+     "v": "300mA"
+    },
+    {
+     "x": 2,
+     "y": 5,
+     "s": 1.8,
+     "v": "A"
+    }
+   ],
+   "box": [
+    -5.5,
+    -10.5,
+    11,
+    21
+   ]
+  },
+  {
+   "id": "nfc15100/mcb",
+   "sub": "protection",
+   "name": {
+    "en": "Miniature circuit breaker",
+    "de": "Leitungsschutzschalter",
+    "fr": "Disjoncteur divisionnaire"
+   },
+   "iec60617": "S00170",
+   "nfc15100": "771.312",
+   "d": "M-3 5L3 5M3 5L3 -5M3 -5L-3 -5M-3 -5L-3 5M-2 -2L2 2M1.2 1.5A1.2 1.2 0 0 1 -1.2 1.5M0 -5L0 -8M0 5L0 8",
+   "texts": [],
+   "box": [
+    -3.5,
+    -8.5,
+    7,
+    17
+   ]
+  },
+  {
+   "id": "nfc15100/spd",
+   "sub": "protection",
+   "name": {
+    "en": "Surge protective device",
+    "de": "Überspannungsschutz",
+    "fr": "Parafoudre"
+   },
+   "iec60617": "S01430",
+   "nfc15100": "771.443",
+   "d": "M-3 4L3 4M3 4L3 -4M3 -4L-3 -4M-3 -4L-3 4M-2 -2L2 -2M-2 -2L0 2M2 -2L0 2M0 -4L0 -7M0 4L0 7",
+   "texts": [
+    {
+     "x": -2,
+     "y": 3.5,
+     "s": 1.5,
+     "v": "SPD"
+    }
+   ],
+   "box": [
+    -3.5,
+    -7.5,
+    7,
+    15
+   ]
+  },
+  {
+   "id": "nfc15100/contactor",
+   "sub": "protection",
+   "name": {
+    "en": "Contactor",
+    "de": "Schütz",
+    "fr": "Contacteur"
+   },
+   "iec60617": "S00380",
+   "d": "M-3 5L3 5M3 5L3 -5M3 -5L-3 -5M-3 -5L-3 5M-2 -2L2 2M1 2A1 1 0 0 1 -1 2M0 -5L0 -8M0 5L0 8",
+   "texts": [
+    {
+     "x": -1.5,
+     "y": -3.5,
+     "s": 1.5,
+     "v": "KM"
+    }
+   ],
+   "box": [
+    -3.5,
+    -8.5,
+    7,
+    17
+   ]
+  },
+  {
+   "id": "nfc15100/telerupteur",
+   "sub": "protection",
+   "name": {
+    "en": "Impulse relay",
+    "de": "Stromstoßschalter",
+    "fr": "Télérupteur"
+   },
+   "iec60617": "S00395",
+   "d": "M-3 4L3 4M3 4L3 -4M3 -4L-3 -4M-3 -4L-3 4M-2 -1.5L2 1.5M-2.4 2a0.4 0.4 0 1 0 0.8 0a0.4 0.4 0 1 0 -0.8 0M0 -4L0 -7M0 4L0 7",
+   "texts": [
+    {
+     "x": -1.5,
+     "y": -2.5,
+     "s": 1.5,
+     "v": "TL"
+    }
+   ],
+   "box": [
+    -3.5,
+    -7.5,
+    7,
+    15
+   ]
+  },
+  {
+   "id": "nfc15100/transfo-tbt",
+   "sub": "protection",
+   "name": {
+    "en": "ELV transformer",
+    "de": "Kleinspannungstransformator",
+    "fr": "Transformateur TBT"
+   },
+   "iec60617": "S01290",
+   "d": "M-4 0a2.5 2.5 0 1 0 5 0a2.5 2.5 0 1 0 -5 0M-1 0a2.5 2.5 0 1 0 5 0a2.5 2.5 0 1 0 -5 0M0 -5L0 -3M0 5L0 3",
+   "texts": [
+    {
+     "x": -2,
+     "y": 7,
+     "s": 1.5,
+     "v": "TBT"
+    }
+   ],
+   "box": [
+    -4.5,
+    -5.5,
+    9,
+    13
+   ]
+  },
+  {
+   "id": "nfc15100/socket-16a",
+   "sub": "outlets",
+   "name": {
+    "en": "Socket outlet 2P+E 16 A",
+    "de": "Steckdose 2P+E 16 A",
+    "fr": "Prise 2P+T 16 A"
+   },
+   "iec60617": "S01800",
+   "nfc15100": "771.314.2",
+   "d": "M-3 0a3 3 0 1 0 6 0a3 3 0 1 0 -6 0M-3 0L3 0M0 0L0 1.5",
+   "texts": [
+    {
+     "x": -1.5,
+     "y": -3.5,
+     "s": 1.8,
+     "v": "16"
+    }
+   ],
+   "box": [
+    -3.5,
+    -5.8,
+    7,
+    9.3
+   ]
+  },
+  {
+   "id": "nfc15100/socket-20a",
+   "sub": "outlets",
+   "name": {
+    "en": "Socket outlet 2P+E 20 A",
+    "de": "Steckdose 2P+E 20 A",
+    "fr": "Prise 2P+T 20 A"
+   },
+   "iec60617": "S01800",
+   "d": "M-3 0a3 3 0 1 0 6 0a3 3 0 1 0 -6 0M-3 0L3 0M0 0L0 1.5",
+   "texts": [
+    {
+     "x": -1.5,
+     "y": -3.5,
+     "s": 1.8,
+     "v": "20"
+    }
+   ],
+   "box": [
+    -3.5,
+    -5.8,
+    7,
+    9.3
+   ]
+  },
+  {
+   "id": "nfc15100/socket-32a",
+   "sub": "outlets",
+   "name": {
+    "en": "Socket outlet 32 A",
+    "de": "Steckdose 32 A",
+    "fr": "Prise 32 A"
+   },
+   "iec60617": "S01800",
+   "d": "M-3 0a3 3 0 1 0 6 0a3 3 0 1 0 -6 0M-3 0L3 0M0 0L0 1.5",
+   "texts": [
+    {
+     "x": -1.5,
+     "y": -3.5,
+     "s": 1.8,
+     "v": "32"
+    }
+   ],
+   "box": [
+    -3.5,
+    -5.8,
+    7,
+    9.3
+   ]
+  },
+  {
+   "id": "nfc15100/socket-special",
+   "sub": "outlets",
+   "name": {
+    "en": "Dedicated socket",
+    "de": "Gerätesteckdose (eigener Stromkreis)",
+    "fr": "Prise spécialisée"
+   },
+   "d": "M-3 0a3 3 0 1 0 6 0a3 3 0 1 0 -6 0M-3 0L3 0M0 0L0 1.5M-2 2L2 -2",
+   "texts": [
+    {
+     "x": -1.5,
+     "y": -3.5,
+     "s": 1.8,
+     "v": "SP"
+    }
+   ],
+   "box": [
+    -3.5,
+    -5.8,
+    7,
+    9.3
+   ]
+  },
+  {
+   "id": "nfc15100/socket-rj45",
+   "sub": "outlets",
+   "name": {
+    "en": "RJ45 data socket",
+    "de": "Datendose RJ45",
+    "fr": "Prise RJ45"
+   },
+   "d": "M-2.5 2.5L2.5 2.5M2.5 2.5L2.5 -2.5M2.5 -2.5L-2.5 -2.5M-2.5 -2.5L-2.5 2.5M-1.5 0L1.5 0M-1.5 -1L1.5 -1",
+   "texts": [
+    {
+     "x": -2,
+     "y": -3,
+     "s": 1.5,
+     "v": "RJ45"
+    }
+   ],
+   "box": [
+    -3,
+    -5,
+    6,
+    8
+   ]
+  },
+  {
+   "id": "nfc15100/socket-tv",
+   "sub": "outlets",
+   "name": {
+    "en": "TV/SAT socket",
+    "de": "Antennendose TV/SAT",
+    "fr": "Prise TV/SAT"
+   },
+   "d": "M-3 3L3 3M3 3L3 -3M3 -3L-3 -3M-3 -3L-3 3M-1 0a1 1 0 1 0 2 0a1 1 0 1 0 -2 0",
+   "texts": [
+    {
+     "x": -1,
+     "y": -3.5,
+     "s": 1.5,
+     "v": "TV"
+    }
+   ],
+   "box": [
+    -3.5,
+    -5.5,
+    7,
+    9
+   ]
+  },
+  {
+   "id": "nfc15100/junction-box",
+   "sub": "outlets",
+   "name": {
+    "en": "Junction box",
+    "de": "Abzweigdose",
+    "fr": "Boîte de dérivation"
+   },
+   "d": "M-2 2L2 2M2 2L2 -2M2 -2L-2 -2M-2 -2L-2 2M-2 2L2 -2M-2 -2L2 2",
+   "texts": [],
+   "box": [
+    -2.5,
+    -2.5,
+    5,
+    5
+   ]
+  },
+  {
+   "id": "nfc15100/earth-bar",
+   "sub": "outlets",
+   "name": {
+    "en": "Earth terminal bar",
+    "de": "Erdungsschiene",
+    "fr": "Bornier de terre"
+   },
+   "d": "M-6 0L6 0M-5 0L-5 2M-3 0L-3 2M-1 0L-1 2M1 0L1 2M3 0L3 2M5 0L5 2",
+   "texts": [
+    {
+     "x": -4,
+     "y": -1.5,
+     "s": 1.5,
+     "v": "PE"
+    }
+   ],
+   "box": [
+    -6.5,
+    -3.5,
+    13,
+    6
+   ]
+  },
+  {
+   "id": "nfc15100/light-ceiling",
+   "sub": "lighting",
+   "name": {
+    "en": "Ceiling luminaire",
+    "de": "Deckenleuchte",
+    "fr": "Point lumineux plafond"
+   },
+   "iec60617": "S01550",
+   "d": "M-3 0a3 3 0 1 0 6 0a3 3 0 1 0 -6 0M-2.1 2.1L2.1 -2.1M-2.1 -2.1L2.1 2.1",
+   "texts": [],
+   "box": [
+    -3.5,
+    -3.5,
+    7,
+    7
+   ]
+  },
+  {
+   "id": "nfc15100/light-wall",
+   "sub": "lighting",
+   "name": {
+    "en": "Wall luminaire",
+    "de": "Wandleuchte",
+    "fr": "Applique murale"
+   },
+   "iec60617": "S01555",
+   "d": "M3 0A3 3 0 0 1 -3 0M-3 0L3 0M-2.1 -2.1L2.1 -2.1",
+   "texts": [],
+   "box": [
+    -3.5,
+    -3.5,
+    7,
+    7
+   ]
+  },
+  {
+   "id": "nfc15100/light-recessed",
+   "sub": "lighting",
+   "name": {
+    "en": "Recessed luminaire",
+    "de": "Einbauleuchte",
+    "fr": "Luminaire encastré"
+   },
+   "d": "M-3 0a3 3 0 1 0 6 0a3 3 0 1 0 -6 0M-2 0a2 2 0 1 0 4 0a2 2 0 1 0 -4 0M-2.1 2.1L2.1 -2.1M-2.1 -2.1L2.1 2.1",
+   "texts": [],
+   "box": [
+    -3.5,
+    -3.5,
+    7,
+    7
+   ]
+  },
+  {
+   "id": "nfc15100/light-spot",
+   "sub": "lighting",
+   "name": {
+    "en": "Spotlight",
+    "de": "Strahler",
+    "fr": "Projecteur"
+   },
+   "d": "M-2 0a2 2 0 1 0 4 0a2 2 0 1 0 -4 0M0 -2L0 -4M-2 0L-4 0M2 0L4 0M0 2L0 4",
+   "texts": [],
+   "box": [
+    -4.5,
+    -4.5,
+    9,
+    9
+   ]
+  },
+  {
+   "id": "nfc15100/emergency-light",
+   "sub": "lighting",
+   "name": {
+    "en": "Emergency light (BAES)",
+    "de": "Notleuchte (BAES)",
+    "fr": "Bloc autonome d'éclairage de sécurité (BAES)"
+   },
+   "d": "M-3 2L3 2M3 2L3 -2M3 -2L-3 -2M-3 -2L-3 2",
+   "texts": [
+    {
+     "x": -1.5,
+     "y": 1,
+     "s": 2.5,
+     "v": "BAES"
+    }
+   ],
+   "box": [
+    -3.5,
+    -2.5,
+    8.5,
+    5
+   ]
+  },
+  {
+   "id": "nfc15100/switch-simple",
+   "sub": "controls",
+   "name": {
+    "en": "Single switch",
+    "de": "Ausschalter",
+    "fr": "Interrupteur simple allumage"
+   },
+   "iec60617": "S00620",
+   "d": "M-1 0a1 1 0 1 0 2 0a1 1 0 1 0 -2 0M0 -1L2 -3M0 0L0 3",
+   "texts": [],
+   "box": [
+    -1.5,
+    -3.5,
+    4,
+    7
+   ]
+  },
+  {
+   "id": "nfc15100/switch-2way",
+   "sub": "controls",
+   "name": {
+    "en": "Two-way switch",
+    "de": "Wechselschalter",
+    "fr": "Va-et-vient"
+   },
+   "iec60617": "S00630",
+   "d": "M-1 0a1 1 0 1 0 2 0a1 1 0 1 0 -2 0M0 -1L2 -3M0 0L0 3",
+   "texts": [
+    {
+     "x": 2.5,
+     "y": -2,
+     "s": 1.2,
+     "v": "VV"
+    }
+   ],
+   "box": [
+    -1.5,
+    -3.7,
+    5.94,
+    7.2
+   ]
+  },
+  {
+   "id": "nfc15100/switch-double",
+   "sub": "controls",
+   "name": {
+    "en": "Double switch",
+    "de": "Serienschalter",
+    "fr": "Interrupteur double"
+   },
+   "d": "M-2.2 0a1 1 0 1 0 2 0a1 1 0 1 0 -2 0M0.2 0a1 1 0 1 0 2 0a1 1 0 1 0 -2 0M-1.2 -1L0.2 -3M1.2 -1L2.6 -3M0 0L0 3",
+   "texts": [],
+   "box": [
+    -2.7,
+    -3.5,
+    5.8,
+    7
+   ]
+  },
+  {
+   "id": "nfc15100/dimmer",
+   "sub": "controls",
+   "name": {
+    "en": "Dimmer",
+    "de": "Dimmer",
+    "fr": "Variateur"
+   },
+   "d": "M-1.5 0a1.5 1.5 0 1 0 3 0a1.5 1.5 0 1 0 -3 0M0 0L1.5 -1.5M0 -2L0 3",
+   "texts": [
+    {
+     "x": 2,
+     "y": 0.5,
+     "s": 1.2,
+     "v": "VAR"
+    }
+   ],
+   "box": [
+    -2,
+    -2.5,
+    6.66,
+    6
+   ]
+  },
+  {
+   "id": "nfc15100/push-button",
+   "sub": "controls",
+   "name": {
+    "en": "Push button",
+    "de": "Taster",
+    "fr": "Bouton poussoir"
+   },
+   "iec60617": "S00660",
+   "d": "M-1 0a1 1 0 1 0 2 0a1 1 0 1 0 -2 0M-1.5 0L-3 0M0 0L0 3",
+   "texts": [
+    {
+     "x": -3,
+     "y": -1.5,
+     "s": 1.2,
+     "v": "BP"
+    }
+   ],
+   "box": [
+    -3.5,
+    -3.2,
+    5,
+    6.7
+   ]
+  },
+  {
+   "id": "nfc15100/motion-sensor",
+   "sub": "controls",
+   "name": {
+    "en": "Motion sensor",
+    "de": "Bewegungsmelder",
+    "fr": "Détecteur de mouvement"
+   },
+   "d": "M-2.5 0a2.5 2.5 0 1 0 5 0a2.5 2.5 0 1 0 -5 0M-2 2L2 2",
+   "texts": [
+    {
+     "x": -2.5,
+     "y": 4,
+     "s": 1.5,
+     "v": "DM"
+    }
+   ],
+   "box": [
+    -3,
+    -3,
+    6,
+    7.5
+   ]
+  },
+  {
+   "id": "nfc15100/water-heater",
+   "sub": "appliances",
+   "name": {
+    "en": "Domestic hot water heater",
+    "de": "Warmwasserspeicher",
+    "fr": "Chauffe-eau électrique (ECS)"
+   },
+   "d": "M-3 3L3 3M3 3L3 -3M3 -3L-3 -3M-3 -3L-3 3",
+   "texts": [
+    {
+     "x": -2.5,
+     "y": 1,
+     "s": 1.8,
+     "v": "ECS"
+    }
+   ],
+   "box": [
+    -3.5,
+    -3.5,
+    7,
+    7
+   ]
+  },
+  {
+   "id": "nfc15100/vmc",
+   "sub": "appliances",
+   "name": {
+    "en": "Mechanical ventilation unit",
+    "de": "Kontrollierte Lüftung (VMC)",
+    "fr": "Ventilation mécanique contrôlée"
+   },
+   "d": "M-3 3L3 3M3 3L3 -3M3 -3L-3 -3M-3 -3L-3 3",
+   "texts": [
+    {
+     "x": -2.5,
+     "y": 1,
+     "s": 1.8,
+     "v": "VMC"
+    }
+   ],
+   "box": [
+    -3.5,
+    -3.5,
+    7,
+    7
+   ]
+  },
+  {
+   "id": "nfc15100/roller-shutter",
+   "sub": "appliances",
+   "name": {
+    "en": "Roller shutter",
+    "de": "Rollladen",
+    "fr": "Volet roulant"
+   },
+   "d": "M-3 3L3 3M3 3L3 -3M3 -3L-3 -3M-3 -3L-3 3",
+   "texts": [
+    {
+     "x": -2.5,
+     "y": 1,
+     "s": 1.8,
+     "v": "VR"
+    }
+   ],
+   "box": [
+    -3.5,
+    -3.5,
+    7,
+    7
+   ]
+  },
+  {
+   "id": "nfc15100/oven",
+   "sub": "appliances",
+   "name": {
+    "en": "Oven",
+    "de": "Backofen",
+    "fr": "Four"
+   },
+   "d": "M-3 3L3 3M3 3L3 -3M3 -3L-3 -3M-3 -3L-3 3",
+   "texts": [
+    {
+     "x": -2.5,
+     "y": 1,
+     "s": 1.8,
+     "v": "Four"
+    }
+   ],
+   "box": [
+    -3.5,
+    -3.5,
+    7,
+    7
+   ]
+  },
+  {
+   "id": "nfc15100/hob",
+   "sub": "appliances",
+   "name": {
+    "en": "Cooking hob",
+    "de": "Kochfeld",
+    "fr": "Plaque de cuisson"
+   },
+   "d": "M-4 3L4 3M4 3L4 -3M4 -3L-4 -3M-4 -3L-4 3",
+   "texts": [
+    {
+     "x": -3.5,
+     "y": 1,
+     "s": 1.8,
+     "v": "Plaque"
+    }
+   ],
+   "box": [
+    -4.5,
+    -3.5,
+    9,
+    7
+   ]
+  },
+  {
+   "id": "nfc15100/washing-machine",
+   "sub": "appliances",
+   "name": {
+    "en": "Washing machine",
+    "de": "Waschmaschine",
+    "fr": "Lave-linge"
+   },
+   "d": "M-3 3L3 3M3 3L3 -3M3 -3L-3 -3M-3 -3L-3 3",
+   "texts": [
+    {
+     "x": -2.5,
+     "y": 1,
+     "s": 1.8,
+     "v": "LL"
+    }
+   ],
+   "box": [
+    -3.5,
+    -3.5,
+    7,
+    7
+   ]
+  },
+  {
+   "id": "nfc15100/dishwasher",
+   "sub": "appliances",
+   "name": {
+    "en": "Dishwasher",
+    "de": "Geschirrspüler",
+    "fr": "Lave-vaisselle"
+   },
+   "d": "M-3 3L3 3M3 3L3 -3M3 -3L-3 -3M-3 -3L-3 3",
+   "texts": [
+    {
+     "x": -2.5,
+     "y": 1,
+     "s": 1.8,
+     "v": "LV"
+    }
+   ],
+   "box": [
+    -3.5,
+    -3.5,
+    7,
+    7
+   ]
+  },
+  {
+   "id": "nfc15100/motor",
+   "sub": "appliances",
+   "name": {
+    "en": "Motor",
+    "de": "Motor",
+    "fr": "Moteur"
+   },
+   "iec60617": "S00550",
+   "d": "M-3 0a3 3 0 1 0 6 0a3 3 0 1 0 -6 0",
+   "texts": [
+    {
+     "x": -1,
+     "y": 1,
+     "s": 2.5,
+     "v": "M"
+    }
+   ],
+   "box": [
+    -3.5,
+    -3.5,
+    7,
+    7
+   ]
+  },
+  {
+   "id": "nfc15100/bell",
+   "sub": "appliances",
+   "name": {
+    "en": "Bell",
+    "de": "Klingel",
+    "fr": "Sonnerie"
+   },
+   "d": "M3 0A3 3 0 0 1 -3 0M-3 0L3 0M-0.4 -0.5a0.4 0.4 0 1 0 0.8 0a0.4 0.4 0 1 0 -0.8 0",
+   "texts": [],
+   "box": [
+    -3.5,
+    -3.5,
+    7,
+    7
+   ]
+  },
+  {
+   "id": "nfc15100/meter",
+   "sub": "metering",
+   "name": {
+    "en": "Energy meter",
+    "de": "Stromzähler",
+    "fr": "Compteur d'énergie"
+   },
+   "d": "M-5 3L5 3M5 3L5 -3M5 -3L-5 -3M-5 -3L-5 3",
+   "texts": [
+    {
+     "x": -4,
+     "y": 1,
+     "s": 2,
+     "v": "kWh"
+    }
+   ],
+   "box": [
+    -5.5,
+    -3.5,
+    11,
+    7
+   ]
+  },
+  {
+   "id": "nfc15100/comm-panel",
+   "sub": "metering",
+   "name": {
+    "en": "Communication panel (ETEL)",
+    "de": "Kommunikationsverteiler (ETEL)",
+    "fr": "Tableau de communication (ETEL)"
+   },
+   "nfc15100": "771.558",
+   "d": "M-6 4L6 4M6 4L6 -4M6 -4L-6 -4M-6 -4L-6 4M-6 0L6 0",
+   "texts": [
+    {
+     "x": -5,
+     "y": -1,
+     "s": 1.8,
+     "v": "ETEL"
+    },
+    {
+     "x": -5,
+     "y": 3,
+     "s": 1.5,
+     "v": "RJ45 x N"
+    }
+   ],
+   "box": [
+    -6.5,
+    -4.5,
+    13,
+    9
+   ]
+  },
+  {
+   "id": "nfc15100/earth-rod",
+   "sub": "earthing",
+   "name": {
+    "en": "Earth rod",
+    "de": "Erder",
+    "fr": "Piquet de terre"
+   },
+   "iec60617": "S00050",
+   "d": "M0 -3L0 0M-3 0L3 0M-2 1L2 1M-1 2L1 2",
+   "texts": [],
+   "box": [
+    -3.5,
+    -3.5,
+    7,
+    6
+   ]
+  },
+  {
+   "id": "nfc15100/equipotential",
+   "sub": "earthing",
+   "name": {
+    "en": "Equipotential bonding",
+    "de": "Potentialausgleich",
+    "fr": "Liaison équipotentielle"
+   },
+   "d": "M-3 0L3 0M-2 1L2 1M0 0L0 -3",
+   "texts": [
+    {
+     "x": 1,
+     "y": -1,
+     "s": 1.5,
+     "v": "LEP"
+    }
+   ],
+   "box": [
+    -3.5,
+    -3.5,
+    7.7,
+    5
+   ]
+  },
+  {
+   "id": "nfc15100/circuit-end",
+   "sub": "other",
+   "name": {
+    "en": "Circuit end marker",
+    "de": "Stromkreisende",
+    "fr": "Fin de circuit"
+   },
+   "d": "M-0.6 0a0.6 0.6 0 1 0 1.2 0a0.6 0.6 0 1 0 -1.2 0M0 0L0 3",
+   "texts": [],
+   "box": [
+    -1.1,
+    -1.1,
+    2.2,
+    4.6
+   ]
+  },
+  {
+   "id": "nfc15100/box-heating",
+   "sub": "other",
+   "name": {
+    "en": "Heater / heat pump",
+    "de": "Heizkörper / Wärmepumpe",
+    "fr": "Convecteur / PAC"
+   },
+   "d": "M-4 3L4 3M4 3L4 -3M4 -3L-4 -3M-4 -3L-4 3M-2.5 1.2L2.5 1.2M-2.5 0L2.5 0M-2.5 -1.2L2.5 -1.2",
+   "texts": [],
+   "box": [
+    -4.5,
+    -3.5,
+    9,
+    7
+   ]
+  },
+  {
+   "id": "nfc15100/box-irve",
+   "sub": "other",
+   "name": {
+    "en": "EV charging point",
+    "de": "Ladestation für E-Autos (IRVE)",
+    "fr": "Borne de recharge IRVE"
+   },
+   "d": "M-4 3L4 3M4 3L4 -3M4 -3L-4 -3M-4 -3L-4 3",
+   "texts": [
+    {
+     "x": -3.5,
+     "y": 1,
+     "s": 1.8,
+     "v": "IRVE"
+    }
+   ],
+   "box": [
+    -4.5,
+    -3.5,
+    9,
+    7
+   ]
+  }
+ ]
+}

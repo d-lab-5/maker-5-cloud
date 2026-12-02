@@ -140,6 +140,10 @@ export function TenantPanel() {
     if (!name || name === h.name) return;
     try { await renameTenant(h.id, name); load(); } catch (e) { setError(message(e)); }
   };
+  const setLab = async (h: Tenant, lab: string) => {
+    if (!window.confirm(t("lab.change.ask", { name: h.name, lab: t(`lab.${lab}`) }))) return;
+    try { await renameTenant(h.id, h.name, lab); load(); } catch (e) { setError(message(e)); }
+  };
   const rename = async (v: Space) => {
     const name = window.prompt(t("hh.renamespace"), v.name);
     if (!name || name === v.name) return;
@@ -152,7 +156,12 @@ export function TenantPanel() {
         <div className="mk-panel" key={h.id}>
           <h2 className="mk-panel__title">
             {t("hh.title", { name: h.name })}{" "}
-            <button type="button" className="mk-linkbutton" onClick={() => void renameH(h)}>{t("hh.rename")}</button>
+            <button type="button" className="mk-linkbutton" onClick={() => void renameH(h)}>{t("hh.rename")}</button>{" "}
+            <select className="mk-select mk-select--inline" value={h.lab === "general" ? "general" : "electronics"} aria-label={t("lab.title")}
+              onChange={(e) => void setLab(h, e.target.value)}>
+              <option value="electronics">{t("lab.electronics")}</option>
+              <option value="general">{t("lab.general")}</option>
+            </select>
             <span className="mk-muted mk-id" title={t("hh.id")}> {h.id}</span>
           </h2>
           <p className="mk-panel__hint">{t("hh.hint")}</p>
@@ -192,6 +201,7 @@ export function OperatorPanel() {
   const [name, setName] = React.useState("");
   const [admin, setAdmin] = React.useState(session.email ?? "");
   const [sameAs, setSameAs] = React.useState("");
+  const [lab, setLab] = React.useState("electronics");
   const [busy, setBusy] = React.useState(false);
   const [error, setError] = React.useState<string | null>(null);
   const [made, setMade] = React.useState<Tenant | null>(null);
@@ -199,7 +209,7 @@ export function OperatorPanel() {
 
   const create = async () => {
     setBusy(true); setError(null);
-    try { setMade(await createTenant(name, admin, sameAs)); setName(""); setSameAs(""); }
+    try { setMade(await createTenant(name, admin, sameAs, lab)); setName(""); setSameAs(""); }
     catch (e) { setError(message(e)); }
     finally { setBusy(false); }
   };
@@ -215,6 +225,11 @@ export function OperatorPanel() {
         <input className="mk-input" placeholder={t("op.sameas")} value={sameAs} aria-label={t("op.sameas")}
           onChange={(e) => setSameAs(e.target.value)} spellCheck={false} autoComplete="off" />
         <span className="mk-muted">{t("op.sameas.hint")}</span>
+        <select className="mk-select" value={lab} onChange={(e) => setLab(e.target.value)} aria-label={t("lab.title")}>
+          <option value="electronics">{t("lab.electronics")}</option>
+          <option value="general">{t("lab.general")}</option>
+        </select>
+        <span className="mk-muted">{t("lab.hint")}</span>
         <button type="submit" className="mk-button" disabled={busy || !name.trim() || !admin.includes("@")}>
           {busy ? t("op.creating") : t("op.create")}
         </button>
