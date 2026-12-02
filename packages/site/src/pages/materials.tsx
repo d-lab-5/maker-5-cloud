@@ -1,4 +1,5 @@
 import * as React from "react";
+import { CopyId } from "../components/CopyId";
 import type { HeadFC, PageProps } from "gatsby";
 import { Shell } from "../components/Shell";
 import { LabelSheet, QueueSheet, type LabelItem, type Layout } from "../components/Labels";
@@ -164,7 +165,8 @@ const MaterialsPage: React.FC<PageProps> = () => {
                     onKeyDown={(e) => { if (e.key === "Enter") setOpen(a.id === open ? "" : a.id); }}>
                     <td><strong>{a.name}</strong>{a.mpn ? <span className="mk-muted"> · {a.mpn}</span> : null}
                       {a.tracking === "serial" && <span className="mk-pill">{t("mt.serial")}</span>}
-                      {a.proposed && <span className="mk-pill mk-pill--warn">{t("mt.proposed")}</span>}</td>
+                      {a.proposed && <span className="mk-pill mk-pill--warn">{t("mt.proposed")}</span>}
+                      <br /><CopyId id={a.id} /></td>
                     <td>{m.brandOf(a)}</td>
                     <td>{categoryName(a.category, lang, !cat.includes("/"))}</td>
                     <td className="mk-num">{a.onHand} {a.unit !== "pcs" ? a.unit : ""}</td>
@@ -560,6 +562,7 @@ function ArticlePanel({ tenantId, id, admin, onChanged, onDeleted, onClose, onLa
           {error && <p className="mk-error" role="alert">{error}</p>}
         </div>
       )}
+      <p className="mk-panel__hint">{t("mt.id")}: <CopyId id={a.id} /></p>
       {d.codes.length > 0 && (
         <p className="mk-panel__hint">{t("mt.codes")}: {d.codes.map((c) => <code key={c.pk} className="mk-id">{c.kind === "m5" ? c.value : `${c.kind}:${c.value}`}</code>)}</p>
       )}

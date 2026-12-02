@@ -346,6 +346,8 @@
   "mt.cancel": "Annuler",
   "mt.category": "Catégorie",
   "mt.codes": "Codes",
+  "mt.id": "Numéro d’article",
+  "mt.id.copy": "Copier {id}",
   "mt.count": "Compter",
   "mt.count.n": "ce qui est vraiment là",
   "mt.counted": "Le comptage est enregistré.",

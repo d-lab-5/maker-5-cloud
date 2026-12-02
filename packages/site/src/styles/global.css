@@ -1422,3 +1422,10 @@ button.mk-conn__card { cursor: pointer; }
 .mk-sheetform__row dt, .mk-sheetform__row dd { margin: 0; }
 .mk-sheetform__range { display: inline-flex; flex-wrap: wrap; gap: var(--mk-space-2); align-items: center; }
 @media (max-width: 520px) { .mk-sheetform__row { grid-template-columns: 1fr; } }
+
+/* An id with its copy button (CopyId): the article number, small beside the name */
+.mk-copyid { display: inline-flex; align-items: center; gap: 0.2rem; }
+.mk-copyid .mk-id { font-size: 0.8em; color: var(--mk-text-muted); }
+.mk-copyid__btn { border: 1px solid var(--mk-border); background: transparent; color: var(--mk-text-muted); border-radius: 4px;
+  padding: 0 0.3rem; font-size: 0.8em; line-height: 1.4; cursor: pointer; }
+.mk-copyid__btn:hover { color: var(--mk-text); border-color: var(--mk-text-muted); }

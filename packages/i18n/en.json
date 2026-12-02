@@ -346,6 +346,8 @@
   "mt.cancel": "Cancel",
   "mt.category": "Category",
   "mt.codes": "Codes",
+  "mt.id": "Article number",
+  "mt.id.copy": "Copy {id}",
   "mt.count": "Count",
   "mt.count.n": "what is really on hand",
   "mt.counted": "The count is saved.",
