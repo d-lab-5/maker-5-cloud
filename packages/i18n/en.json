@@ -842,7 +842,7 @@
   "lb2.add.rect": "+ Frame",
   "lb2.grid": "Grid",
   "lb2.zoom": "Zoom",
-  "lb2.hint": "Drag to move (snaps to 1 mm, 5 mm with Shift); arrow keys nudge; Delete removes.",
+  "lb2.hint": "Drag to move (snaps to 1 mm, 5 mm with Shift); arrow keys nudge; Ctrl+C and Ctrl+V copy and paste, also onto another label; Ctrl+D duplicates; Delete removes.",
   "lb2.props.none": "Click an element on the label to change it.",
   "lb2.text.default": "Text",
   "lb2.save": "Save",
@@ -886,5 +886,7 @@
   "lab.hint": "An electronics lab and a general lab (plumbing, woodwork, electrical installation) offer different categories; tools, fasteners and consumables are in both.",
   "lab.change.ask": "Make {name} a {lab}? Its articles keep their categories; new ones take the {lab}'s.",
   "lb2.symbol.toFriendly": "Use the friendly icon",
-  "lb2.symbol.toTechnical": "Use the NF C 15-100 symbol"
+  "lb2.symbol.toTechnical": "Use the NF C 15-100 symbol",
+  "lb2.back": "To back",
+  "lb2.duplicateEl": "Duplicate"
 }

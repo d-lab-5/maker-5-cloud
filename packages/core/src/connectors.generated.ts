@@ -1613,6 +1613,48 @@ export const CONNECTOR_LIST: Connector[] = [
   }
  },
  {
+  "code": "wifi",
+  "group": "net",
+  "label": {
+   "en": "Wi-Fi",
+   "de": "WLAN",
+   "fr": "Wi-Fi"
+  },
+  "words": "wlan wireless 802.11 funk",
+  "hint": {
+   "en": "Wireless network; no plug or socket, leave the side out.",
+   "de": "Funknetz; ohne Stecker oder Buchse, die Seite bleibt leer."
+  }
+ },
+ {
+  "code": "bluetooth",
+  "group": "net",
+  "label": {
+   "en": "Bluetooth",
+   "de": "Bluetooth",
+   "fr": "Bluetooth"
+  },
+  "words": "ble bt funk",
+  "hint": {
+   "en": "Short-range radio; no plug or socket, leave the side out.",
+   "de": "Nahfunk; ohne Stecker oder Buchse, die Seite bleibt leer."
+  }
+ },
+ {
+  "code": "zigbee",
+  "group": "net",
+  "label": {
+   "en": "Zigbee",
+   "de": "Zigbee",
+   "fr": "Zigbee"
+  },
+  "words": "802.15.4 funk smart home",
+  "hint": {
+   "en": "Smart-home radio mesh; no plug or socket, leave the side out.",
+   "de": "Smart-Home-Funknetz; ohne Stecker oder Buchse, die Seite bleibt leer."
+  }
+ },
+ {
   "code": "db9",
   "group": "net",
   "label": {

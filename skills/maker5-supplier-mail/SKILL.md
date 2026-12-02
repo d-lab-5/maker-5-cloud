@@ -162,8 +162,9 @@ queue.
    symbols (sockets, switches, breakers, RCDs, lights, appliances), each
    with a friendly icon of the same name, and scene icons (Christmas,
    Easter, Halloween, celebration, wellness and massage, cozy, home,
-   kitchen, garden, children, storage, workshop, water, ventilation, sport,
-   travel, media, animals, health, safety, weather), by words in any
+   kitchen, garden, children, storage, workshop, water, ventilation,
+   lighting scenes and lamps, switches, household appliances, network,
+   sport, travel, media, animals, health, safety, weather), by words in any
    language. Use the technical symbol on a fuse board or a plan, the
    friendly icon where people read the label at a glance.
 3. Show the label first: its size in mm, each text, symbol and QR code

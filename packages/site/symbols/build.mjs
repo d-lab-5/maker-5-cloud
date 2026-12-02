@@ -31,7 +31,9 @@ const CATEGORIES = [
       kitchen: ["Kitchen & pantry", "Küche & Vorrat", "Cuisine & garde-manger"], garden: ["Garden", "Garten", "Jardin"],
       children: ["Children & toys", "Kinder & Spielzeug", "Enfants & jouets"], storage: ["Storage & household", "Aufbewahrung & Haushalt", "Rangement & maison"],
       sport: ["Sport", "Sport", "Sport"], travel: ["Travel & outdoors", "Reisen & draußen", "Voyage & plein air"],
-      media: ["Music & media", "Musik & Medien", "Musique & médias"], animals: ["Animals", "Tiere", "Animaux"], ventilation: ["Ventilation & air", "Lüftung & Luft", "Ventilation & air"], health: ["Health", "Gesundheit", "Santé"] },
+      media: ["Music & media", "Musik & Medien", "Musique & médias"], animals: ["Animals", "Tiere", "Animaux"], ventilation: ["Ventilation & air", "Lüftung & Luft", "Ventilation & air"],
+      lighting: ["Light & lighting scenes", "Licht & Lichtszenen", "Lumière & ambiances"], switches: ["Switches & power", "Schalter & Strom", "Interrupteurs & courant"],
+      appliances: ["Household appliances", "Haushaltsgeräte", "Électroménager"], network: ["Network & devices", "Netzwerk & Geräte", "Réseau & appareils"], health: ["Health", "Gesundheit", "Santé"] },
     symbols: load("./scenes.json").symbols },
 ];
 const seen = new Set();

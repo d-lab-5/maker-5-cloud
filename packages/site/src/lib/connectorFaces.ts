@@ -238,6 +238,13 @@ export const FACES: Record<string, Face> = {
   sma: { size: "Ø 6.35 mm", parts: [p(Array.from({ length: 6 }, (_, i) => [4 * Math.cos((i * Math.PI) / 3), 4 * Math.sin((i * Math.PI) / 3)] as [number, number]), "metal"), c(4.6, "hole"), c(4.1, "ins", 0, 0, WHITE), c(1.27, "metal")] },
   "rp-sma": { size: "Ø 6.35 mm", parts: [p(Array.from({ length: 6 }, (_, i) => [4 * Math.cos((i * Math.PI) / 3), 4 * Math.sin((i * Math.PI) / 3)] as [number, number]), "metal"), c(4.6, "hole"), c(4.1, "ins", 0, 0, WHITE), c(1.27, "metal"), c(0.6, "hole")] },
   ufl: { size: "Ø 2 mm", parts: [c(2.2, "metal"), c(1.6, "hole"), c(1.1, "ins", 0, 0, WHITE), c(0.4, "metal")] },
+  // radio has no plug or socket: a typical module, to scale
+  wifi: { size: "module 18 × 25.5 mm", parts: [r(18, 25.5, "body", { col: "#1f3b2c", r: 0.4 }), r(16, 17, "metal", { y: 3.5, r: 0.5 }),
+    p([[-7, -11], [-7, -8], [-4, -8], [-4, -11], [-1, -11], [-1, -8], [2, -8], [2, -11], [5, -11], [5, -8]], "metal", "#d4a84b")] },
+  bluetooth: { size: "module 15 × 27 mm", parts: [r(15, 27, "body", { col: "#1d4f8c", r: 0.4 }), r(13, 18, "body", { col: "#2b6cb3", y: -3 }),
+    r(10, 6, "metal", { y: -2 }), ...row(6, 2.54, 12, 1, 1, "hole")] },
+  zigbee: { size: "module 16 × 25 mm", parts: [r(16, 25, "body", { col: "#3c3c3c", r: 0.4 }), r(12, 12, "metal", { y: 4, r: 0.4 }),
+    r(10, 4, "metal", { y: -8.5, col: "#d4a84b" })] },
   db9: { size: "17 × 8 mm, 5 + 4", parts: [trap(16.9, 13.4, 8, "metal"), trap(15, 12, 6.2, "body", BLACK), ...row(5, 2.77, -1.42, 1, 1, "hole", true), ...row(4, 2.77, 1.42, 1, 1, "hole", true)] },
   db25: { size: "38 × 8 mm, 13 + 12", parts: [trap(38.4, 34.8, 8, "metal"), trap(36.6, 33.4, 6.2, "body", BLACK), ...row(13, 2.77, -1.42, 1, 1, "hole", true), ...row(12, 2.77, 1.42, 1, 1, "hole", true)] },
   // ---- on a board ----

@@ -842,7 +842,7 @@
   "lb2.add.rect": "+ Rahmen",
   "lb2.grid": "Raster",
   "lb2.zoom": "Zoom",
-  "lb2.hint": "Ziehen zum Verschieben (rastet auf 1 mm, mit Umschalt 5 mm); Pfeiltasten schieben; Entf löscht.",
+  "lb2.hint": "Ziehen zum Verschieben (rastet auf 1 mm, mit Umschalt 5 mm); Pfeiltasten schieben; Strg+C und Strg+V kopieren und einfügen, auch in ein anderes Etikett; Strg+D dupliziert; Entf löscht.",
   "lb2.props.none": "Klicke ein Element auf dem Etikett an, um es zu ändern.",
   "lb2.text.default": "Text",
   "lb2.save": "Speichern",
@@ -886,5 +886,7 @@
   "lab.hint": "Ein Elektronik-LAB und ein allgemeines LAB (Sanitär, Holz, Elektroinstallation) bieten verschiedene Kategorien; Werkzeug, Befestigungsteile und Verbrauchsmaterial gibt es in beiden.",
   "lab.change.ask": "{name} zu einem {lab} machen? Vorhandene Artikel behalten ihre Kategorien; neue bekommen die des {lab}.",
   "lb2.symbol.toFriendly": "Einfaches Symbol verwenden",
-  "lb2.symbol.toTechnical": "NF C 15-100-Symbol verwenden"
+  "lb2.symbol.toTechnical": "NF C 15-100-Symbol verwenden",
+  "lb2.back": "Nach hinten",
+  "lb2.duplicateEl": "Duplizieren"
 }
