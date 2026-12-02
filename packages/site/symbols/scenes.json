@@ -2072,6 +2072,226 @@
    "d": "M7 21s9.286 -9.841 9.286 -13.841a3.864 3.864 0 0 0 -1.182 -3.008a4.13 4.13 0 0 0 -3.104 -1.144a4.13 4.13 0 0 0 -3.104 1.143a3.864 3.864 0 0 0 -1.182 3.01c0 4 9.286 13.84 9.286 13.84"
   },
   {
+   "id": "scene/ventilation/propeller",
+   "sub": "ventilation",
+   "name": {
+    "en": "Fan",
+    "de": "Lüfter",
+    "fr": "Ventilateur"
+   },
+   "d": "M12 13m-3 0a3 3 0 1 0 6 0a3 3 0 1 0 -6 0M14.167 10.5c.722 -1.538 1.156 -3.043 1.303 -4.514c.22 -1.63 -.762 -2.986 -3.47 -2.986s-3.69 1.357 -3.47 2.986c.147 1.471 .581 2.976 1.303 4.514M13.169 16.751c.97 1.395 2.057 2.523 3.257 3.386c1.3 1 2.967 .833 4.321 -1.512c1.354 -2.345 .67 -3.874 -.85 -4.498c-1.348 -.608 -2.868 -.985 -4.562 -1.128M8.664 13c-1.693 .143 -3.213 .52 -4.56 1.128c-1.522 .623 -2.206 2.153 -.852 4.498s3.02 2.517 4.321 1.512c1.2 -.863 2.287 -1.991 3.258 -3.386"
+  },
+  {
+   "id": "scene/ventilation/propeller-off",
+   "sub": "ventilation",
+   "name": {
+    "en": "Fan off",
+    "de": "Lüfter aus",
+    "fr": "Ventilateur arrêté"
+   },
+   "d": "M10.448 10.432a3 3 0 1 0 4.106 4.143M14.272 10.272c.66 -1.459 1.058 -2.888 1.198 -4.286c.22 -1.63 -.762 -2.986 -3.47 -2.986c-1.94 0 -3 .696 -3.355 1.69m.697 4.653c.145 .384 .309 .77 .491 1.157M13.169 16.751c.97 1.395 2.057 2.523 3.257 3.386c1.02 .789 2.265 .853 3.408 -.288m1.479 -2.493c.492 -1.634 -.19 -2.726 -1.416 -3.229c-.82 -.37 -1.703 -.654 -2.65 -.852M8.664 13c-1.693 .143 -3.213 .52 -4.56 1.128c-1.522 .623 -2.206 2.153 -.852 4.498s3.02 2.517 4.321 1.512c1.2 -.863 2.287 -1.991 3.258 -3.386M3 3l18 18"
+  },
+  {
+   "id": "scene/ventilation/wind",
+   "sub": "ventilation",
+   "name": {
+    "en": "Air flow",
+    "de": "Luftstrom",
+    "fr": "Flux d'air"
+   },
+   "d": "M5 8h8.5a2.5 2.5 0 1 0 -2.34 -3.24M3 12h15.5a2.5 2.5 0 1 1 -2.34 3.24M4 16h5.5a2.5 2.5 0 1 1 -2.34 3.24"
+  },
+  {
+   "id": "scene/ventilation/wind-off",
+   "sub": "ventilation",
+   "name": {
+    "en": "No draught",
+    "de": "Kein Luftzug",
+    "fr": "Pas de courant d'air"
+   },
+   "d": "M5 8h3m4 0h1.5a2.5 2.5 0 1 0 -2.34 -3.24M3 12h9M16 12h2.5a2.5 2.5 0 0 1 1.801 4.282M4 16h5.5a2.5 2.5 0 1 1 -2.34 3.24M3 3l18 18"
+  },
+  {
+   "id": "scene/ventilation/air-conditioning",
+   "sub": "ventilation",
+   "name": {
+    "en": "Air conditioning",
+    "de": "Klimaanlage",
+    "fr": "Climatisation"
+   },
+   "d": "M8 16a3 3 0 0 1 -3 3M16 16a3 3 0 0 0 3 3M12 16v4M3 5m0 2a2 2 0 0 1 2 -2h14a2 2 0 0 1 2 2v4a2 2 0 0 1 -2 2h-14a2 2 0 0 1 -2 -2zM7 13v-3a1 1 0 0 1 1 -1h8a1 1 0 0 1 1 1v3"
+  },
+  {
+   "id": "scene/ventilation/air-conditioning-disabled",
+   "sub": "ventilation",
+   "name": {
+    "en": "Air conditioning off",
+    "de": "Klimaanlage aus",
+    "fr": "Climatisation arrêtée"
+   },
+   "d": "M3 8m0 2a2 2 0 0 1 2 -2h14a2 2 0 0 1 2 2v4a2 2 0 0 1 -2 2h-14a2 2 0 0 1 -2 -2zM7 16v-3a1 1 0 0 1 1 -1h8a1 1 0 0 1 1 1v3"
+  },
+  {
+   "id": "scene/ventilation/window",
+   "sub": "ventilation",
+   "name": {
+    "en": "Air the room",
+    "de": "Lüften",
+    "fr": "Aérer"
+   },
+   "d": "M12 3c-3.866 0 -7 3.272 -7 7v10a1 1 0 0 0 1 1h12a1 1 0 0 0 1 -1v-10c0 -3.728 -3.134 -7 -7 -7zM5 13l14 0M12 3l0 18"
+  },
+  {
+   "id": "scene/ventilation/filter",
+   "sub": "ventilation",
+   "name": {
+    "en": "Filter",
+    "de": "Filter",
+    "fr": "Filtre"
+   },
+   "d": "M4 4h16v2.172a2 2 0 0 1 -.586 1.414l-4.414 4.414v7l-6 2v-8.5l-4.48 -4.928a2 2 0 0 1 -.52 -1.345v-2.227z"
+  },
+  {
+   "id": "scene/ventilation/filter-cog",
+   "sub": "ventilation",
+   "name": {
+    "en": "Change the filter",
+    "de": "Filter wechseln",
+    "fr": "Changer le filtre"
+   },
+   "d": "M12 20l-3 1v-8.5l-4.48 -4.928a2 2 0 0 1 -.52 -1.345v-2.227h16v2.172a2 2 0 0 1 -.586 1.414l-4.414 4.414v1.5M19.001 19m-2 0a2 2 0 1 0 4 0a2 2 0 1 0 -4 0M19.001 15.5v1.5M19.001 21v1.5M22.032 17.25l-1.299 .75M17.27 20l-1.3 .75M15.97 17.25l1.3 .75M20.733 20l1.3 .75"
+  },
+  {
+   "id": "scene/ventilation/droplets",
+   "sub": "ventilation",
+   "name": {
+    "en": "Humidity",
+    "de": "Luftfeuchte",
+    "fr": "Humidité"
+   },
+   "d": "M4.072 20.3a2.999 2.999 0 0 0 3.856 0a3.002 3.002 0 0 0 .67 -3.798l-2.095 -3.227a.6 .6 0 0 0 -1.005 0l-2.098 3.227a3.003 3.003 0 0 0 .671 3.798zM16.072 20.3a2.999 2.999 0 0 0 3.856 0a3.002 3.002 0 0 0 .67 -3.798l-2.095 -3.227a.6 .6 0 0 0 -1.005 0l-2.098 3.227a3.003 3.003 0 0 0 .671 3.798zM10.072 10.3a2.999 2.999 0 0 0 3.856 0a3.002 3.002 0 0 0 .67 -3.798l-2.095 -3.227a.6 .6 0 0 0 -1.005 0l-2.098 3.227a3.003 3.003 0 0 0 .671 3.798z"
+  },
+  {
+   "id": "scene/ventilation/mist",
+   "sub": "ventilation",
+   "name": {
+    "en": "Steam",
+    "de": "Dampf",
+    "fr": "Vapeur"
+   },
+   "d": "M5 5h3m4 0h9M3 10h11m4 0h1M5 15h5m4 0h7M3 20h9m4 0h3"
+  },
+  {
+   "id": "scene/ventilation/cloud-fog",
+   "sub": "ventilation",
+   "name": {
+    "en": "Damp air",
+    "de": "Feuchte Luft",
+    "fr": "Air humide"
+   },
+   "d": "M7 16a4.6 4.4 0 0 1 0 -9a5 4.5 0 0 1 11 2h1a3.5 3.5 0 0 1 0 7h-12M5 20l14 0"
+  },
+  {
+   "id": "scene/ventilation/haze",
+   "sub": "ventilation",
+   "name": {
+    "en": "Exhaust",
+    "de": "Abluft",
+    "fr": "Air extrait"
+   },
+   "d": "M3 12h1M12 3v1M20 12h1M5.6 5.6l.7 .7M18.4 5.6l-.7 .7M8 12a4 4 0 1 1 8 0M3 16h18M3 20h18"
+  },
+  {
+   "id": "scene/ventilation/sun-wind",
+   "sub": "ventilation",
+   "name": {
+    "en": "Fresh air",
+    "de": "Frischluft",
+    "fr": "Air frais"
+   },
+   "d": "M14.468 10a4 4 0 1 0 -5.466 5.46M2 12h1M11 3v1M11 20v1M4.6 5.6l.7 .7M17.4 5.6l-.7 .7M5.3 17.7l-.7 .7M15 13h5a2 2 0 1 0 0 -4M12 16h5.714l.253 0a2 2 0 0 1 2.033 2a2 2 0 0 1 -2 2h-.286"
+  },
+  {
+   "id": "scene/ventilation/recycle",
+   "sub": "ventilation",
+   "name": {
+    "en": "Heat recovery",
+    "de": "Wärmerückgewinnung",
+    "fr": "Récupération de chaleur"
+   },
+   "d": "M12 17l-2 2l2 2M10 19h9a2 2 0 0 0 1.75 -2.75l-.55 -1M8.536 11l-.732 -2.732l-2.732 .732M7.804 8.268l-4.5 7.794a2 2 0 0 0 1.506 2.89l1.141 .024M15.464 11l2.732 .732l.732 -2.732M18.196 11.732l-4.5 -7.794a2 2 0 0 0 -3.256 -.14l-.591 .976"
+  },
+  {
+   "id": "scene/ventilation/temperature",
+   "sub": "ventilation",
+   "name": {
+    "en": "Temperature",
+    "de": "Temperatur",
+    "fr": "Température"
+   },
+   "d": "M10 13.5a4 4 0 1 0 4 0v-8.5a2 2 0 0 0 -4 0v8.5M10 9l4 0"
+  },
+  {
+   "id": "scene/ventilation/snowflake",
+   "sub": "ventilation",
+   "name": {
+    "en": "Cooling",
+    "de": "Kühlen",
+    "fr": "Refroidir"
+   },
+   "d": "M10 4l2 1l2 -1M12 2v6.5l3 1.72M17.928 6.268l.134 2.232l1.866 1.232M20.66 7l-5.629 3.25l.01 3.458M19.928 14.268l-1.866 1.232l-.134 2.232M20.66 17l-5.629 -3.25l-2.99 1.738M14 20l-2 -1l-2 1M12 22v-6.5l-3 -1.72M6.072 17.732l-.134 -2.232l-1.866 -1.232M3.34 17l5.629 -3.25l-.01 -3.458M4.072 9.732l1.866 -1.232l.134 -2.232M3.34 7l5.629 3.25l2.99 -1.738"
+  },
+  {
+   "id": "scene/ventilation/temperature-sun",
+   "sub": "ventilation",
+   "name": {
+    "en": "Heating",
+    "de": "Heizen",
+    "fr": "Chauffer"
+   },
+   "d": "M4 13.5a4 4 0 1 0 4 0v-8.5a2 2 0 1 0 -4 0v8.5M4 9h4M13 16a4 4 0 1 0 0 -8a4.07 4.07 0 0 0 -1 .124M13 3v1M21 12h1M13 20v1M19.4 5.6l-.7 .7M18.7 17.7l.7 .7"
+  },
+  {
+   "id": "scene/ventilation/alarm-smoke",
+   "sub": "ventilation",
+   "name": {
+    "en": "Smoke alarm",
+    "de": "Rauchmelder",
+    "fr": "Détecteur de fumée"
+   },
+   "d": "M18 8l-.8 3a1.25 1.25 0 0 1 -1.2 1h-8a1.25 1.25 0 0 1 -1.2 -1l-.8 -3M3 4m0 1a1 1 0 0 1 1 -1h16a1 1 0 0 1 1 1v2a1 1 0 0 1 -1 1h-16a1 1 0 0 1 -1 -1zM12 16c.643 .288 1.017 .756 1 1.25c.017 .494 -.357 .962 -1 1.25s-1.017 .756 -1 1.25c-.017 .494 .357 .962 1 1.25M7 16c.643 .288 1.017 .756 1 1.25c.017 .494 -.357 .962 -1 1.25s-1.017 .756 -1 1.25c-.017 .494 .357 .962 1 1.25M17 16c.643 .288 1.017 .756 1 1.25c.017 .494 -.357 .962 -1 1.25s-1.017 .756 -1 1.25c-.017 .494 .357 .962 1 1.25"
+  },
+  {
+   "id": "scene/ventilation/gauge",
+   "sub": "ventilation",
+   "name": {
+    "en": "Air quality",
+    "de": "Luftqualität",
+    "fr": "Qualité de l'air"
+   },
+   "d": "M12 12m-9 0a9 9 0 1 0 18 0a9 9 0 1 0 -18 0M12 12m-1 0a1 1 0 1 0 2 0a1 1 0 1 0 -2 0M13.41 10.59l2.59 -2.59M7 12a5 5 0 0 1 5 -5"
+  },
+  {
+   "id": "scene/ventilation/windsock",
+   "sub": "ventilation",
+   "name": {
+    "en": "Outside air",
+    "de": "Außenluft",
+    "fr": "Air extérieur"
+   },
+   "d": "M6 3v18M6 11l12 -1v-4l-12 -1M10 5.5v5M14 6v4M4 21h4"
+  },
+  {
+   "id": "scene/ventilation/windmill",
+   "sub": "ventilation",
+   "name": {
+    "en": "Ventilator",
+    "de": "Ventilator",
+    "fr": "Ventilateur de plafond"
+   },
+   "d": "M12 12c2.76 0 5 -2.01 5 -4.5s-2.24 -4.5 -5 -4.5v9zM12 12c0 2.76 2.01 5 4.5 5s4.5 -2.24 4.5 -5h-9zM12 12c-2.76 0 -5 2.01 -5 4.5s2.24 4.5 5 4.5v-9zM12 12c0 -2.76 -2.01 -5 -4.5 -5s-4.5 2.24 -4.5 5h9z"
+  },
+  {
    "id": "scene/weather/sun",
    "sub": "weather",
    "name": {

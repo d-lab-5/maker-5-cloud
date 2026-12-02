@@ -884,5 +884,7 @@
   "lab.electronics": "Electronics LAB",
   "lab.general": "General LAB",
   "lab.hint": "An electronics lab and a general lab (plumbing, woodwork, electrical installation) offer different categories; tools, fasteners and consumables are in both.",
-  "lab.change.ask": "Make {name} a {lab}? Its articles keep their categories; new ones take the {lab}'s."
+  "lab.change.ask": "Make {name} a {lab}? Its articles keep their categories; new ones take the {lab}'s.",
+  "lb2.symbol.toFriendly": "Use the friendly icon",
+  "lb2.symbol.toTechnical": "Use the NF C 15-100 symbol"
 }

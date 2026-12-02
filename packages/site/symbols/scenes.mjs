@@ -98,6 +98,16 @@ const SCENES = {
     ["first-aid-kit", "First aid", "Erste Hilfe", "Premiers secours"], ["pill", "Medicine", "Medikamente", "Médicaments"], ["medicine-syrup", "Syrup", "Sirup", "Sirop"],
     ["stethoscope", "Doctor", "Arzt", "Médecin"], ["heart-rate-monitor", "Heart rate", "Puls", "Pouls"], ["heartbeat", "Health", "Gesundheit", "Santé"],
     ["ribbon-health", "Care", "Pflege", "Soins"]],
+  ventilation: [
+    ["propeller", "Fan", "Lüfter", "Ventilateur"], ["propeller-off", "Fan off", "Lüfter aus", "Ventilateur arrêté"], ["wind", "Air flow", "Luftstrom", "Flux d'air"],
+    ["wind-off", "No draught", "Kein Luftzug", "Pas de courant d'air"], ["air-conditioning", "Air conditioning", "Klimaanlage", "Climatisation"],
+    ["air-conditioning-disabled", "Air conditioning off", "Klimaanlage aus", "Climatisation arrêtée"], ["window", "Air the room", "Lüften", "Aérer"],
+    ["filter", "Filter", "Filter", "Filtre"], ["filter-cog", "Change the filter", "Filter wechseln", "Changer le filtre"], ["droplets", "Humidity", "Luftfeuchte", "Humidité"],
+    ["mist", "Steam", "Dampf", "Vapeur"], ["cloud-fog", "Damp air", "Feuchte Luft", "Air humide"], ["haze", "Exhaust", "Abluft", "Air extrait"],
+    ["sun-wind", "Fresh air", "Frischluft", "Air frais"], ["recycle", "Heat recovery", "Wärmerückgewinnung", "Récupération de chaleur"],
+    ["temperature", "Temperature", "Temperatur", "Température"], ["snowflake", "Cooling", "Kühlen", "Refroidir"], ["temperature-sun", "Heating", "Heizen", "Chauffer"],
+    ["alarm-smoke", "Smoke alarm", "Rauchmelder", "Détecteur de fumée"], ["gauge", "Air quality", "Luftqualität", "Qualité de l'air"],
+    ["windsock", "Outside air", "Außenluft", "Air extérieur"], ["windmill", "Ventilator", "Ventilator", "Ventilateur de plafond"]],
   weather: [
     ["sun", "Sun", "Sonne", "Soleil"], ["cloud", "Cloud", "Wolke", "Nuage"], ["cloud-snow", "Snow", "Schnee", "Neige"],
     ["wind", "Wind", "Wind", "Vent"], ["umbrella", "Umbrella", "Regenschirm", "Parapluie"], ["temperature-snow", "Frost", "Frost", "Gel"]],
@@ -137,3 +147,31 @@ for (const [sub, list] of Object.entries(SCENES)) {
 const target = fileURLToPath(new URL("./scenes.json", import.meta.url));
 writeFileSync(target, JSON.stringify({ source: "Tabler Icons 3.31.0 (MIT), tabler.io/icons", symbols: out }, null, 1) + "\n");
 console.log(`${out.length} scene symbols -> scenes.json`);
+
+// The friendly twins of the NF C 15-100 symbols (ADR-0036): one favicon-style
+// icon for each technical symbol, with its names, for labels people read at a
+// glance. [nfc15100 id, tabler name]
+const FRIENDLY = [
+  ["agcp", "home-bolt"], ["ddr-30-ac", "shield-bolt"], ["ddr-30-a", "shield-bolt"], ["ddr-30-f", "shield-bolt"], ["ddr-30-b", "shield-bolt"],
+  ["ddr-300-ac", "shield-half"], ["ddr-300-a", "shield-half"], ["mcb", "bolt-off"], ["spd", "bolt"], ["contactor", "arrows-exchange"],
+  ["telerupteur", "repeat"], ["transfo-tbt", "transform"],
+  ["socket-16a", "outlet"], ["socket-20a", "outlet"], ["socket-32a", "plug-connected"], ["socket-special", "plug"], ["socket-rj45", "network"],
+  ["socket-tv", "device-tv"], ["junction-box", "box"], ["earth-bar", "circuit-ground"],
+  ["light-ceiling", "bulb"], ["light-wall", "lamp-2"], ["light-recessed", "brightness"], ["light-spot", "lamp"], ["emergency-light", "door-exit"],
+  ["switch-simple", "toggle-left"], ["switch-2way", "arrows-right-left"], ["switch-double", "square-toggle-horizontal"], ["dimmer", "brightness-up"],
+  ["push-button", "hand-click"], ["motion-sensor", "walk"],
+  ["water-heater", "droplet-bolt"], ["vmc", "propeller"], ["roller-shutter", "layout-rows"], ["oven", "chef-hat"], ["hob", "flame"],
+  ["washing-machine", "wash-machine"], ["dishwasher", "tools-kitchen"], ["motor", "engine"], ["bell", "bell-ringing"],
+  ["meter", "gauge"], ["comm-panel", "router"], ["earth-rod", "circuit-ground-digital"], ["equipotential", "link"],
+  ["circuit-end", "circle-x"], ["box-heating", "temperature-plus"], ["box-irve", "charging-pile"],
+];
+const norm = JSON.parse(readFileSync(fileURLToPath(new URL("./nfc15100.json", import.meta.url)), "utf8")).symbols;
+const twins = FRIENDLY.map(([id, icon]) => {
+  const n = norm.find((x) => x.id === `nfc15100/${id}`);
+  if (!n) throw new Error(`no nfc15100/${id}`);
+  return { id: `friendly/${id}`, sub: n.sub, twin: n.id, name: n.name, d: toPath(readFileSync(join(dir, `${icon}.svg`), "utf8")) };
+});
+if (twins.length !== norm.length) throw new Error(`${norm.length} NF C 15-100 symbols, ${twins.length} twins`);
+writeFileSync(fileURLToPath(new URL("./friendly.json", import.meta.url)),
+  JSON.stringify({ source: "Tabler Icons 3.31.0 (MIT), tabler.io/icons", symbols: twins }, null, 1) + "\n");
+console.log(`${twins.length} friendly twins -> friendly.json`);

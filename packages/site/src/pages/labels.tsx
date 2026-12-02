@@ -3,7 +3,7 @@ import type { HeadFC } from "gatsby";
 import { Shell } from "../components/Shell";
 import { QueueSheet } from "../components/Labels";
 import { DesignSvg, boxOf, type Design, type El } from "../components/LabelDesign";
-import { CATEGORIES, searchSymbols, type Lang } from "../lib/symbols";
+import { CATEGORIES, searchSymbols, type Lang, twinOf } from "../lib/symbols";
 import { LABEL_SIZES, sizeLabel } from "../lib/labelSizes";
 import { changeLabels, enqueueDesigns, queueCount, readLabels, useQueue } from "../lib/labelQueue";
 import * as m from "../lib/materials";
@@ -362,6 +362,11 @@ function Props({ e, lang, onChange, onRemove, onFront }: { e: El; lang: Lang; on
         return (
           <>
             <span className="mk-muted">{hit?.name[lang] ?? e.id}{hit?.iec60617 ? ` · IEC 60617 ${hit.iec60617}` : ""}{hit?.nfc15100 ? ` · NF C 15-100 ${hit.nfc15100}` : ""}</span>
+            {twinOf(e.id) && (
+              <button type="button" className="mk-button mk-button--ghost" onClick={() => onChange({ id: twinOf(e.id) } as Partial<El>)}>
+                {t(e.id.startsWith("friendly/") ? "lb2.symbol.toTechnical" : "lb2.symbol.toFriendly")}
+              </button>
+            )}
             {num("size", e.size, { min: 2, max: 200 })}
             {rot(e.rot)}
           </>

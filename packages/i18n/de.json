@@ -884,5 +884,7 @@
   "lab.electronics": "Elektronik-LAB",
   "lab.general": "Allgemeines LAB",
   "lab.hint": "Ein Elektronik-LAB und ein allgemeines LAB (Sanitär, Holz, Elektroinstallation) bieten verschiedene Kategorien; Werkzeug, Befestigungsteile und Verbrauchsmaterial gibt es in beiden.",
-  "lab.change.ask": "{name} zu einem {lab} machen? Vorhandene Artikel behalten ihre Kategorien; neue bekommen die des {lab}."
+  "lab.change.ask": "{name} zu einem {lab} machen? Vorhandene Artikel behalten ihre Kategorien; neue bekommen die des {lab}.",
+  "lb2.symbol.toFriendly": "Einfaches Symbol verwenden",
+  "lb2.symbol.toTechnical": "NF C 15-100-Symbol verwenden"
 }

@@ -15,6 +15,8 @@ export interface Symbol {
   id: string; sub: string; name: Record<Lang, string>; d: string;
   texts?: SymbolText[]; box?: [number, number, number, number];
   iec60617?: string; nfc15100?: string;
+  /** A friendly icon's technical NF C 15-100 symbol (ADR-0036). */
+  twin?: string;
 }
 export interface SymbolCategory {
   id: string; unit: "mm" | "icon"; source: string; name: Record<Lang, string>;
@@ -29,6 +31,12 @@ const BY_ID = new Map<string, { s: Symbol; c: SymbolCategory }>();
 for (const c of CATEGORIES) for (const s of c.symbols) BY_ID.set(s.id, { s, c });
 
 export const symbolById = (id: string) => BY_ID.get(id);
+
+/** The other one of a pair: a technical NF C 15-100 symbol and its friendly icon. */
+export function twinOf(id: string): string | undefined {
+  const other = id.startsWith("friendly/") ? `nfc15100/${id.slice(9)}` : id.startsWith("nfc15100/") ? `friendly/${id.slice(9)}` : undefined;
+  return other && BY_ID.has(other) ? other : undefined;
+}
 
 /** Its frame: a mm symbol's own box, an icon's 24-unit grid. */
 export function viewBoxOf(id: string): [number, number, number, number] | null {

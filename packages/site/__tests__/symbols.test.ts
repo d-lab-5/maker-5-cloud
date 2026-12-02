@@ -8,8 +8,9 @@ const load = (f: string) => JSON.parse(readFileSync(new URL(`../symbols/${f}`, i
 
 for (const [file, prefix, subs] of [
   ["nfc15100.json", "nfc15100/", ["protection", "controls", "outlets", "lighting", "appliances", "metering", "earthing", "other"]],
+  ["friendly.json", "friendly/", ["protection", "controls", "outlets", "lighting", "appliances", "metering", "earthing", "other"]],
   ["scenes.json", "scene/", ["christmas", "celebration", "wellness", "cozy", "home", "workshop", "water", "safety", "weather",
-    "easter", "halloween", "kitchen", "garden", "children", "storage", "sport", "travel", "media", "animals", "health"]],
+    "easter", "halloween", "kitchen", "garden", "children", "storage", "sport", "travel", "media", "animals", "health", "ventilation"]],
 ] as const) {
   test(`${file}: named, sorted and drawable`, () => {
     const { source, symbols } = load(file);
@@ -30,4 +31,10 @@ test("the scenes cover what was asked: Christmas, massage, cozy", () => {
   const { symbols } = load("scenes.json");
   for (const id of ["scene/christmas/christmas-tree", "scene/wellness/massage", "scene/christmas/candle", "scene/cozy/flame"])
     assert.ok(symbols.some((s: { id: string }) => s.id === id), id);
+});
+
+test("every NF C 15-100 symbol has its friendly icon, with the same names", () => {
+  const norm = load("nfc15100.json").symbols as Array<{ id: string; name: Record<string, string> }>;
+  const friendly = new Map((load("friendly.json").symbols as Array<{ twin: string; name: Record<string, string> }>).map((f) => [f.twin, f]));
+  for (const n of norm) assert.deepEqual(friendly.get(n.id)?.name, n.name, n.id);
 });
