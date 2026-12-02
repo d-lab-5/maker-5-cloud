@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { A4, CELL, pack, type Size } from "../src/lib/labelPack.ts";
+import { A4, CABLE, CELL, pack, type Size } from "../src/lib/labelPack.ts";
 
 const many = (size: Size, n: number) => Array.from({ length: n }, (_, i) => ({ item: `${size}${i}`, size }));
 const overlaps = (a: { x: number; y: number; w: number; h: number }, b: typeof a) =>
@@ -64,4 +64,11 @@ test("a plain A4 sheet holds 24 box labels and 27 article labels, centred", () =
     assert.ok(Math.abs(left - right) < 0.05, `centred: ${left} / ${right}`);
   }
   assert.equal(pack(many("box", 25)).sheets.length, 2);
+});
+
+test("a cable flag is the face, the wrap and a blank as long as the face, two to a row", () => {
+  assert.equal(CELL.cable.w, CABLE.face * 2 + CABLE.wrap);
+  const r = pack(Array.from({ length: 4 }, (_, i) => ({ item: i, size: "cable" as const })));
+  assert.equal(r.sheets.length, 1);
+  assert.equal(new Set(r.sheets[0].map((p) => p.y)).size, 2);
 });

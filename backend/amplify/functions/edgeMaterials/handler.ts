@@ -62,6 +62,21 @@ export const handler = async (event: APIGatewayProxyEventV2): Promise<APIGateway
       case "docs/upload": return json(200, await st.docUpload(actor, tenant, b));
       case "docs/attach": return json(200, await st.docAttach(actor, tenant, b));
       case "article/ref": return json(200, await st.articleRef(actor, tenant, String(b.articleId ?? ""), String(b.ref ?? "")));
+      // The edge's chat takes in what is plugged in over USB (ADR-0033): it makes or corrects the
+      // article, writes its datasheet, and opens an intake item it then checks in. Each change
+      // waits for the person's Confirm on the edge; the cloud takes the article and datasheet
+      // writes only while the person who linked the edge is an admin, as check-in.
+      case "intake/ask": return json(200, await st.intakeAsk(actor, tenant, b));
+      case "article/save": case "article/sheet": case "article/sheetMd": {
+        if (!(await linkedAdmin(verified.row.linked_by_cognito_sub, tenant))) {
+          throw new st.Refused("Only the organisation's admins edit articles and their datasheets, with two-step sign-in: the person who linked this edge is not one.");
+        }
+        const admin: st.Actor = { ...actor, admin: (t) => t === tenant };
+        const x = b as Record<string, unknown>;
+        if (route === "article/save") return json(200, await st.saveArticle(admin, tenant, (x.article ?? {}) as Record<string, unknown>));
+        if (route === "article/sheet") return json(200, await st.saveDatasheet(admin, tenant, String(b.articleId ?? ""), x.ttl));
+        return json(200, await st.saveSheetMd(admin, tenant, String(b.articleId ?? ""), x.md));
+      }
       // a picture of an article or a unit, from a photo the person gave the edge (its AI)
       case "picture/upload": return json(200, await st.pictureUpload(actor, tenant, String(b.ownerId ?? ""), b));
       case "picture/done": return json(200, await st.pictureDone(actor, tenant, String(b.ownerId ?? ""), String(b.pictureId ?? ""), String(b.type ?? ""), "edge"));

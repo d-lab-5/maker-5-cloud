@@ -14,6 +14,16 @@ export const CHARACTERISTICS: Characteristic[] = [
   "kind": "text"
  },
  {
+  "code": "active-area",
+  "iri": "https://maker-5.cloud/ontology#Char-active-area",
+  "label": {
+   "en": "Active area",
+   "de": "Aktive Fläche",
+   "fr": "Surface active"
+  },
+  "kind": "text"
+ },
+ {
   "code": "airflow",
   "iri": "https://maker-5.cloud/ontology#Char-airflow",
   "label": {
@@ -23,6 +33,154 @@ export const CHARACTERISTICS: Characteristic[] = [
   },
   "kind": "number",
   "unitText": "m³/h"
+ },
+ {
+  "code": "battery-holder",
+  "iri": "https://maker-5.cloud/ontology#Char-battery-holder",
+  "label": {
+   "en": "Takes batteries",
+   "de": "Nimmt Batterien",
+   "fr": "Piles utilisées"
+  },
+  "kind": "choice",
+  "choices": [
+   {
+    "code": "aa",
+    "label": {
+     "en": "AA (LR6, HR6)",
+     "de": "AA (Mignon, LR6, HR6)",
+     "fr": "AA (LR6, HR6)"
+    }
+   },
+   {
+    "code": "aaa",
+    "label": {
+     "en": "AAA (LR03, HR03)",
+     "de": "AAA (Micro, LR03, HR03)",
+     "fr": "AAA (LR03, HR03)"
+    }
+   },
+   {
+    "code": "c",
+    "label": {
+     "en": "C (LR14)",
+     "de": "C (Baby, LR14)",
+     "fr": "C (LR14)"
+    }
+   },
+   {
+    "code": "d",
+    "label": {
+     "en": "D (LR20)",
+     "de": "D (Mono, LR20)",
+     "fr": "D (LR20)"
+    }
+   },
+   {
+    "code": "9v",
+    "label": {
+     "en": "9 V block (6LR61, PP3)",
+     "de": "9-V-Block (6LR61, PP3)",
+     "fr": "Pile 9 V (6LR61, PP3)"
+    }
+   },
+   {
+    "code": "4-5v",
+    "label": {
+     "en": "Flat 4.5 V (3LR12)",
+     "de": "Flachbatterie 4,5 V (3LR12)",
+     "fr": "Pile plate 4,5 V (3LR12)"
+    }
+   },
+   {
+    "code": "18650",
+    "label": {
+     "en": "18650",
+     "de": "18650",
+     "fr": "18650"
+    }
+   },
+   {
+    "code": "21700",
+    "label": {
+     "en": "21700",
+     "de": "21700",
+     "fr": "21700"
+    }
+   },
+   {
+    "code": "26650",
+    "label": {
+     "en": "26650",
+     "de": "26650",
+     "fr": "26650"
+    }
+   },
+   {
+    "code": "14500",
+    "label": {
+     "en": "14500",
+     "de": "14500",
+     "fr": "14500"
+    }
+   },
+   {
+    "code": "16340",
+    "label": {
+     "en": "16340 (CR123A size)",
+     "de": "16340 (CR123A-Größe)",
+     "fr": "16340 (format CR123A)"
+    }
+   },
+   {
+    "code": "cr2032",
+    "label": {
+     "en": "CR2032",
+     "de": "CR2032",
+     "fr": "CR2032"
+    }
+   },
+   {
+    "code": "cr2025",
+    "label": {
+     "en": "CR2025",
+     "de": "CR2025",
+     "fr": "CR2025"
+    }
+   },
+   {
+    "code": "cr2016",
+    "label": {
+     "en": "CR2016",
+     "de": "CR2016",
+     "fr": "CR2016"
+    }
+   },
+   {
+    "code": "cr2450",
+    "label": {
+     "en": "CR2450",
+     "de": "CR2450",
+     "fr": "CR2450"
+    }
+   },
+   {
+    "code": "cr1220",
+    "label": {
+     "en": "CR1220",
+     "de": "CR1220",
+     "fr": "CR1220"
+    }
+   },
+   {
+    "code": "lr44",
+    "label": {
+     "en": "LR44 (AG13, SR44)",
+     "de": "LR44 (AG13, SR44)",
+     "fr": "LR44 (AG13, SR44)"
+    }
+   }
+  ]
  },
  {
   "code": "bearing",
@@ -67,6 +225,17 @@ export const CHARACTERISTICS: Characteristic[] = [
     }
    }
   ]
+ },
+ {
+  "code": "button-count",
+  "iri": "https://maker-5.cloud/ontology#Char-button-count",
+  "label": {
+   "en": "Buttons",
+   "de": "Tasten",
+   "fr": "Boutons"
+  },
+  "kind": "number",
+  "unitCode": "C62"
  },
  {
   "code": "cable-length",
@@ -378,6 +547,50 @@ export const CHARACTERISTICS: Characteristic[] = [
   }
  },
  {
+  "code": "connection",
+  "iri": "https://maker-5.cloud/ontology#Char-connection",
+  "label": {
+   "en": "Connection",
+   "de": "Verbindung",
+   "fr": "Connexion"
+  },
+  "kind": "choice",
+  "choices": [
+   {
+    "code": "usb",
+    "label": {
+     "en": "Wired (USB)",
+     "de": "Kabel (USB)",
+     "fr": "Filaire (USB)"
+    }
+   },
+   {
+    "code": "receiver",
+    "label": {
+     "en": "2.4 GHz receiver",
+     "de": "2,4-GHz-Empfänger",
+     "fr": "Récepteur 2,4 GHz"
+    }
+   },
+   {
+    "code": "bluetooth",
+    "label": {
+     "en": "Bluetooth",
+     "de": "Bluetooth",
+     "fr": "Bluetooth"
+    }
+   },
+   {
+    "code": "wired-wireless",
+    "label": {
+     "en": "Wired and wireless",
+     "de": "Kabel und kabellos",
+     "fr": "Filaire et sans fil"
+    }
+   }
+  ]
+ },
+ {
   "code": "contact-form",
   "iri": "https://maker-5.cloud/ontology#Char-contact-form",
   "label": {
@@ -503,6 +716,17 @@ export const CHARACTERISTICS: Characteristic[] = [
   }
  },
  {
+  "code": "dpi",
+  "iri": "https://maker-5.cloud/ontology#Char-dpi",
+  "label": {
+   "en": "Sensor resolution",
+   "de": "Sensorauflösung",
+   "fr": "Résolution du capteur"
+  },
+  "kind": "number",
+  "unitText": "dpi"
+ },
+ {
   "code": "driver",
   "iri": "https://maker-5.cloud/ontology#Char-driver",
   "label": {
@@ -530,6 +754,17 @@ export const CHARACTERISTICS: Characteristic[] = [
    "en": "Ethernet ports",
    "de": "Ethernet-Anschlüsse",
    "fr": "Ports Ethernet"
+  },
+  "kind": "number",
+  "unitCode": "C62"
+ },
+ {
+  "code": "express-keys",
+  "iri": "https://maker-5.cloud/ontology#Char-express-keys",
+  "label": {
+   "en": "Express keys",
+   "de": "Express-Tasten",
+   "fr": "Touches express"
   },
   "kind": "number",
   "unitCode": "C62"
@@ -565,6 +800,17 @@ export const CHARACTERISTICS: Characteristic[] = [
    "fr": "Mémoire flash"
   },
   "kind": "text"
+ },
+ {
+  "code": "frame-rate",
+  "iri": "https://maker-5.cloud/ontology#Char-frame-rate",
+  "label": {
+   "en": "Frame rate",
+   "de": "Bildrate",
+   "fr": "Fréquence d’images"
+  },
+  "kind": "number",
+  "unitText": "fps"
  },
  {
   "code": "gpio-count",
@@ -836,6 +1082,66 @@ export const CHARACTERISTICS: Characteristic[] = [
   ]
  },
  {
+  "code": "layout",
+  "iri": "https://maker-5.cloud/ontology#Char-layout",
+  "label": {
+   "en": "Layout",
+   "de": "Tastenbelegung",
+   "fr": "Disposition"
+  },
+  "kind": "choice",
+  "choices": [
+   {
+    "code": "de-qwertz",
+    "label": {
+     "en": "German (QWERTZ)",
+     "de": "Deutsch (QWERTZ)",
+     "fr": "Allemand (QWERTZ)"
+    }
+   },
+   {
+    "code": "ch-qwertz",
+    "label": {
+     "en": "Swiss (QWERTZ)",
+     "de": "Schweiz (QWERTZ)",
+     "fr": "Suisse (QWERTZ)"
+    }
+   },
+   {
+    "code": "fr-azerty",
+    "label": {
+     "en": "French (AZERTY)",
+     "de": "Französisch (AZERTY)",
+     "fr": "Français (AZERTY)"
+    }
+   },
+   {
+    "code": "be-azerty",
+    "label": {
+     "en": "Belgian (AZERTY)",
+     "de": "Belgisch (AZERTY)",
+     "fr": "Belge (AZERTY)"
+    }
+   },
+   {
+    "code": "us-qwerty",
+    "label": {
+     "en": "US (QWERTY)",
+     "de": "US (QWERTY)",
+     "fr": "États-Unis (QWERTY)"
+    }
+   },
+   {
+    "code": "uk-qwerty",
+    "label": {
+     "en": "UK (QWERTY)",
+     "de": "UK (QWERTY)",
+     "fr": "Royaume-Uni (QWERTY)"
+    }
+   }
+  ]
+ },
+ {
   "code": "length",
   "iri": "https://maker-5.cloud/ontology#Char-length",
   "label": {
@@ -989,6 +1295,16 @@ export const CHARACTERISTICS: Characteristic[] = [
   "kind": "text"
  },
  {
+  "code": "microphone",
+  "iri": "https://maker-5.cloud/ontology#Char-microphone",
+  "label": {
+   "en": "Microphone",
+   "de": "Mikrofon",
+   "fr": "Microphone"
+  },
+  "kind": "yesno"
+ },
+ {
   "code": "noise",
   "iri": "https://maker-5.cloud/ontology#Char-noise",
   "label": {
@@ -998,6 +1314,16 @@ export const CHARACTERISTICS: Characteristic[] = [
   },
   "kind": "number",
   "unitText": "dB(A)"
+ },
+ {
+  "code": "noise-cancelling",
+  "iri": "https://maker-5.cloud/ontology#Char-noise-cancelling",
+  "label": {
+   "en": "Noise cancelling",
+   "de": "Geräuschunterdrückung",
+   "fr": "Réduction de bruit"
+  },
+  "kind": "yesno"
  },
  {
   "code": "nominal-voltage",
@@ -1013,6 +1339,16 @@ export const CHARACTERISTICS: Characteristic[] = [
    "kind": "close",
    "iri": "https://brickschema.org/schema/Brick#ratedVoltageOutput"
   }
+ },
+ {
+  "code": "numeric-keypad",
+  "iri": "https://maker-5.cloud/ontology#Char-numeric-keypad",
+  "label": {
+   "en": "Numeric keypad",
+   "de": "Ziffernblock",
+   "fr": "Pavé numérique"
+  },
+  "kind": "yesno"
  },
  {
   "code": "operating-temperature",
@@ -1081,6 +1417,28 @@ export const CHARACTERISTICS: Characteristic[] = [
   "kind": "text"
  },
  {
+  "code": "pd-power",
+  "iri": "https://maker-5.cloud/ontology#Char-pd-power",
+  "label": {
+   "en": "Power Delivery",
+   "de": "Power Delivery",
+   "fr": "Power Delivery"
+  },
+  "kind": "number",
+  "unitCode": "WTT"
+ },
+ {
+  "code": "port-count",
+  "iri": "https://maker-5.cloud/ontology#Char-port-count",
+  "label": {
+   "en": "Ports",
+   "de": "Anschlüsse",
+   "fr": "Ports"
+  },
+  "kind": "number",
+  "unitCode": "C62"
+ },
+ {
   "code": "power-metering",
   "iri": "https://maker-5.cloud/ontology#Char-power-metering",
   "label": {
@@ -1089,6 +1447,53 @@ export const CHARACTERISTICS: Characteristic[] = [
    "fr": "Mesure la puissance"
   },
   "kind": "yesno"
+ },
+ {
+  "code": "pressure-levels",
+  "iri": "https://maker-5.cloud/ontology#Char-pressure-levels",
+  "label": {
+   "en": "Pressure levels",
+   "de": "Druckstufen",
+   "fr": "Niveaux de pression"
+  },
+  "kind": "number",
+  "unitCode": "C62"
+ },
+ {
+  "code": "print-technology",
+  "iri": "https://maker-5.cloud/ontology#Char-print-technology",
+  "label": {
+   "en": "Print technology",
+   "de": "Drucktechnik",
+   "fr": "Technologie d’impression"
+  },
+  "kind": "choice",
+  "choices": [
+   {
+    "code": "inkjet",
+    "label": {
+     "en": "Inkjet",
+     "de": "Tintenstrahl",
+     "fr": "Jet d’encre"
+    }
+   },
+   {
+    "code": "laser",
+    "label": {
+     "en": "Laser",
+     "de": "Laser",
+     "fr": "Laser"
+    }
+   },
+   {
+    "code": "thermal",
+    "label": {
+     "en": "Thermal",
+     "de": "Thermo",
+     "fr": "Thermique"
+    }
+   }
+  ]
  },
  {
   "code": "pwm",
@@ -1313,6 +1718,26 @@ export const CHARACTERISTICS: Characteristic[] = [
   },
   "kind": "number",
   "unitCode": "NU"
+ },
+ {
+  "code": "touch",
+  "iri": "https://maker-5.cloud/ontology#Char-touch",
+  "label": {
+   "en": "Touch input",
+   "de": "Touch-Eingabe",
+   "fr": "Saisie tactile"
+  },
+  "kind": "yesno"
+ },
+ {
+  "code": "usb-id",
+  "iri": "https://maker-5.cloud/ontology#Char-usb-id",
+  "label": {
+   "en": "USB ID (vendor:product)",
+   "de": "USB-ID (Hersteller:Produkt)",
+   "fr": "ID USB (fabricant:produit)"
+  },
+  "kind": "text"
  },
  {
   "code": "value",
@@ -1607,6 +2032,69 @@ export const SHEET_TEMPLATES: SheetTemplate[] = [
    "input-power",
    "input-voltage",
    "lamp-base"
+  ]
+ },
+ {
+  "category": "peripherals",
+  "asks": [
+   "connection",
+   "interface",
+   "usb-id",
+   "battery-holder",
+   "linux-driver"
+  ]
+ },
+ {
+  "category": "peripherals/headsets",
+  "asks": [
+   "microphone",
+   "noise-cancelling"
+  ]
+ },
+ {
+  "category": "peripherals/hubs-docks",
+  "asks": [
+   "port-count",
+   "pd-power",
+   "ethernet-ports"
+  ]
+ },
+ {
+  "category": "peripherals/keyboards",
+  "asks": [
+   "layout",
+   "numeric-keypad"
+  ]
+ },
+ {
+  "category": "peripherals/mice",
+  "asks": [
+   "dpi",
+   "button-count"
+  ]
+ },
+ {
+  "category": "peripherals/pen-tablets",
+  "asks": [
+   "active-area",
+   "pressure-levels",
+   "express-keys",
+   "touch"
+  ]
+ },
+ {
+  "category": "peripherals/printers",
+  "asks": [
+   "print-technology",
+   "resolution"
+  ]
+ },
+ {
+  "category": "peripherals/webcams",
+  "asks": [
+   "resolution",
+   "frame-rate",
+   "microphone"
   ]
  },
  {

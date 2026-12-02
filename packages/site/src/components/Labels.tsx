@@ -2,7 +2,7 @@ import * as React from "react";
 import { Qr } from "./Qr";
 import { labelUrl, markOf, type Family } from "../lib/materials";
 import { useT } from "../lib/i18n";
-import { A4, pack } from "../lib/labelPack";
+import { A4, CABLE, pack } from "../lib/labelPack";
 import { clearQueue, dequeue, dequeueMany, enqueue, setUsedTop, usedTop, useQueue, type Queued } from "../lib/labelQueue";
 
 /**
@@ -17,6 +17,9 @@ import { clearQueue, dequeue, dequeueMany, enqueue, setUsedTop, usedTop, useQueu
  *             in bold, its code and workspace; for a carton, a bag, a drawer
  *   smallbox  38.1 × 21.2 mm (65 a sheet): a 17 mm QR, the name and code; for
  *             a small parts box, read from 20 to 30 cm
+ *   cable     88 × 15 mm, a flag: the face (12 mm QR, code, name), 20 mm that
+ *             wraps the cable, then a blank as long as the face. Folded
+ *             round the cable, glue to glue, it stands off as one flag
  *
  * Every label prints its code as "M5 K7Q2M9", or "DHC K7Q2M9" for a code
  * minted for smart-home devices (ADR-0022): the mark tells which inventory a
@@ -36,7 +39,7 @@ import { clearQueue, dequeue, dequeueMany, enqueue, setUsedTop, usedTop, useQueu
  */
 
 export interface LabelItem { code: string; title?: string; sub?: string; family?: Family }
-export type Layout = "tiny" | "tag" | "article" | "box" | "smallbox";
+export type Layout = "tiny" | "tag" | "article" | "box" | "smallbox" | "cable";
 
 const SIZE: Record<Layout, { qr: number; ecc: "L" | "M" }> = {
   tiny: { qr: 10, ecc: "L" },
@@ -44,11 +47,30 @@ const SIZE: Record<Layout, { qr: number; ecc: "L" | "M" }> = {
   article: { qr: 25, ecc: "M" },
   box: { qr: 30, ecc: "M" },
   smallbox: { qr: 17, ecc: "M" },
+  cable: { qr: 12, ecc: "M" },
 };
 
 /** One label's content; its size and layout come from the class around it. */
 function Label({ x, kind, className = "", style }: { x: LabelItem; kind: Layout; className?: string; style?: React.CSSProperties }) {
   const s = SIZE[kind];
+  if (kind === "cable") {
+    // face | wrap | blank: the fold lines are where the cable's sides go
+    return (
+      <div className={`mk-label mk-label--cable ${className}`} style={style}>
+        <div className="mk-cable__face" style={{ width: `${CABLE.face}mm` }}>
+          <div className="mk-label__qr" style={{ width: `${s.qr}mm`, height: `${s.qr}mm` }}>
+            <Qr text={labelUrl(x.code)} size="100%" ecc={s.ecc} quiet={2} label={x.code} />
+          </div>
+          <div className="mk-label__text">
+            <span className="mk-label__code"><b className="mk-label__mark">{markOf(x.family)}</b> {x.code}</span>
+            {x.title && <span className="mk-label__title">{x.title}</span>}
+          </div>
+        </div>
+        <div className="mk-cable__wrap" style={{ width: `${CABLE.wrap}mm` }} aria-hidden="true" />
+        <div className="mk-cable__blank" style={{ width: `${CABLE.face}mm` }} />
+      </div>
+    );
+  }
   return (
     <div className={`mk-label ${className}`} style={style}>
       <div className="mk-label__qr" style={{ width: `${s.qr}mm`, height: `${s.qr}mm` }}>
@@ -92,7 +114,9 @@ export function LabelSheet({ items, layout, onClose, tenantId }: {
           <option value="article">{t("lb.article")}</option>
           <option value="box">{t("lb.box")}</option>
           <option value="smallbox">{t("lb.smallbox")}</option>
+          <option value="cable">{t("lb.cable")}</option>
         </select>
+        {kind === "cable" && <span className="mk-muted">{t("lb.cable.how")}</span>}
         <label className="mk-muted">{t("lb.skip")}{" "}
           <input className="mk-input mk-input--num" type="number" min={0} max={200} value={skip}
             onChange={(e) => setSkip(Math.max(0, Number(e.target.value) || 0))} />
@@ -142,7 +166,7 @@ export function QueueSheet({ tenantId, onClose }: { tenantId: string; onClose: (
     clearQueue(tenantId);
     onClose();
   };
-  const counts = (["box", "article", "smallbox", "tag", "tiny"] as const)
+  const counts = (["box", "article", "cable", "smallbox", "tag", "tiny"] as const)
     .map((s) => [s, queue.filter((x) => x.size === s).length] as const).filter(([, n]) => n);
   return (
     <div className="mk-labels" role="dialog" aria-label={t("lq.title")}>

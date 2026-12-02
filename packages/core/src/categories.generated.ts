@@ -65,6 +65,87 @@ export const CATEGORY_LIST: Category[] = [
   }
  },
  {
+  "code": "peripherals",
+  "top": null,
+  "label": {
+   "en": "PC peripherals",
+   "de": "PC-Zubehör & Peripherie",
+   "fr": "Périphériques PC"
+  }
+ },
+ {
+  "code": "peripherals/mice",
+  "top": "peripherals",
+  "label": {
+   "en": "Mice & trackballs",
+   "de": "Mäuse & Trackballs",
+   "fr": "Souris & trackballs"
+  }
+ },
+ {
+  "code": "peripherals/keyboards",
+  "top": "peripherals",
+  "label": {
+   "en": "Keyboards",
+   "de": "Tastaturen",
+   "fr": "Claviers"
+  }
+ },
+ {
+  "code": "peripherals/pen-tablets",
+  "top": "peripherals",
+  "label": {
+   "en": "Pen tablets",
+   "de": "Grafiktabletts",
+   "fr": "Tablettes graphiques"
+  }
+ },
+ {
+  "code": "peripherals/webcams",
+  "top": "peripherals",
+  "label": {
+   "en": "Webcams",
+   "de": "Webcams",
+   "fr": "Webcams"
+  }
+ },
+ {
+  "code": "peripherals/headsets",
+  "top": "peripherals",
+  "label": {
+   "en": "Headsets & microphones",
+   "de": "Headsets & Mikrofone",
+   "fr": "Casques & micros"
+  }
+ },
+ {
+  "code": "peripherals/hubs-docks",
+  "top": "peripherals",
+  "label": {
+   "en": "USB hubs & docks",
+   "de": "USB-Hubs & Docks",
+   "fr": "Hubs USB & stations d’accueil"
+  }
+ },
+ {
+  "code": "peripherals/printers",
+  "top": "peripherals",
+  "label": {
+   "en": "Printers & scanners",
+   "de": "Drucker & Scanner",
+   "fr": "Imprimantes & scanners"
+  }
+ },
+ {
+  "code": "peripherals/game-controllers",
+  "top": "peripherals",
+  "label": {
+   "en": "Game controllers",
+   "de": "Gamecontroller",
+   "fr": "Manettes de jeu"
+  }
+ },
+ {
   "code": "robots",
   "top": null,
   "label": {

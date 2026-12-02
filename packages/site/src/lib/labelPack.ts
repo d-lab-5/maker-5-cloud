@@ -10,7 +10,7 @@
  * already starts lower (usedTop), so a part-used sheet is used up.
  */
 
-export type Size = "tiny" | "tag" | "article" | "box" | "smallbox";
+export type Size = "tiny" | "tag" | "article" | "box" | "smallbox" | "cable";
 
 /**
  * A label's cell in mm on plain paper, as Labels.tsx draws it: the QR and the
@@ -24,7 +24,16 @@ export const CELL: Record<Size, { w: number; h: number }> = {
   article: { w: 65.5, h: 28 },
   box: { w: 60, h: 33 },
   smallbox: { w: 38.1, h: 21.2 },
+  cable: { w: 88, h: 15 },
 };
+
+/**
+ * A cable flag (ADR-0009): the printed face, the part that wraps the cable,
+ * and a blank as long as the face. Wrapped round the cable, the blank's glue
+ * meets the face's, and the two make one flag with the QR outside. 20 mm wraps
+ * a cable up to 6 mm thick.
+ */
+export const CABLE = { face: 34, wrap: 20 };
 
 /** A4, a margin most lasers print to, and room to cut between labels. */
 export const A4 = { w: 210, h: 297, margin: 5, gap: 1.5 };
