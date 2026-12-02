@@ -842,7 +842,7 @@
   "lb2.add.rect": "+ Cadre",
   "lb2.grid": "Grille",
   "lb2.zoom": "Zoom",
-  "lb2.hint": "Glissez pour déplacer (pas de 1 mm, 5 mm avec Maj) ; flèches pour ajuster ; Suppr efface.",
+  "lb2.hint": "Glisser pour déplacer (pas de 1 mm, 5 mm avec Maj) ; les flèches décalent ; Ctrl+C et Ctrl+V copient et collent, aussi sur une autre étiquette ; Ctrl+D duplique ; Suppr enlève.",
   "lb2.props.none": "Cliquez sur un élément de l’étiquette pour le modifier.",
   "lb2.text.default": "Texte",
   "lb2.save": "Enregistrer",
@@ -886,5 +886,7 @@
   "lab.hint": "Un LAB électronique et un LAB général (plomberie, menuiserie, installation électrique) proposent des catégories différentes ; outils, fixations et consommables sont dans les deux.",
   "lab.change.ask": "Faire de {name} un {lab} ? Ses articles gardent leurs catégories ; les nouveaux prennent celles du {lab}.",
   "lb2.symbol.toFriendly": "Utiliser le picto simple",
-  "lb2.symbol.toTechnical": "Utiliser le symbole NF C 15-100"
+  "lb2.symbol.toTechnical": "Utiliser le symbole NF C 15-100",
+  "lb2.back": "À l'arrière-plan",
+  "lb2.duplicateEl": "Dupliquer"
 }

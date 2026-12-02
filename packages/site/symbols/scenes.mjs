@@ -14,7 +14,7 @@ const SCENES = {
     ["christmas-tree", "Christmas tree", "Weihnachtsbaum", "Sapin de Noël"], ["christmas-ball", "Bauble", "Christbaumkugel", "Boule de Noël"],
     ["gift", "Gift", "Geschenk", "Cadeau"], ["snowflake", "Snowflake", "Schneeflocke", "Flocon"], ["snowman", "Snowman", "Schneemann", "Bonhomme de neige"],
     ["candle", "Candle", "Kerze", "Bougie"], ["bell", "Bell", "Glocke", "Cloche"], ["star", "Star", "Stern", "Étoile"],
-    ["stars", "Stars", "Sterne", "Étoiles"], ["deer", "Reindeer", "Rentier", "Renne"], ["gift-off", "Unwrapped", "Ausgepackt", "Déballé"], ["bow", "Bow", "Schleife", "Nœud"], ["sparkles", "Sparkles", "Funkeln", "Étincelles"]],
+    ["stars", "Stars", "Sterne", "Étoiles"], ["deer", "Reindeer", "Rentier", "Renne"], ["@garland", "Christmas lights", "Weihnachtsbeleuchtung", "Guirlande de Noël"], ["gift-off", "Unwrapped", "Ausgepackt", "Déballé"], ["bow", "Bow", "Schleife", "Nœud"], ["sparkles", "Sparkles", "Funkeln", "Étincelles"]],
   celebration: [
     ["cake", "Cake", "Kuchen", "Gâteau"], ["balloon", "Balloon", "Luftballon", "Ballon"], ["confetti", "Confetti", "Konfetti", "Confettis"],
     ["glass-full", "Glass", "Glas", "Verre"], ["hearts", "Hearts", "Herzen", "Cœurs"], ["music", "Music", "Musik", "Musique"],
@@ -38,10 +38,10 @@ const SCENES = {
   workshop: [
     ["hammer", "Hammer", "Hammer", "Marteau"], ["tool", "Spanner", "Schraubenschlüssel", "Clé plate"], ["tools", "Tools", "Werkzeug", "Outils"],
     ["axe", "Axe", "Axt", "Hache"], ["ruler-measure", "Measure", "Messen", "Mesure"], ["ruler-2", "Ruler", "Lineal", "Règle"],
-    ["brush", "Brush", "Pinsel", "Pinceau"], ["paint", "Paint roller", "Farbroller", "Rouleau"], ["bucket", "Bucket", "Eimer", "Seau"]],
+    ["brush", "Brush", "Pinsel", "Pinceau"], ["@soldering-iron", "Soldering iron", "Lötkolben", "Fer à souder"], ["paint", "Paint roller", "Farbroller", "Rouleau"], ["bucket", "Bucket", "Eimer", "Seau"]],
   water: [
     ["droplet", "Water", "Wasser", "Eau"], ["droplet-half-2", "Hot water", "Warmwasser", "Eau chaude"], ["temperature", "Temperature", "Temperatur", "Température"],
-    ["toilet-paper", "Toilet", "Toilette", "Toilettes"], ["wave-sine", "Waves", "Wellen", "Vagues"], ["bath", "Bathtub", "Badewanne", "Baignoire"], ["bucket", "Bucket", "Eimer", "Seau"], ["fountain", "Tap water", "Leitungswasser", "Eau du robinet"]],
+    ["toilet-paper", "Toilet", "Toilette", "Toilettes"], ["@shower", "Shower", "Dusche", "Douche"], ["wave-sine", "Waves", "Wellen", "Vagues"], ["bath", "Bathtub", "Badewanne", "Baignoire"], ["bucket", "Bucket", "Eimer", "Seau"], ["fountain", "Tap water", "Leitungswasser", "Eau du robinet"]],
   safety: [
     ["alert-triangle", "Warning", "Warnung", "Attention"], ["bolt", "Electricity", "Strom", "Électricité"], ["plug-x", "Unplug", "Ausstecken", "Débrancher"],
     ["fire-extinguisher", "Fire extinguisher", "Feuerlöscher", "Extincteur"], ["first-aid-kit", "First aid", "Erste Hilfe", "Premiers secours"],
@@ -107,12 +107,52 @@ const SCENES = {
     ["sun-wind", "Fresh air", "Frischluft", "Air frais"], ["recycle", "Heat recovery", "Wärmerückgewinnung", "Récupération de chaleur"],
     ["temperature", "Temperature", "Temperatur", "Température"], ["snowflake", "Cooling", "Kühlen", "Refroidir"], ["temperature-sun", "Heating", "Heizen", "Chauffer"],
     ["alarm-smoke", "Smoke alarm", "Rauchmelder", "Détecteur de fumée"], ["gauge", "Air quality", "Luftqualität", "Qualité de l'air"],
-    ["windsock", "Outside air", "Außenluft", "Air extérieur"]],
+    ["windsock", "Outside air", "Außenluft", "Air extérieur"], ["@ventilator", "Ventilator (fan)", "Ventilator", "Ventilateur"]],
+  lighting: [
+    ["@ceiling-lamp", "Ceiling lamp", "Deckenleuchte", "Plafonnier"], ["@spot", "Spot", "Spot", "Spot"], ["@led-strip", "LED strip", "LED-Band", "Ruban LED"],
+    ["@garland", "Fairy lights", "Lichterkette", "Guirlande lumineuse"], ["bulb", "Light", "Licht", "Lumière"], ["bulb-off", "Light off", "Licht aus", "Lumière éteinte"],
+    ["lamp", "Table lamp", "Tischlampe", "Lampe de table"], ["lamp-2", "Desk lamp", "Schreibtischlampe", "Lampe de bureau"],
+    ["brightness-up", "Work (bright light)", "Arbeiten (helles Licht)", "Travail (lumière vive)"], ["sun-low", "Cozy (dim light)", "Gemütlich (gedimmt)", "Cosy (lumière tamisée)"],
+    ["book", "Reading", "Lesen", "Lecture"], ["movie", "Movie", "Film", "Film"], ["tools-kitchen-2", "Dinner", "Essen", "Dîner"], ["zzz", "Night", "Nacht", "Nuit"],
+    ["brightness-half", "Dimmer", "Dimmer", "Variateur"], ["brightness-down", "Darker", "Dunkler", "Plus sombre"]],
+  switches: [
+    ["toggle-right", "On", "Ein", "Marche"], ["toggle-left", "Off", "Aus", "Arrêt"], ["power", "On/off", "Ein/Aus", "Marche/arrêt"],
+    ["brightness-half", "Dimmer", "Dimmer", "Variateur"], ["square-toggle-horizontal", "Double switch", "Serienschalter", "Double interrupteur"],
+    ["hand-click", "Push button", "Taster", "Bouton-poussoir"], ["plug", "Plug", "Stecker", "Fiche"], ["plug-connected", "Plugged in", "Eingesteckt", "Branché"],
+    ["plug-x", "Unplug", "Ausstecken", "Débrancher"], ["bolt", "Power", "Strom", "Courant"]],
+  appliances: [
+    ["fridge", "Fridge", "Kühlschrank", "Réfrigérateur"], ["@oven", "Oven", "Backofen", "Four"], ["@hob", "Hob", "Kochfeld", "Plaque de cuisson"],
+    ["microwave", "Microwave", "Mikrowelle", "Micro-ondes"], ["@kettle", "Kettle", "Wasserkocher", "Bouilloire"], ["@toaster", "Toaster", "Toaster", "Grille-pain"],
+    ["coffee", "Coffee machine", "Kaffeemaschine", "Machine à café"], ["blender", "Blender", "Mixer", "Mixeur"], ["@dishwasher", "Dishwasher", "Spülmaschine", "Lave-vaisselle"],
+    ["wash-machine", "Washing machine", "Waschmaschine", "Lave-linge"], ["wash-tumble-dry", "Tumble dryer", "Wäschetrockner", "Sèche-linge"],
+    ["ironing-steam", "Iron", "Bügeleisen", "Fer à repasser"], ["vacuum-cleaner", "Vacuum cleaner", "Staubsauger", "Aspirateur"], ["device-tv", "TV", "Fernseher", "Télévision"]],
+  network: [
+    ["wifi", "Wi-Fi", "WLAN", "Wi-Fi"], ["wifi-off", "No Wi-Fi", "Kein WLAN", "Pas de Wi-Fi"], ["@rj45", "LAN (network socket)", "LAN (Netzwerkdose)", "LAN (prise réseau)"],
+    ["network", "Network", "Netzwerk", "Réseau"], ["router", "Router", "Router", "Routeur"], ["printer", "Printer", "Drucker", "Imprimante"],
+    ["device-desktop", "Computer", "Computer", "Ordinateur"], ["cloud-network", "Cloud", "Cloud", "Cloud"]],
   weather: [
     ["sun", "Sun", "Sonne", "Soleil"], ["cloud", "Cloud", "Wolke", "Nuage"], ["cloud-snow", "Snow", "Schnee", "Neige"],
     ["wind", "Wind", "Wind", "Vent"], ["umbrella", "Umbrella", "Regenschirm", "Parapluie"], ["temperature-snow", "Frost", "Frost", "Gel"]],
 };
 
+
+// Drawn for Maker-5 in Tabler's style (24-unit grid, 2-unit round strokes),
+// where Tabler has no icon; under the repository's licence. Named "@…" below.
+const DRAWN = {
+  "ventilator": "M4.5 10a7.5 7.5 0 1 0 15 0a7.5 7.5 0 1 0 -15 0M12 8.8C10 8 10 5 12 4.2C14 5 14 8 12 8.8zM13.04 10.6C14.73 9.27 17.33 10.77 17.02 12.9C15.33 14.23 12.73 12.73 13.04 10.6zM10.96 10.6C11.27 12.73 8.67 14.23 6.98 12.9C6.67 10.77 9.27 9.27 10.96 10.6zM12 17.5v2.5M8 21h8",
+  "shower": "M4 21v-14a3 3 0 0 1 3 -3h5a3 3 0 0 1 3 3v1M11 8h8l-1 2h-6zM13 13l-.5 1.5M15 13v1.5M17 13l.5 1.5M12.5 17.5l-.5 1.5M15 17.5v1.5M17.5 17.5l.5 1.5",
+  "soldering-iron": "M3 21l3.5 -3.5M6.5 17.5l2.5 -2.5M8.9 12.9l9 -9a1.5 1.5 0 0 1 2.1 2.1l-9 9zM13.5 9.5l1.5 1.5M15.5 7.5l1.5 1.5M4 13c0 -1 1 -1 1 -2s-1 -1 -1 -2",
+  "led-strip": "M2 10h20v5h-20zM5.5 12.5h.01M9.5 12.5h.01M14.5 12.5h.01M18.5 12.5h.01M7.5 7l-.5 -2M12 7v-2M16.5 7l.5 -2",
+  "garland": "M2 5c3 4 7 5 10 5s7 -1 10 -5M6.2 8.4v1.2M6.2 9.6c-1.2 1.4 -1.5 2.6 -1.5 3.5a1.5 1.5 0 0 0 3 0c0 -.9 -.3 -2.1 -1.5 -3.5zM12 10v1.2M12 11.2c-1.2 1.4 -1.5 2.6 -1.5 3.5a1.5 1.5 0 0 0 3 0c0 -.9 -.3 -2.1 -1.5 -3.5zM17.8 8.4v1.2M17.8 9.6c-1.2 1.4 -1.5 2.6 -1.5 3.5a1.5 1.5 0 0 0 3 0c0 -.9 -.3 -2.1 -1.5 -3.5z",
+  "spot": "M4 3h16M12 3v3M8 6h8l-1 5h-6zM9.5 14l-2 6M12 14v6M14.5 14l2 6",
+  "ceiling-lamp": "M12 3v4M5 14a7 7 0 0 1 14 0zM10 14a2 2 0 0 0 4 0M12 19v2M7.5 18l-1.5 1.5M16.5 18l1.5 1.5",
+  "rj45": "M4 5h16v14h-16zM8 16v-5h2v-2h4v2h2v5zM10.5 13.5v1M12 13.5v1M13.5 13.5v1",
+  "oven": "M4 3h16v18h-16zM4 8h16M7 5.5h.01M10 5.5h.01M7 11h10v7h-10z",
+  "hob": "M3 3h18v18h-18zM5.5 8a2.5 2.5 0 1 0 5 0a2.5 2.5 0 1 0 -5 0M14 8a2 2 0 1 0 4 0a2 2 0 1 0 -4 0M6 16a2 2 0 1 0 4 0a2 2 0 1 0 -4 0M13.5 16a2.5 2.5 0 1 0 5 0a2.5 2.5 0 1 0 -5 0",
+  "kettle": "M6 20h12l-1.5 -9h-9zM8.5 11l1 -3h5l1 3M12 8v-1.5M16.6 12c2.5 0 3.4 1.5 3.4 3s-.9 3 -3 3.5M7.5 13l-3.5 -2.5",
+  "toaster": "M4 11a3 3 0 0 1 3 -3h10a3 3 0 0 1 3 3v8h-16zM8 8v-3h3v3M13 8v-3h3v3M20 12h1.5",
+  "dishwasher": "M4 3h16v18h-16zM4 7h16M7 5h.01M10 5h.01M9 10h6M12 13.5c-1 1.2 -1.5 2 -1.5 2.7a1.5 1.5 0 0 0 3 0c0 -.7 -.5 -1.5 -1.5 -2.7z",
+};
 const dir = process.argv[2];
 if (!dir) { console.error("usage: scenes.mjs <icons/outline folder>"); process.exit(2); }
 const attrs = (s) => Object.fromEntries([...s.matchAll(/([a-z-]+)="([^"]*)"/g)].map((m) => [m[1], m[2]]));
@@ -140,12 +180,14 @@ function toPath(svg) {
 const out = [];
 for (const [sub, list] of Object.entries(SCENES)) {
   for (const [icon, en, de, fr] of list) {
-    const svg = readFileSync(join(dir, `${icon}.svg`), "utf8");
-    out.push({ id: `scene/${sub}/${icon}`, sub, name: { en, de, fr }, d: toPath(svg) });
+    const own = icon.startsWith("@") ? icon.slice(1) : null;
+    if (own && !DRAWN[own]) throw new Error(`no drawing ${own}`);
+    const d = own ? DRAWN[own] : toPath(readFileSync(join(dir, `${icon}.svg`), "utf8"));
+    out.push({ id: `scene/${sub}/${own ?? icon}`, sub, name: { en, de, fr }, d });
   }
 }
 const target = fileURLToPath(new URL("./scenes.json", import.meta.url));
-writeFileSync(target, JSON.stringify({ source: "Tabler Icons 3.31.0 (MIT), tabler.io/icons", symbols: out }, null, 1) + "\n");
+writeFileSync(target, JSON.stringify({ source: "Tabler Icons 3.31.0 (MIT), tabler.io/icons; some drawn for Maker-5 in the same style (MIT)", symbols: out }, null, 1) + "\n");
 console.log(`${out.length} scene symbols -> scenes.json`);
 
 // The friendly twins of the NF C 15-100 symbols (ADR-0036): one favicon-style

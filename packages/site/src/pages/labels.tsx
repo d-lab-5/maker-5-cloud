@@ -167,6 +167,15 @@ function Editor({ initial, folders, onClose }: { initial: Design; folders: Folde
   const setEl = (i: number, e: Partial<El>, record = true) => edit({ els: d.els.map((x, j) => (j === i ? ({ ...x, ...e } as El) : x)) }, record);
   const add = (e: El) => { edit({ els: [...d.els, e] }); setSel(d.els.length); };
   const remove = () => { if (sel === null) return; edit({ els: d.els.filter((_, j) => j !== sel) }); setSel(null); };
+  /** A copy of an element, 2 mm down and right, on top; its line end moves with it. */
+  const placeCopy = (e: El) => {
+    if (d.els.length >= MAX_ELS) return;
+    const c = { ...e, x: round(e.x + 2), y: round(e.y + 2), ...(e.t === "line" ? { x2: round(e.x2 + 2), y2: round(e.y2 + 2) } : {}) } as El;
+    add(c);
+  };
+  const duplicate = () => { if (sel !== null) placeCopy(d.els[sel]); };
+  const toFront = () => { if (sel === null) return; const e = d.els[sel]; const els = d.els.filter((_, j) => j !== sel); els.push(e); edit({ els }); setSel(els.length - 1); };
+  const toBack = () => { if (sel === null) return; const e = d.els[sel]; edit({ els: [e, ...d.els.filter((_, j) => j !== sel)] }); setSel(0); };
   const undo = () => { const p = past[past.length - 1]; if (!p) return; setFuture((f) => [{ w: d.w, h: d.h, r: d.r, els: d.els }, ...f]); setPast(past.slice(0, -1)); setD((x) => ({ ...x, ...p })); };
   const redo = () => { const f = future[0]; if (!f) return; setPast((p) => [...p, { w: d.w, h: d.h, r: d.r, els: d.els }]); setFuture(future.slice(1)); setD((x) => ({ ...x, ...f })); };
 
@@ -226,7 +235,11 @@ function Editor({ initial, folders, onClose }: { initial: Design; folders: Folde
       if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT") return;
       if ((ev.ctrlKey || ev.metaKey) && ev.key.toLowerCase() === "z") { ev.preventDefault(); if (ev.shiftKey) redo(); else undo(); return; }
       if ((ev.ctrlKey || ev.metaKey) && ev.key.toLowerCase() === "y") { ev.preventDefault(); redo(); return; }
+      // copy and paste, also from one label to another while the page is open
+      if ((ev.ctrlKey || ev.metaKey) && ev.key.toLowerCase() === "v" && clipboard) { ev.preventDefault(); placeCopy(clipboard); return; }
       if (sel === null) return;
+      if ((ev.ctrlKey || ev.metaKey) && ev.key.toLowerCase() === "c") { ev.preventDefault(); clipboard = { ...d.els[sel] } as El; return; }
+      if ((ev.ctrlKey || ev.metaKey) && ev.key.toLowerCase() === "d") { ev.preventDefault(); duplicate(); return; }
       const step = ev.shiftKey ? 5 : 0.5;
       const dir: Record<string, [number, number]> = { ArrowLeft: [-step, 0], ArrowRight: [step, 0], ArrowUp: [0, -step], ArrowDown: [0, step] };
       if (dir[ev.key]) {
@@ -303,7 +316,7 @@ function Editor({ initial, folders, onClose }: { initial: Design; folders: Folde
         <aside className="mk-lbe__props">
           {!e ? <p className="mk-muted">{t("lb2.props.none")}</p> : (
             <Props e={e} lang={lang as Lang} onChange={(x) => setEl(sel!, x)} onRemove={remove}
-              onFront={() => { const els = d.els.filter((_, j) => j !== sel); els.push(e); edit({ els }); setSel(els.length - 1); }} />
+              onFront={toFront} onBack={toBack} onDuplicate={duplicate} />
           )}
         </aside>
       </div>
@@ -323,8 +336,15 @@ function Editor({ initial, folders, onClose }: { initial: Design; folders: Folde
   );
 }
 
+/** What Ctrl+C took, for Ctrl+V on this label or another while the page is open. */
+let clipboard: El | null = null;
+/** At most this many elements on a label, as the labels function allows. */
+const MAX_ELS = 80;
+
 /** The selected element's fields. */
-function Props({ e, lang, onChange, onRemove, onFront }: { e: El; lang: Lang; onChange: (x: Partial<El>) => void; onRemove: () => void; onFront: () => void }) {
+function Props({ e, lang, onChange, onRemove, onFront, onBack, onDuplicate }: {
+  e: El; lang: Lang; onChange: (x: Partial<El>) => void; onRemove: () => void; onFront: () => void; onBack: () => void; onDuplicate: () => void;
+}) {
   const { t } = useT();
   const num = (k: string, v: number, opts: { min?: number; max?: number; step?: number } = {}) => (
     <label className="mk-lbe__field">{t(`lb2.f.${k}`)}
@@ -384,7 +404,9 @@ function Props({ e, lang, onChange, onRemove, onFront }: { e: El; lang: Lang; on
       {e.t === "rect" && <>{num("w", e.w)}{num("h", e.h)}{num("r", e.r ?? 0, { min: 0, max: 50 })}{num("line", e.line, { min: 0, max: 5, step: 0.1 })}</>}
       {num("x", e.x)}{num("y", e.y)}
       <span className="mk-lbe__row">
+        <button type="button" className="mk-linkbutton" onClick={onDuplicate} title="Ctrl+D">{t("lb2.duplicateEl")}</button>
         <button type="button" className="mk-linkbutton" onClick={onFront}>{t("lb2.front")}</button>
+        <button type="button" className="mk-linkbutton" onClick={onBack}>{t("lb2.back")}</button>
         <button type="button" className="mk-linkbutton" onClick={onRemove}>{t("lb2.remove")}</button>
       </span>
     </div>
@@ -418,7 +440,8 @@ function QrButton({ onAdd }: { onAdd: (data: string) => void }) {
 /** The symbol library: a category, its subcategories, or a search across all. */
 function SymbolPicker({ lang, onPick, onClose }: { lang: Lang; onPick: (id: string) => void; onClose: () => void }) {
   const { t } = useT();
-  const [cat, setCat] = React.useState(CATEGORIES[0].id);
+  // scenes first: what most labels take (ADR-0036)
+  const [cat, setCat] = React.useState(CATEGORIES.find((c) => c.id === "scene")?.id ?? CATEGORIES[0].id);
   const [sub, setSub] = React.useState("");
   const [q, setQ] = React.useState("");
   const c = CATEGORIES.find((x) => x.id === cat)!;

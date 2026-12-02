@@ -62,7 +62,8 @@ export const LABEL_TOOLS: Tool[] = [
       "appliances), each with a friendly icon twin (category friendly, the same names: friendly/<id> for nfc15100/<id>; " +
       "take the friendly one where people read the label at a glance, the technical one on a fuse board or a plan), " +
       "and scene icons (Christmas, Easter, Halloween, celebration, wellness and massage, cozy, home, kitchen, garden, " +
-      "children, storage, workshop, water, ventilation, sport, travel, media, animals, health, safety, weather). " +
+      "children, storage, workshop, water, ventilation, lighting scenes and lamps, switches, household appliances, network, " +
+      "sport, travel, media, animals, health, safety, weather). " +
       "Search by words in en, de or fr, or list a category (nfc15100, friendly, scene) or a subcategory.",
     inputSchema: obj({
       query: { type: "string", maxLength: 60 },
