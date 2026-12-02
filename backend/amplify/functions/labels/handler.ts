@@ -64,6 +64,10 @@ export async function run(op: string, a: Record<string, unknown>, ctx: { owner: 
   throw new Refused(`No operation ${op}.`);
 }
 
+/** Gen 2 hands a function resolver the field at the top of the event and leaves info empty (as tenants reads it). */
+export const isWrite = (event: { fieldName?: string; info?: { fieldName?: string } }) =>
+  (event.fieldName ?? event.info?.fieldName) === "changeLabels";
+
 export const handler = async (event: AppSyncResolverEvent<Args>) => {
   const { groups, userPoolId } = claimsOf(event.identity);
   const sub = String((event.identity as AppSyncIdentityCognito | undefined)?.claims?.sub ?? "");
@@ -71,7 +75,7 @@ export const handler = async (event: AppSyncResolverEvent<Args>) => {
   const op = String(event.arguments.op ?? "");
   const raw = event.arguments.args;
   const a: Record<string, unknown> = typeof raw === "string" ? JSON.parse(raw || "{}") : raw ?? {};
-  const write = event.info?.fieldName === "changeLabels";
+  const write = isWrite(event);
   if (write ? !WRITE_OPS.has(op) : !READ_OPS.has(op)) throw new Error(write ? "That is a read: use labels." : "That is a change: use changeLabels.");
   const client = await clientKindOf(event.identity);
   const chat = client !== "site";             // fails closed, as materials does

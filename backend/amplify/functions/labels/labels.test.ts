@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import type { Db, Row } from "./store";
-import { run } from "./handler";
+import { isWrite, run } from "./handler";
 
 // A person's labels (ADR-0035, ADR-0036): the queue, folders and designed
 // labels, on a table faked in memory. Owners and codes are invented.
@@ -81,4 +81,11 @@ test("a code label names one of the person's organisations, a folder with labels
   await run("deleteDesign", { id: d.id }, site(), db);
   assert.deepEqual(await run("queue", {}, site(), db), []);            // its queue entry goes with it
   assert.deepEqual(await run("deleteFolder", { id: f.id }, site(), db), { id: f.id, deleted: true });
+});
+
+test("a write is known by the field Gen 2 puts at the top of the event, or by info", () => {
+  assert.equal(isWrite({ fieldName: "changeLabels" }), true);
+  assert.equal(isWrite({ fieldName: "labels" }), false);
+  assert.equal(isWrite({ info: { fieldName: "changeLabels" } }), true);
+  assert.equal(isWrite({}), false);
 });
