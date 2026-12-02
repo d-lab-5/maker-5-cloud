@@ -879,5 +879,10 @@
   "lb2.qr.add": "Add",
   "lb2.qr.code": "New Maker-5 code in {org}",
   "lb2.symbol.search": "Search symbols (any language)",
-  "lb2.symbol.all": "All"
+  "lb2.symbol.all": "All",
+  "lab.title": "Kind of lab",
+  "lab.electronics": "Electronics LAB",
+  "lab.general": "General LAB",
+  "lab.hint": "An electronics lab and a general lab (plumbing, woodwork, electrical installation) offer different categories; tools, fasteners and consumables are in both.",
+  "lab.change.ask": "Make {name} a {lab}? Its articles keep their categories; new ones take the {lab}'s."
 }

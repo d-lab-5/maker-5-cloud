@@ -17,6 +17,7 @@ import { extractBearer, json, parseJsonBody, versionGate } from "../edge-shared/
 import { verifyDeviceToken } from "../edge-shared/registry";
 import { linkedAdmin } from "../edge-shared/linkedAdmin";
 import * as st from "../materials-shared/store";
+import { checkLab } from "../materials-shared/labs";
 
 type Body = { q?: string; category?: string; id?: string; code?: string; spaceId?: string; articleId?: string;
   qty?: number; unitId?: string; note?: string; articles?: unknown; status?: string; suggestion?: Record<string, unknown>; ref?: string;
@@ -73,7 +74,10 @@ export const handler = async (event: APIGatewayProxyEventV2): Promise<APIGateway
         }
         const admin: st.Actor = { ...actor, admin: (t) => t === tenant };
         const x = b as Record<string, unknown>;
-        if (route === "article/save") return json(200, await st.saveArticle(admin, tenant, (x.article ?? {}) as Record<string, unknown>));
+        if (route === "article/save") {
+          await checkLab(tenant, [(x.article as Record<string, unknown> | undefined)?.category]);
+          return json(200, await st.saveArticle(admin, tenant, (x.article ?? {}) as Record<string, unknown>));
+        }
         if (route === "article/sheet") return json(200, await st.saveDatasheet(admin, tenant, String(b.articleId ?? ""), x.ttl));
         return json(200, await st.saveSheetMd(admin, tenant, String(b.articleId ?? ""), x.md));
       }

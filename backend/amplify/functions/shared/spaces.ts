@@ -14,7 +14,8 @@ const SPACE_TABLE = () => process.env.SPACE_TABLE_NAME!;
 const TENANT_TABLE = () => process.env.TENANT_TABLE_NAME!;
 
 export interface Space { id: string; tenantId: string; tenantName?: string; name: string; kind: "shared" | "private" }
-export interface Tenant { id: string; name: string }
+/** lab: "electronics" (also when absent, as every tenant before ADR-0034) or "general". */
+export interface Tenant { id: string; name: string; lab?: string }
 
 const ALPHABET = "23456789abcdefghjkmnpqrstuvwxyz";
 /** As packages/core mintId: ten characters, no 0/O, 1/l/I. */

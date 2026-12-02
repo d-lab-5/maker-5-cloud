@@ -37,6 +37,8 @@ const schema = a.schema({
       /** Minted, never derived from the name. ADR-0003. */
       id: a.id().required(),
       name: a.string().required(),
+      /** "electronics" (or absent) or "general": which categories its stock offers. ADR-0034. */
+      lab: a.string(),
     })
     .authorization((allow) => [
       allow.groupDefinedIn("id").to(["read"]),
@@ -249,7 +251,7 @@ const schema = a.schema({
 
   addTenant: a
     .mutation()
-    .arguments({ name: a.string().required(), adminEmail: a.string().required(), sameAs: a.string() })
+    .arguments({ name: a.string().required(), adminEmail: a.string().required(), sameAs: a.string(), lab: a.string() })
     .returns(a.ref("Tenant"))
     .authorization((allow) => [allow.group("mk-admins")])
     .handler(a.handler.function(tenants)),
@@ -263,7 +265,7 @@ const schema = a.schema({
 
   renameTenant: a
     .mutation()
-    .arguments({ tenantId: a.string().required(), name: a.string().required() })
+    .arguments({ tenantId: a.string().required(), name: a.string().required(), lab: a.string() })
     .returns(a.ref("Tenant"))
     .authorization((allow) => [allow.authenticated()])
     .handler(a.handler.function(tenants)),

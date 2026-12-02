@@ -46,7 +46,7 @@ const LIST_SPACES = /* GraphQL */ `
 const GET_SPACE = /* GraphQL */ `query GetSpace($id: ID!) { getSpace(id: $id) { ${SPACE_FIELDS} } }`;
 const LIST_TENANTS = /* GraphQL */ `
   query ListTenants($nextToken: String) {
-    listTenants(limit: 500, nextToken: $nextToken) { items { id name } nextToken }
+    listTenants(limit: 500, nextToken: $nextToken) { items { id name lab } nextToken }
   }
 `;
 
@@ -62,10 +62,10 @@ const CREATE_SPACE = `mutation AddSpace($tenantId: String!, $name: String!) {
   addSpace(tenantId: $tenantId, name: $name) { ${SPACE_FIELDS} } }`;
 const RENAME_SPACE = `mutation RenameSpace($spaceId: String!, $name: String!) {
   renameSpace(spaceId: $spaceId, name: $name) { ${SPACE_FIELDS} } }`;
-const RENAME_TENANT = `mutation RenameTenant($tenantId: String!, $name: String!) {
-  renameTenant(tenantId: $tenantId, name: $name) { id name } }`;
-const CREATE_TENANT = `mutation AddTenant($name: String!, $adminEmail: String!, $sameAs: String) {
-  addTenant(name: $name, adminEmail: $adminEmail, sameAs: $sameAs) { id name } }`;
+const RENAME_TENANT = `mutation RenameTenant($tenantId: String!, $name: String!, $lab: String) {
+  renameTenant(tenantId: $tenantId, name: $name, lab: $lab) { id name lab } }`;
+const CREATE_TENANT = `mutation AddTenant($name: String!, $adminEmail: String!, $sameAs: String, $lab: String) {
+  addTenant(name: $name, adminEmail: $adminEmail, sameAs: $sameAs, lab: $lab) { id name lab } }`;
 
 const EDGE_FIELDS = `edge_id machine_id hostname dhe_version status last_telemetry_at linked_at revoked_at tenant_id`;
 const DESCRIBE_DEVICE_CODE = /* GraphQL */ `
@@ -236,13 +236,13 @@ export const createSpace = async (tenantId: string, name: string) =>
 export const renameSpace = async (spaceId: string, name: string) =>
   (await call<{ renameSpace: Space }>(RENAME_SPACE, { spaceId, name })).renameSpace;
 /** Its admins; the id (and so every access) stays, only the label changes. */
-export const renameTenant = async (tenantId: string, name: string) =>
-  (await call<{ renameTenant: Tenant }>(RENAME_TENANT, { tenantId, name })).renameTenant;
+export const renameTenant = async (tenantId: string, name: string, lab?: string) =>
+  (await call<{ renameTenant: Tenant }>(RENAME_TENANT, { tenantId, name, lab: lab ?? null })).renameTenant;
 
 /** Operators: a new tenant with its shared space and first admin. With
  *  `sameAs` (another site's tenant code) it takes that site's ids. */
-export const createTenant = async (name: string, adminEmail: string, sameAs?: string) =>
-  (await call<{ addTenant: Tenant }>(CREATE_TENANT, { name, adminEmail, sameAs: sameAs?.trim() || null })).addTenant;
+export const createTenant = async (name: string, adminEmail: string, sameAs?: string, lab = "electronics") =>
+  (await call<{ addTenant: Tenant }>(CREATE_TENANT, { name, adminEmail, sameAs: sameAs?.trim() || null, lab })).addTenant;
 
 /* -- edges (a tenant's admins; operators list and revoke) ------------------ */
 

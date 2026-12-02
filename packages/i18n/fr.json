@@ -879,5 +879,10 @@
   "lb2.qr.add": "Ajouter",
   "lb2.qr.code": "Nouveau code Maker-5 dans {org}",
   "lb2.symbol.search": "Chercher un symbole (toute langue)",
-  "lb2.symbol.all": "Tous"
+  "lb2.symbol.all": "Tous",
+  "lab.title": "Type de laboratoire",
+  "lab.electronics": "LAB électronique",
+  "lab.general": "LAB général",
+  "lab.hint": "Un LAB électronique et un LAB général (plomberie, menuiserie, installation électrique) proposent des catégories différentes ; outils, fixations et consommables sont dans les deux.",
+  "lab.change.ask": "Faire de {name} un {lab} ? Ses articles gardent leurs catégories ; les nouveaux prennent celles du {lab}."
 }

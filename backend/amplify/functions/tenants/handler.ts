@@ -3,11 +3,12 @@
 // each. This is the only writer of both. (The models' own generated
 // createTenant/createSpace are refused by their rules: nobody may write.)
 //
-//   addTenant(name, adminEmail, sameAs?)                 operators (mk-admins)
+//   addTenant(name, adminEmail, sameAs?, lab?)           operators (mk-admins)
 //                                                        sameAs: another site's tenant code,
 //                                                        so both use the same ids (see sameAsCode)
 //   addSpace(tenantId, name)                          that tenant's admins
-//   renameTenant(tenantId, name)                   its admins (the id stays; names are labels)
+//   renameTenant(tenantId, name, lab?)             its admins (the id stays; names are labels;
+//                                                        lab: electronics or general, ADR-0034)
 //   renameSpace(spaceId, name)                           its tenant's admins
 //   groupMembers(group) / addMember / removeMember       the tenant's admins,
 //                                                        for its own group and its spaces
@@ -183,6 +184,13 @@ const exists = (e: unknown) => (e as { name?: string })?.name === "GroupExistsEx
 
 type Args = Record<string, string | boolean | undefined>;
 
+/** The kind of lab (ADR-0034): what categories its stock offers. */
+const labArg = (v: unknown) => {
+  const s = String(v ?? "electronics");
+  if (s !== "electronics" && s !== "general") throw new Refused("A lab is electronics or general.");
+  return s;
+};
+
 export const handler = async (event: AppSyncResolverEvent<Args>) => {
   await refuseChat(event.identity, "Managing organisations");   // ADR-0025: no tool does this
   const { groups, userPoolId, username } = claimsOf(event.identity);
@@ -202,7 +210,7 @@ export const handler = async (event: AppSyncResolverEvent<Args>) => {
           if (await getSpace(id)) throw new Refused("A space of that tenant is already on this site.");
         }
       }
-      const h = { id: same?.tenantId ?? mint("t"), name };
+      const h = { id: same?.tenantId ?? mint("t"), name, lab: labArg(a.lab) };
       const v: Space = { id: same?.sharedSpaceId ?? mint("s"), tenantId: h.id, tenantName: name, name: "Shared", kind: "shared" };
       const privates: Space[] = (same?.privates ?? []).map((p) => ({ id: p.id, tenantId: h.id, tenantName: name, name: p.name, kind: "private" }));
       try {
@@ -244,7 +252,7 @@ export const handler = async (event: AppSyncResolverEvent<Args>) => {
       if (!isAdminOf(groups, hid)) throw new Refused("Only the tenant's admins rename it.");
       const h = await getTenant(hid);
       if (!h) throw new Refused("No such tenant.");
-      const renamed = { ...h, name: clean(a.name, "A tenant"), updatedAt: now() };
+      const renamed = { ...h, name: clean(a.name, "A tenant"), ...(a.lab ? { lab: labArg(a.lab) } : {}), updatedAt: now() };
       await doc.send(new PutCommand({ TableName: TENANT_TABLE(), Item: { ...renamed, __typename: "Tenant" } }));
       // each space keeps a copy of its tenant's name, for display
       for (const v of await spacesOfTenant(hid)) {

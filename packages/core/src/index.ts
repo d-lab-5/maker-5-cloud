@@ -36,10 +36,13 @@ export {
   categoryName,
   categoryOf,
   inCategory,
+  inLab,
+  labOf,
+  LABS,
   subCategories,
   topCategories,
 } from "./categories.js";
-export type { Category } from "./categories.js";
+export type { Category, Lab } from "./categories.js";
 
 export { CONNECTOR_LIST, connectorGroups, connectorName, connectorsIn, matchesConnector } from "./connectors.js";
 export type { Connector } from "./connectors.js";

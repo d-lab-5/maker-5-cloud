@@ -16,7 +16,10 @@ import { useT } from "../lib/i18n";
 import { EditBox } from "../components/BoxCard";
 import { IntakeInbox } from "../components/IntakeInbox";
 import { listSpaces, type Space } from "../lib/data";
-import { catalogue, categoryName, categoryOf, connectorName, inCategory, subCategories, topCategories } from "@dlab5/maker-5-core";
+import { catalogue, categoryName, categoryOf, connectorName, inCategory, inLab, labOf, subCategories, topCategories } from "@dlab5/maker-5-core";
+
+/** The organisation's kind of lab (ADR-0034): which categories a new article may take. */
+const LabContext = React.createContext<string>("electronics");
 
 /**
  * A workspace's stock (ADR-0008 in maker-5-shared): the catalogue of every
@@ -80,7 +83,7 @@ const MaterialsPage: React.FC<PageProps> = () => {
   // filtered here, as it is typed: the whole list is loaded once
   const shown = list?.filter((a) => inCategory(a.category, cat) && m.hasConnector(a.connectors, conn) && (!onlyProposed || a.proposed) && m.matchesQuery(a, q, lang));
   const top = cat.split("/")[0];
-  const tiles = cat.includes("/") ? [] : cat ? subCategories(cat) : topCategories();
+  const tiles = cat.includes("/") ? [] : cat ? subCategories(cat) : topCategories(ws?.lab ?? "electronics");
   const admin = Boolean(ws?.admin);
   const mintBlank = async () => {
     setError(null);
@@ -91,6 +94,7 @@ const MaterialsPage: React.FC<PageProps> = () => {
   };
 
   return (
+    <LabContext.Provider value={labOf(ws?.lab)}>
     <Shell active="materials" title={t("mt.title")}>
       <div className="mk-pagehead mk-noprint">
         <h1>{t("mt.title")}</h1>
@@ -99,7 +103,8 @@ const MaterialsPage: React.FC<PageProps> = () => {
             {workspaces.map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}
           </select>
         )}
-        {workspaces?.length === 1 && <span className="mk-muted">{ws?.name}</span>}
+        {workspaces?.length === 1 && <strong className="mk-orgname">{ws?.name}</strong>}
+        {ws && <span className="mk-chip mk-chip--static" title={t("lab.title")}>{t(`lab.${labOf(ws.lab)}`)}</span>}
         <a className="mk-button mk-button--ghost" href="/scan/">{t("nav.scan")}</a>
         {w && <QueueButton onOpen={() => setQueueOpen(true)} />}
       </div>
@@ -214,6 +219,7 @@ const MaterialsPage: React.FC<PageProps> = () => {
       {labels && <LabelSheet tenantId={w} items={labels.items} layout={labels.layout} onClose={() => setLabels(null)} />}
       {queueOpen && <QueueSheet onClose={() => setQueueOpen(false)} />}
     </Shell>
+    </LabContext.Provider>
   );
 };
 
@@ -396,8 +402,9 @@ function useBrands(tenantId: string) {
 
 function ArticleForm({ tenantId, article, onDone }: { tenantId: string; article?: Article; onDone: (a: Article | null) => void }) {
   const { t, lang } = useT();
+  const lab = React.useContext(LabContext);
   const [f, setF] = React.useState<Partial<Article>>(article ? { ...article, category: categoryOf(article.category) }
-    : { category: "components", tracking: "bulk", unit: "pcs" });
+    : { category: lab === "general" ? "mechanical" : "components", tracking: "bulk", unit: "pcs" });
   const fTop = (f.category ?? "other").split("/")[0];
   const listId = React.useId();
   const brands = useBrands(tenantId);
@@ -413,7 +420,7 @@ function ArticleForm({ tenantId, article, onDone }: { tenantId: string; article?
     <form className="mk-form mk-articleform" onSubmit={(e) => { e.preventDefault(); void save(); }}>
       <input className="mk-input" required placeholder={t("mt.f.name")} value={f.name ?? ""} onChange={set("name")} aria-label={t("mt.f.name")} />
       <select className="mk-select" value={fTop} onChange={(e) => setF({ ...f, category: e.target.value })} aria-label={t("mt.category")}>
-        {topCategories().map((c) => <option key={c.code} value={c.code}>{c.label[lang] ?? c.label.en}</option>)}
+        {topCategories(lab).filter((c) => c.code === fTop || inLab(c.code, lab)).map((c) => <option key={c.code} value={c.code}>{c.label[lang] ?? c.label.en}</option>)}
       </select>
       {subCategories(fTop).length > 0 && (
         <select className="mk-select" value={f.category} onChange={set("category")} aria-label={t("mt.subcategory")}>
