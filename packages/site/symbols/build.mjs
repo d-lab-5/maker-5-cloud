@@ -19,7 +19,12 @@ const CATEGORIES = [
     name: { en: "Scenes", de: "Szenen", fr: "Scènes" },
     subs: { christmas: ["Christmas", "Weihnachten", "Noël"], celebration: ["Celebration", "Feier", "Fête"], wellness: ["Wellness & massage", "Wellness & Massage", "Bien-être & massage"],
       cozy: ["Cozy", "Gemütlich", "Cosy"], home: ["Home", "Zuhause", "Maison"], workshop: ["Workshop", "Werkstatt", "Atelier"],
-      water: ["Water & sanitary", "Wasser & Sanitär", "Eau & sanitaire"], safety: ["Safety", "Sicherheit", "Sécurité"], weather: ["Weather", "Wetter", "Météo"] },
+      water: ["Water & sanitary", "Wasser & Sanitär", "Eau & sanitaire"], safety: ["Safety", "Sicherheit", "Sécurité"], weather: ["Weather", "Wetter", "Météo"],
+      easter: ["Easter & spring", "Ostern & Frühling", "Pâques & printemps"], halloween: ["Halloween & carnival", "Halloween & Fasching", "Halloween & carnaval"],
+      kitchen: ["Kitchen & pantry", "Küche & Vorrat", "Cuisine & garde-manger"], garden: ["Garden", "Garten", "Jardin"],
+      children: ["Children & toys", "Kinder & Spielzeug", "Enfants & jouets"], storage: ["Storage & household", "Aufbewahrung & Haushalt", "Rangement & maison"],
+      sport: ["Sport", "Sport", "Sport"], travel: ["Travel & outdoors", "Reisen & draußen", "Voyage & plein air"],
+      media: ["Music & media", "Musik & Medien", "Musique & médias"], animals: ["Animals", "Tiere", "Animaux"], health: ["Health", "Gesundheit", "Santé"] },
     symbols: load("./scenes.json").symbols },
 ];
 const seen = new Set();

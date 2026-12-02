@@ -8,7 +8,8 @@ const load = (f: string) => JSON.parse(readFileSync(new URL(`../symbols/${f}`, i
 
 for (const [file, prefix, subs] of [
   ["nfc15100.json", "nfc15100/", ["protection", "controls", "outlets", "lighting", "appliances", "metering", "earthing", "other"]],
-  ["scenes.json", "scene/", ["christmas", "celebration", "wellness", "cozy", "home", "workshop", "water", "safety", "weather"]],
+  ["scenes.json", "scene/", ["christmas", "celebration", "wellness", "cozy", "home", "workshop", "water", "safety", "weather",
+    "easter", "halloween", "kitchen", "garden", "children", "storage", "sport", "travel", "media", "animals", "health"]],
 ] as const) {
   test(`${file}: named, sorted and drawable`, () => {
     const { source, symbols } = load(file);

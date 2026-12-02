@@ -59,7 +59,8 @@ export const LABEL_TOOLS: Tool[] = [
     title: "Label symbols",
     description:
       "The symbols a label can show: NF C 15-100 / IEC 60617 installation symbols (sockets, switches, breakers, RCDs, lights, " +
-      "appliances) and scene icons (Christmas, wellness and massage, cozy, home, workshop, water, safety, weather). " +
+      "appliances) and scene icons (Christmas, Easter, Halloween, celebration, wellness and massage, cozy, home, kitchen, garden, " +
+      "children, storage, workshop, water, sport, travel, media, animals, health, safety, weather). " +
       "Search by words in en, de or fr, or list a category (nfc15100, scene) or a subcategory.",
     inputSchema: obj({
       query: { type: "string", maxLength: 60 },
