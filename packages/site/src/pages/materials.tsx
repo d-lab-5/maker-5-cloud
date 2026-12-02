@@ -8,7 +8,7 @@ import { Datasheet } from "../components/Datasheet";
 import { ArticleConnectors } from "../components/ArticleConnectors";
 import { labelItems, type LabelTarget } from "../lib/labels";
 import { nextNumber } from "../lib/boxNames";
-import { useQueue } from "../lib/labelQueue";
+import { queueCount, useQueue } from "../lib/labelQueue";
 import { History } from "../components/History";
 import * as m from "../lib/materials";
 import type { Article, StockWorkspace } from "../lib/materials";
@@ -101,7 +101,7 @@ const MaterialsPage: React.FC<PageProps> = () => {
         )}
         {workspaces?.length === 1 && <span className="mk-muted">{ws?.name}</span>}
         <a className="mk-button mk-button--ghost" href="/scan/">{t("nav.scan")}</a>
-        {w && <QueueButton tenantId={w} onOpen={() => setQueueOpen(true)} />}
+        {w && <QueueButton onOpen={() => setQueueOpen(true)} />}
       </div>
       {workspaces?.length === 0 && <div className="mk-empty"><p>{t("mt.noworkspace")}</p></div>}
       {w && (
@@ -212,16 +212,16 @@ const MaterialsPage: React.FC<PageProps> = () => {
       )}
       {error && <p className="mk-error" role="alert">{error}</p>}
       {labels && <LabelSheet tenantId={w} items={labels.items} layout={labels.layout} onClose={() => setLabels(null)} />}
-      {queueOpen && w && <QueueSheet tenantId={w} onClose={() => setQueueOpen(false)} />}
+      {queueOpen && <QueueSheet onClose={() => setQueueOpen(false)} />}
     </Shell>
   );
 };
 
 /** The organisation's boxes: find one, make one, print their labels. */
 /** The print queue's button: how many labels wait for a sheet. */
-function QueueButton({ tenantId, onOpen }: { tenantId: string; onOpen: () => void }) {
+function QueueButton({ onOpen }: { onOpen: () => void }) {
   const { t } = useT();
-  const n = useQueue(tenantId).length;
+  const n = queueCount(useQueue().jobs);
   return <button type="button" className="mk-button mk-button--ghost" onClick={onOpen}>{t("lq.open", { n })}</button>;
 }
 

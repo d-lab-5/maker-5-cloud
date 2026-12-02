@@ -29,6 +29,7 @@ import { materials } from "./functions/materials/resource";
 import { edgeMaterials } from "./functions/edgeMaterials/resource";
 import { MIN_EDGE_VERSION } from "./functions/edge-shared/http";
 import { mcp } from "./functions/mcp/resource";
+import { labels } from "./functions/labels/resource";
 import { CLAUDE_CALLBACKS } from "./functions/mcp/protocol";
 
 const backend = defineBackend({
@@ -49,6 +50,7 @@ const backend = defineBackend({
   materials,
   edgeMaterials,
   mcp,
+  labels,
 });
 
 /* ------------------------------------------------------------------------ *
@@ -349,6 +351,12 @@ for (const f of [backend.materials, backend.edgeMaterials]) {
 }
 // ADR-0018: which workspaces are passive, for the parts they hold (materials/idle)
 backend.edgeMaterials.addEnvironment("GRAPH_TABLE_NAME", graphTable.tableName);
+// A person's labels (ADR-0035, ADR-0036): the print queue, folders and designed
+// labels, keyed by their Cognito sub; the labels function is the only reader and writer.
+const labelsTable = stockTable("MkLabels", "owner", "id");
+backend.labels.addEnvironment("LABELS_TABLE_NAME", labelsTable.tableName);
+allow(backend.labels.resources.lambda, ["dynamodb:GetItem", "dynamodb:Query", "dynamodb:PutItem", "dynamodb:DeleteItem"], [labelsTable.tableArn]);
+spaceRead(backend.labels.resources.lambda, backend.labels);
 allow(backend.edgeMaterials.resources.lambda, ["dynamodb:Scan"], [graphTable.tableArn]);
 allow(backend.materials.resources.lambda,
   ["dynamodb:GetItem", "dynamodb:BatchGetItem", "dynamodb:Query", "dynamodb:PutItem", "dynamodb:UpdateItem", "dynamodb:ConditionCheckItem"],
@@ -550,7 +558,7 @@ backend.mcp.resources.cfnResources.cfnFunction.reservedConcurrentExecutions = 10
 // The second line (shared/clientName.ts): materials allows a chat only its
 // CHAT_OPS, and the functions no tool uses refuse claude.ai's token outright.
 // Each looks the token's client up by id.
-for (const fn of [backend.materials, backend.tenants, backend.edgeDeviceApproval, backend.graphs, backend.objectProxy, backend.edgeRelease]) {
+for (const fn of [backend.materials, backend.tenants, backend.edgeDeviceApproval, backend.graphs, backend.objectProxy, backend.edgeRelease, backend.labels]) {
   allowOnPool(fn.resources.lambda, ["cognito-idp:DescribeUserPoolClient"]);
 }
 

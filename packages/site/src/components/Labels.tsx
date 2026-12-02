@@ -2,8 +2,9 @@ import * as React from "react";
 import { Qr } from "./Qr";
 import { labelUrl, markOf, type Family } from "../lib/materials";
 import { useT } from "../lib/i18n";
-import { A4, CABLE, pack } from "../lib/labelPack";
-import { clearQueue, dequeue, dequeueMany, enqueue, setUsedTop, usedTop, useQueue, type Queued } from "../lib/labelQueue";
+import { A4, CABLE, pack, type Kind } from "../lib/labelPack";
+import { dequeue, dequeueMany, enqueue, readLabels, setUsedTop, usedTop, useQueue, type Job, type Queued } from "../lib/labelQueue";
+import { DesignSvg, type Design } from "./LabelDesign";
 
 /**
  * Label sheets for A4 sticker paper, printed by the browser (ADR-0009 in
@@ -101,8 +102,7 @@ export function LabelSheet({ items, layout, onClose, tenantId }: {
   useLabelsOpen();
   const later = () => {
     if (!tenantId) return;
-    enqueue(tenantId, items.map((x) => ({ ...x, size: kind })));
-    onClose();
+    void enqueue(tenantId, items.map((x) => ({ ...x, size: kind }))).then(onClose);
   };
   return (
     <div className="mk-labels" role="dialog" aria-label={t("lb.title")}>
@@ -134,48 +134,71 @@ export function LabelSheet({ items, layout, onClose, tenantId }: {
   );
 }
 
-/** The print queue on plain A4 sticker paper: every size, packed, with cut guides. */
-export function QueueSheet({ tenantId, onClose }: { tenantId: string; onClose: () => void }) {
+/** The print queue on plain A4 sticker paper: every size and designed labels, packed, with cut guides (ADR-0035). */
+export function QueueSheet({ onClose }: { onClose: () => void }) {
   const { t } = useT();
-  const queue = useQueue(tenantId);
-  const [top, setTop] = React.useState(() => usedTop(tenantId));
+  const { jobs } = useQueue();
+  const queue = jobs ?? [];
+  const [designs, setDesigns] = React.useState<Map<string, Design>>(new Map());
+  const [top, setTop] = React.useState(() => usedTop());
   const [guides, setGuides] = React.useState(true);
   // "all", or only the full sheets: the one not full yet stays in the queue, to be filled later
   const [only, setOnly] = React.useState<"all" | "full">("all");
+  const [busy, setBusy] = React.useState(false);
   useLabelsOpen();
+  const wanted = queue.some((j) => j.kind === "design");
+  React.useEffect(() => {
+    if (!wanted) return;
+    readLabels<Design[]>("designs").then((ds) => setDesigns(new Map(ds.map((d) => [d.id!, d])))).catch(() => undefined);
+  }, [wanted, jobs]);
+  // a design's copies are as many labels; a design not loaded yet waits
+  type Q = { item: { job: Job; n: number }; size: Kind; w?: number; h?: number };
+  const items = React.useMemo(() => queue.flatMap((j): Q[] => j.kind === "design"
+    ? (designs.has(j.designId!) ? Array.from({ length: j.copies || 1 }, (_, c) => ({ item: { job: j, n: c }, size: "design" as const, w: j.w, h: j.h })) : [])
+    : [{ item: { job: j, n: 0 }, size: j.size! }]), [queue, designs]);
   const packed = React.useMemo(() => {
-    try { return pack(queue.map((x) => ({ item: x, size: x.size })), { usedTop: top }); } catch { return null; }
-  }, [queue, top]);
+    try { return pack(items, { usedTop: top }); } catch { return null; }
+  }, [items, top]);
   // the last sheet is full when no label row fits below its labels any more
   const lastFull = packed ? A4.h - packed.lastBottom < 25 : false;
   const full = packed ? (lastFull ? packed.sheets : packed.sheets.slice(0, -1)) : [];
   const shown = only === "full" ? full : packed?.sheets ?? [];
-  const printed = () => {
+  const taken = (sheets: typeof full) => {
+    const n = new Map<string, number>();
+    for (const p of sheets.flat()) n.set(p.item.job.id, (n.get(p.item.job.id) ?? 0) + 1);
+    return [...n].map(([id, copies]) => ({ id, copies }));
+  };
+  const printed = async () => {
     if (!packed) return;
-    if (only === "full" && !lastFull) {
-      if (!full.length || !window.confirm(t("lq.printed.askFull", { n: full.length }))) return;
-      // whole sheets were used up: the next print starts on a fresh sheet
-      dequeueMany(tenantId, full.flat().map((p) => ({ code: p.item.code, size: p.size })));
-      setUsedTop(tenantId, 0); setTop(0);
-      return;
-    }
-    if (!window.confirm(t("lq.printed.ask"))) return;
-    // the last sheet's labels are cut off; what is left below starts the next print
-    const left = A4.h - packed.lastBottom;
-    setUsedTop(tenantId, left >= 25 ? packed.lastBottom + A4.gap - A4.margin : 0);
-    clearQueue(tenantId);
-    onClose();
+    setBusy(true);
+    try {
+      if (only === "full" && !lastFull) {
+        if (!full.length || !window.confirm(t("lq.printed.askFull", { n: full.length }))) return;
+        // whole sheets were used up: the next print starts on a fresh sheet
+        await dequeueMany(taken(full));
+        setUsedTop(0); setTop(0);
+        return;
+      }
+      if (!window.confirm(t("lq.printed.ask"))) return;
+      // the last sheet's labels are cut off; what is left below starts the next print
+      const left = A4.h - packed.lastBottom;
+      setUsedTop(left >= 25 ? packed.lastBottom + A4.gap - A4.margin : 0);
+      await dequeueMany(taken(packed.sheets));
+      onClose();
+    } finally { setBusy(false); }
   };
   const counts = (["box", "article", "cable", "smallbox", "tag", "tiny"] as const)
     .map((s) => [s, queue.filter((x) => x.size === s).length] as const).filter(([, n]) => n);
+  const designed = queue.filter((j) => j.kind === "design").reduce((n, j) => n + (j.copies || 1), 0);
+  const summary = [...counts.map(([s, n]) => `${n} × ${t(`lq.size.${s}`)}`), ...(designed ? [`${designed} × ${t("lq.size.design")}`] : [])];
   return (
     <div className="mk-labels" role="dialog" aria-label={t("lq.title")}>
       <div className="mk-labels__bar mk-noprint">
         <strong>{t("lq.title")}</strong>
-        <span className="mk-muted">{counts.map(([s, n]) => `${n} × ${t(`lq.size.${s}`)}`).join(" · ") || t("lq.empty")}</span>
+        <span className="mk-muted">{jobs === null ? t("lq.loading") : summary.join(" · ") || t("lq.empty")}</span>
         <label className="mk-muted">{t("lq.top")}{" "}
           <input className="mk-input mk-input--num" type="number" min={0} max={280} step={5} value={top}
-            onChange={(e) => { const v = Math.max(0, Math.min(280, Number(e.target.value) || 0)); setTop(v); setUsedTop(tenantId, v); }} /> mm
+            onChange={(e) => { const v = Math.max(0, Math.min(280, Number(e.target.value) || 0)); setTop(v); setUsedTop(v); }} /> mm
         </label>
         <label className="mk-muted"><input type="checkbox" checked={guides} onChange={(e) => setGuides(e.target.checked)} /> {t("lq.guides")}</label>
         <select className="mk-select" value={only} onChange={(e) => setOnly(e.target.value as "all" | "full")} aria-label={t("lq.only")}>
@@ -183,9 +206,9 @@ export function QueueSheet({ tenantId, onClose }: { tenantId: string; onClose: (
           <option value="full">{t("lq.only.full", { n: full.length })}</option>
         </select>
         <button type="button" className="mk-button" disabled={!shown.length} onClick={() => window.print()}>{t("lb.print")}</button>
-        <button type="button" className="mk-button mk-button--ghost" disabled={!shown.length} onClick={printed}>{only === "full" ? t("lq.printed.full") : t("lq.printed")}</button>
+        <button type="button" className="mk-button mk-button--ghost" disabled={!shown.length || busy} onClick={() => void printed()}>{only === "full" ? t("lq.printed.full") : t("lq.printed")}</button>
         <button type="button" className="mk-button mk-button--ghost" onClick={onClose}>{t("lb.close")}</button>
-        {packed && queue.length > 0 && (
+        {packed && items.length > 0 && (
           <span className="mk-muted">{t("lq.summary", {
             sheets: packed.sheets.length, fill: Math.round(packed.fill * 100),
             left: Math.max(0, Math.round(A4.h - packed.lastBottom)),
@@ -197,9 +220,11 @@ export function QueueSheet({ tenantId, onClose }: { tenantId: string; onClose: (
           <summary>{t("lq.list", { n: queue.length })}</summary>
           <ul>
             {queue.map((x) => (
-              <li key={`${x.size}:${x.code}`}>
-                <code className="mk-id">{x.code}</code> {x.title} <span className="mk-muted">· {t(`lq.size.${x.size}`)}</span>{" "}
-                <button type="button" className="mk-linkbutton" onClick={() => dequeue(tenantId, x.code, x.size)}>{t("lq.remove")}</button>
+              <li key={x.id}>
+                {x.kind === "design"
+                  ? <>{designs.get(x.designId!)?.name ?? "…"} <span className="mk-muted">· {x.w} × {x.h} mm · × {x.copies}</span></>
+                  : <><code className="mk-id">{x.code}</code> {x.title} <span className="mk-muted">· {t(`lq.size.${x.size}`)}</span></>}{" "}
+                <button type="button" className="mk-linkbutton" onClick={() => void dequeue(x.id)}>{t("lq.remove")}</button>
               </li>
             ))}
           </ul>
@@ -209,10 +234,18 @@ export function QueueSheet({ tenantId, onClose }: { tenantId: string; onClose: (
       {shown.map((sheet, i) => (
         <div key={i} className={`mk-qsheet${guides ? " mk-qsheet--guides" : ""}`}>
           {i === 0 && top > 0 && <div className="mk-qsheet__used mk-noprint" style={{ height: `${A4.margin + top}mm` }}>{t("lq.usedArea")}</div>}
-          {sheet.map((p) => (
-            <Label key={`${p.size}:${p.item.code}`} x={p.item} kind={p.size} className={`mk-k-${p.size} mk-qcell`}
-              style={{ left: `${p.x}mm`, top: `${p.y}mm`, width: `${p.w}mm`, height: `${p.h}mm` }} />
-          ))}
+          {sheet.map((p) => p.size === "design"
+            ? (
+              <div key={`${p.item.job.id}:${p.item.n}`} className="mk-qcell mk-qcell--design"
+                style={{ left: `${p.x}mm`, top: `${p.y}mm`, width: `${p.w}mm`, height: `${p.h}mm` }}>
+                <DesignSvg d={designs.get(p.item.job.designId!)!} />
+              </div>
+            )
+            : (
+              <Label key={p.item.job.id} x={{ code: p.item.job.code!, title: p.item.job.title, sub: p.item.job.sub, family: p.item.job.family }}
+                kind={p.size} className={`mk-k-${p.size} mk-qcell`}
+                style={{ left: `${p.x}mm`, top: `${p.y}mm`, width: `${p.w}mm`, height: `${p.h}mm` }} />
+            ))}
         </div>
       ))}
     </div>
