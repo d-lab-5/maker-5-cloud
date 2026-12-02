@@ -3,6 +3,7 @@ import { INTAKE as INTAKE_ID, WHAT } from "../materials-shared/intake";
 import { CURRENCIES, MAX_LINES } from "../materials-shared/orders";
 import { ARTICLE, MAX_PROPOSE, ORDER_NUMBER } from "../materials-shared/stock";
 import { SKILL_FILES } from "./skills.generated";
+import { LABEL_TOOLS } from "./labelTools";
 import { CONNECTOR_LIST } from "../materials-shared/connectors.generated";
 import { MAX_CONNECTORS, SIDES } from "../materials-shared/connectors";
 
@@ -87,7 +88,7 @@ async function writeOp<T = unknown>(port: Port, op: string, args: Record<string,
   return parse(got.changeMaterials) as T;
 }
 
-interface Org { id: string; name: string; admin: boolean }
+interface Org { id: string; name: string; admin: boolean; lab?: string }
 
 async function organisations(port: Port): Promise<Org[]> {
   return (await readOp<Org[]>(port, "workspaces")) ?? [];
@@ -265,10 +266,18 @@ export const TOOLS: Tool[] = [
     title: "Catalogue",
     description:
       "The stock's categories: code (\"top\" or \"top/sub\") and label in en, de, fr. Pick a line's category from here; " +
-      "a sub one where it fits. Robots are devices, never controllers.",
-    inputSchema: obj({}),
+      "a sub one where it fits. Robots are devices, never controllers. An organisation is an electronics lab or a general " +
+      "lab (plumbing, woodwork, electrical installation): with organisation given, or when there is only one, only its lab's " +
+      "categories are listed, and only those are taken.",
+    inputSchema: obj({ ...organisationArg }),
     annotations: READ,
-    run: async () => CATEGORY_LIST.map((c) => ({ code: c.code, label: c.label })),
+    run: async (args, port) => {
+      // ADR-0034: an organisation's lab offers its own categories
+      const all = await organisations(port).catch(() => [] as Org[]);
+      const named = typeof args.organisation === "string" ? all.find((o) => o.id === args.organisation) : all.length === 1 ? all[0] : undefined;
+      const lab = named ? (named.lab === "general" ? "general" : "electronics") : undefined;
+      return CATEGORY_LIST.filter((c) => !lab || (c.labs ?? []).includes(lab)).map((c) => ({ code: c.code, label: c.label }));
+    },
   },
   {
     name: "stock",
@@ -706,6 +715,8 @@ export const TOOLS: Tool[] = [
       return { proposed: got, next: "An admin accepts them on Materials.", link: `${port.site}materials/?w=${t}` };
     },
   },
+  // the person's labels and their one print queue (ADR-0036)
+  ...LABEL_TOOLS,
 ];
 
 export const toolList = () =>
