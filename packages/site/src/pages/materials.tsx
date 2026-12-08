@@ -448,6 +448,9 @@ function ArticleForm({ tenantId, article, onDone }: { tenantId: string; article?
       <input className="mk-input mk-input--num" type="number" min={0} placeholder={t("mt.f.min")} value={f.minStock ?? ""} onChange={set("minStock")} aria-label={t("mt.f.min")} />
       <input className="mk-input" type="url" placeholder={t("mt.f.datasheet")} value={f.datasheet ?? ""} onChange={set("datasheet")} />
       <textarea className="mk-input" placeholder={t("mt.f.note")} value={f.note ?? ""} onChange={set("note")} rows={2} />
+      <label className="mk-check" data-help={t("mt.sync.help")}>
+        <input type="checkbox" checked={Boolean(f.sync)} onChange={(e) => setF({ ...f, sync: e.target.checked })} /> {t("mt.f.sync")}
+      </label>
       <span>
         <button type="submit" className="mk-button">{t("mt.save")}</button>{" "}
         <button type="button" className="mk-button mk-button--ghost" onClick={() => onDone(null)}>{t("mt.cancel")}</button>
@@ -539,6 +542,12 @@ function ArticlePanel({ tenantId, id, admin, onChanged, onDeleted, onClose, onLa
         {(a.supplierRefs ?? []).map((r) => { const l = m.shopLink(r); return <React.Fragment key={r}> · {l.href
           ? <a href={l.href} target="_blank" rel="noreferrer">{l.label}</a> : l.label}</React.Fragment>; })}
       </p>
+      {a.sync && (
+        <p className="mk-panel__hint" data-help={t("mt.sync.help")}>
+          ⇄ {t("mt.sync.badge")}
+          {a.twin?.url && <> · <a href={a.twin.url} target="_blank" rel="noreferrer">{t("mt.sync.open")}</a></>}
+        </p>
+      )}
       {a.note && <p className="mk-panel__hint">{a.note}</p>}
       {(a.files ?? []).some((f) => f.kind !== "datasheet") && (
         <div className="mk-docs">

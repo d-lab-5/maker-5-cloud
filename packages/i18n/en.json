@@ -888,5 +888,9 @@
   "lb2.symbol.toFriendly": "Use the friendly icon",
   "lb2.symbol.toTechnical": "Use the NF C 15-100 symbol",
   "lb2.back": "To back",
-  "lb2.duplicateEl": "Duplicate"
+  "lb2.duplicateEl": "Duplicate",
+  "mt.f.sync": "Kept in step with DigitalHome.Cloud",
+  "mt.sync.badge": "In step with DigitalHome.Cloud",
+  "mt.sync.open": "Open in DigitalHome.Cloud",
+  "mt.sync.help": "Name, category, maker, part number, datasheet and shop numbers stay the same in your linked DigitalHome.Cloud organisation, both ways. Stock, units and labels stay each system's own."
 }

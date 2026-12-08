@@ -12,6 +12,8 @@ export interface Article {
   manufacturer?: string; mpn?: string; minStock?: number; location?: string; note?: string; datasheet?: string;
   /** Whose name is on it when the maker's is not: a distributor's own brand. */
   distributor?: string;
+  /** Kept in step with DigitalHome.Cloud (ADR-0037), and its twin there. */
+  sync?: boolean; twin?: { system: string; id: string; url?: string; syncedAt?: string };
   /** The datasheet as Markdown, for people. */
   sheetMd?: { md: string; at: string; by: string };
   /** Where it was bought (ADR-0023): "amazon.de:B0…". */

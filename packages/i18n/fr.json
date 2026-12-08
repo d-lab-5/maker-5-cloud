@@ -888,5 +888,9 @@
   "lb2.symbol.toFriendly": "Utiliser le picto simple",
   "lb2.symbol.toTechnical": "Utiliser le symbole NF C 15-100",
   "lb2.back": "À l'arrière-plan",
-  "lb2.duplicateEl": "Dupliquer"
+  "lb2.duplicateEl": "Dupliquer",
+  "mt.f.sync": "Synchronisé avec DigitalHome.Cloud",
+  "mt.sync.badge": "Synchronisé avec DigitalHome.Cloud",
+  "mt.sync.open": "Ouvrir dans DigitalHome.Cloud",
+  "mt.sync.help": "Le nom, la catégorie, le fabricant, la référence, la fiche technique et les numéros de boutique restent identiques dans votre organisation DigitalHome.Cloud liée, dans les deux sens. Le stock, les unités et les étiquettes restent propres à chaque système."
 }

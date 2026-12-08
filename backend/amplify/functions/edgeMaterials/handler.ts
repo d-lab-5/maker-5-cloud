@@ -21,7 +21,8 @@ import { checkLab } from "../materials-shared/labs";
 
 type Body = { q?: string; category?: string; id?: string; code?: string; spaceId?: string; articleId?: string;
   qty?: number; unitId?: string; note?: string; articles?: unknown; status?: string; suggestion?: Record<string, unknown>; ref?: string;
-  ownerId?: string; pictureId?: string; type?: string; size?: number; placeId?: string; connector?: string; connectors?: unknown };
+  ownerId?: string; pictureId?: string; type?: string; size?: number; placeId?: string; connector?: string; connectors?: unknown;
+  view?: unknown; twin?: unknown; sentAt?: string; serial?: string };
 
 export const handler = async (event: APIGatewayProxyEventV2): Promise<APIGatewayProxyResultV2> => {
   const tooOld = versionGate(event);
@@ -68,6 +69,21 @@ export const handler = async (event: APIGatewayProxyEventV2): Promise<APIGateway
       // waits for the person's Confirm on the edge; the cloud takes the article and datasheet
       // writes only while the person who linked the edge is an admin, as check-in.
       case "intake/ask": return json(200, await st.intakeAsk(actor, tenant, b));
+      // Kept in step with DigitalHome.Cloud (maker-5-shared ADR-0037, darkfactory ADR 0023): a DHC
+      // organisation links this tenant like an edge and, every 15 minutes, reads the articles with
+      // `sync` on that changed here, and writes back the ones that changed there. Writing is an
+      // admin's, as article/save: the person who linked it must be one, with two-step sign-in.
+      case "sync/list": return json(200, { articles: await st.syncedArticles(actor, tenant, "dhc") });
+      case "sync/unit": return json(200, { unit: await st.findUnitBySerial(actor, tenant, String(b.articleId ?? ""), String(b.serial ?? "")) });
+      case "sync/apply": case "sync/mark": {
+        if (!(await linkedAdmin(verified.row.linked_by_cognito_sub, tenant))) {
+          throw new st.Refused("Only the organisation's admins keep articles in step with DigitalHome.Cloud, with two-step sign-in: the person who linked it is not one.");
+        }
+        const admin: st.Actor = { ...actor, admin: (t) => t === tenant };
+        if (route === "sync/apply") return json(200, await st.applyTwin(admin, tenant, "dhc", (b.view ?? {}) as never));
+        const t = (b.twin ?? {}) as { id?: string; url?: string };
+        return json(200, await st.markSynced(admin, tenant, String(b.id ?? ""), { system: "dhc", id: String(t.id ?? ""), url: t.url }, String(b.sentAt ?? "")));
+      }
       case "article/save": case "article/sheet": case "article/sheetMd": {
         if (!(await linkedAdmin(verified.row.linked_by_cognito_sub, tenant))) {
           throw new st.Refused("Only the organisation's admins edit articles and their datasheets, with two-step sign-in: the person who linked this edge is not one.");

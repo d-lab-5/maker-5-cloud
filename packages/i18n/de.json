@@ -888,5 +888,9 @@
   "lb2.symbol.toFriendly": "Einfaches Symbol verwenden",
   "lb2.symbol.toTechnical": "NF C 15-100-Symbol verwenden",
   "lb2.back": "Nach hinten",
-  "lb2.duplicateEl": "Duplizieren"
+  "lb2.duplicateEl": "Duplizieren",
+  "mt.f.sync": "Mit DigitalHome.Cloud abgleichen",
+  "mt.sync.badge": "Abgeglichen mit DigitalHome.Cloud",
+  "mt.sync.open": "In DigitalHome.Cloud öffnen",
+  "mt.sync.help": "Name, Kategorie, Hersteller, Teilenummer, Datenblatt und Shopnummern bleiben in Ihrer verknüpften DigitalHome.Cloud-Organisation gleich, in beide Richtungen. Bestand, Einheiten und Etiketten bleiben getrennt."
 }
